@@ -31,10 +31,14 @@ class EncryptionFramework:
         """Encrypts data using selected algorithm. Returns algorithm name, IV/nonce, ciphertext, and tag (for GCM)."""
         if encryption_type == "auto":
             algo_name = self.algo_manager.select_symmetric_algorithm(len(data))
-        elif encryption_type in ["AES-GCM", "ChaCha20"]:
-            algo_name = encryption_type
+            # Normalize the registry name ("ChaCha20-Poly1305") to the internal
+            # algorithm identifier ("ChaCha20") used by the decrypt path.
+            if algo_name == "ChaCha20-Poly1305":
+                algo_name = "ChaCha20"
+        elif encryption_type in ["AES-GCM", "ChaCha20", "ChaCha20-Poly1305"]:
+            algo_name = "ChaCha20" if encryption_type in ("ChaCha20", "ChaCha20-Poly1305") else encryption_type
         else:
-            raise ValueError("Invalid encryption_type. Must be 'auto', 'AES-GCM', or 'ChaCha20'.")
+            raise ValueError("Invalid encryption_type. Must be 'auto', 'AES-GCM', 'ChaCha20', or 'ChaCha20-Poly1305'.")
 
         if algo_name == "AES-GCM":
             iv, ciphertext, tag = self.symmetric_enc.encrypt_aes_gcm(key, data, associated_data)
@@ -80,16 +84,23 @@ class EncryptionFramework:
 
         return pqc_algorithm, encapsulated_key, algo_name, iv, ciphertext, tag
 
-    def decrypt_hybrid(self, pqc_algorithm: str, encapsulated_key: bytes, symmetric_algo_name: str, iv: bytes, ciphertext: bytes, tag: bytes, pqc_private_key: bytes) -> bytes:
+    def decrypt_hybrid(
+        self, pqc_algorithm: str, encapsulated_key: bytes,
+        symmetric_algo_name: str, iv: bytes, ciphertext: bytes, tag: bytes,
+        pqc_private_key: bytes, symmetric_key_length: int = 32
+    ) -> bytes:
         """Decrypts data encrypted with the hybrid approach."""
         if self.pqc_unit is None:
-            raise NotImplementedError("Post-quantum cryptography unit is not available. Use standard symmetric/asymmetric encryption instead.")
-        
+            raise NotImplementedError(
+                "Post-quantum cryptography unit is not available. "
+                "Use standard symmetric/asymmetric encryption instead."
+            )
+
         # 1. Decapsulate the shared secret using the recipient's PQC private key
         shared_secret = self.pqc_unit.decapsulate_kem(pqc_algorithm, pqc_private_key, encapsulated_key)
 
-        # 2. Derive the symmetric key (must match the encryption side)
-        symmetric_key = shared_secret[:len(iv)] # Assuming symmetric key length is same as IV for simplicity, or use KDF
+        # 2. Derive the symmetric key (must match the encryption side).
+        symmetric_key = shared_secret[:symmetric_key_length]
 
         # 3. Decrypt the actual data with the symmetric key
         plaintext = self.decrypt(symmetric_algo_name, symmetric_key, iv, ciphertext, tag)
@@ -105,5 +116,3 @@ class EncryptionFramework:
     def add_custom_asymmetric_algorithm(self, name: str, encrypt_func, decrypt_func, generate_key_pair_func):
         self.algo_manager.asymmetric_algorithms[name] = encrypt_func
         print(f"Custom asymmetric algorithm {name} added.")
-
-
