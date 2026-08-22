@@ -116,15 +116,7 @@ zip-safe = false
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = [
-    "zyracrypt*",
-    "core_cryptography*",
-    "key_management*",
-    "advanced_features*",
-    "data_protection*",
-    "specialized_security*",
-    "post_quantum_cryptography*",
-]
+include = ["zyracrypt*"]
 exclude = [
     "tests*",
     "docs*",

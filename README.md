@@ -82,7 +82,7 @@ ZyraCrypt automatically installs the following dependencies:
 ### Basic Encryption
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 # Initialize the framework
 framework = EncryptionFramework()
@@ -103,7 +103,7 @@ print(f"Decrypted: {decrypted.decode()}")
 ### Key Management
 
 ```python
-from key_management.key_manager import KeyManager
+from zyracrypt.key_management.key_manager import KeyManager
 
 # Initialize key manager
 key_manager = KeyManager()
@@ -125,7 +125,7 @@ retrieved_key = key_manager.key_store.retrieve_key("my_key_id")
 ### Threshold Signatures
 
 ```python
-from advanced_features.threshold_multisig_enhanced import ThresholdECDSA
+from zyracrypt.advanced_features.threshold_multisig_enhanced import ThresholdECDSA
 
 # Create threshold ECDSA instance
 threshold_ecdsa = ThresholdECDSA()
@@ -163,7 +163,7 @@ print(f"Signature valid: {is_valid}")
 ### Envelope Encryption with KMS
 
 ```python
-from key_management.envelope_encryption_kms import (
+from zyracrypt.key_management.envelope_encryption_kms import (
     EnvelopeEncryptionManager, KeyStorageLevel
 )
 
@@ -226,7 +226,7 @@ The Arabic documentation includes 16 comprehensive guides:
 Run the comprehensive test suite:
 
 ```bash
-python test_advanced_features.py
+python3 -m pytest tests/
 ```
 
 Test coverage includes:
@@ -244,31 +244,15 @@ Test coverage includes:
 
 ```
 zyracrypt/
-├── core_cryptography/       # Core encryption algorithms
-│   ├── encryption_framework.py
-│   ├── symmetric_encryption.py
-│   ├── asymmetric_encryption.py
-│   └── algorithm_agility_versioning.py
-├── key_management/          # Key generation and management
-│   ├── key_manager.py
-│   ├── key_generator.py
-│   ├── envelope_encryption_kms.py
-│   └── enhanced_kdf_password.py
-├── advanced_features/       # Advanced cryptographic features
-│   ├── threshold_multisig_enhanced.py
-│   ├── secure_mpc_enclaves.py
-│   ├── hybrid_pqc_enhanced.py
-│   └── side_channel_protection.py
-├── data_protection/         # Data protection utilities
-│   ├── data_protection_manager.py
-│   ├── compression_unit.py
-│   └── secure_memory_handling.py
-├── specialized_security/    # Specialized security features
-│   ├── file_encryption_manager.py
-│   ├── steganography_unit.py
-│   └── secure_session_manager.py
-└── post_quantum_cryptography/  # Post-quantum algorithms
-    └── post_quantum_cryptography_unit.py
+├── core_cryptography/
+├── key_management/
+├── advanced_features/
+├── data_protection/
+├── specialized_security/
+└── post_quantum_cryptography/
+tests/
+├── test_advanced_features.py
+└── test_new_features.py
 ```
 
 ## 🔒 Security Features
