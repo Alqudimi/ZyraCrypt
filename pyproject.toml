@@ -4,44 +4,58 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zyracrypt"
-version = "2.0.0"
+version = "2.1.0"
 description = "Enterprise-grade cryptographic library providing advanced encryption, post-quantum cryptography, key management, threshold signatures, and secure enclaves"
 readme = "README.md"
 authors = [
-    {name = "Abdulaziz Alqudimi", email = "eng7mi@gmail.com"}
+    {name = "Abdulaziz Mohammed Alqudimi", email = "abodx1234freey@gmail.com"}
 ]
 maintainers = [
-    {name = "Alqudimi Technology", email = "alqudimitechnology@gmail.com"}
+    {name = "Abdulaziz Mohammed Alqudimi", email = "abodx1234freey@gmail.com"}
 ]
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = {text = "MIT"}
 keywords = [
     "cryptography",
     "encryption",
+    "decryption",
     "security",
+    "aes",
+    "aes-256-gcm",
+    "chacha20",
     "post-quantum",
     "pqc",
+    "kyber",
+    "dilithium",
     "key-management",
     "threshold-signatures",
     "multi-party-computation",
     "secure-enclaves",
     "homomorphic-encryption",
     "steganography",
-    "blockchain-crypto"
+    "blockchain-crypto",
+    "password-hashing",
+    "argon2",
+    "scrypt",
+    "zero-knowledge",
+    "crypto",
+    "privacy",
+    "data-protection",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
     "Intended Audience :: Science/Research",
+    "Intended Audience :: System Administrators",
+    "Topic :: Security",
     "Topic :: Security :: Cryptography",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Typing :: Typed",
@@ -54,8 +68,11 @@ dependencies = [
     "pillow>=10.0.0",
 ]
 
+[project.scripts]
+zyracrypt = "zyracrypt.cli:main"
+
 [project.optional-dependencies]
-# Post-quantum cryptography support
+# Post-quantum cryptography support (liboqs)
 pqc = [
     "liboqs-python>=0.10.0",
 ]
@@ -106,10 +123,11 @@ all = [
 
 [project.urls]
 Homepage = "https://github.com/Alqudimi/ZyraCrypt"
-Documentation = "https://github.com/Alqudimi/ZyraCrypt/main/docs"
+Documentation = "https://github.com/Alqudimi/ZyraCrypt/tree/main/docs"
 Repository = "https://github.com/Alqudimi/ZyraCrypt"
 "Bug Tracker" = "https://github.com/Alqudimi/ZyraCrypt/issues"
-Changelog = "https://github.com/Alqudimi/ZyraCrypt/releases"
+Changelog = "https://github.com/Alqudimi/ZyraCrypt/blob/main/CHANGELOG.md"
+"PyPI" = "https://pypi.org/project/zyracrypt/"
 
 [tool.setuptools]
 zip-safe = false
@@ -117,42 +135,48 @@ zip-safe = false
 [tool.setuptools.packages.find]
 where = ["."]
 include = [
-    "zyracrypt*",
-    "core_cryptography*",
-    "key_management*",
-    "advanced_features*",
-    "data_protection*",
-    "specialized_security*",
-    "post_quantum_cryptography*",
+    "zyracrypt",
+    "zyracrypt.*",
 ]
 exclude = [
     "tests*",
     "docs*",
+    "examples*",
     "*.egg-info*",
     "build*",
     "dist*",
 ]
 
-[tool.setuptools.package-data]
-"*" = ["*.md", "*.txt", "*.rst"]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "-v --cov=zyracrypt --cov-report=term-missing"
+addopts = "-q"
 
 [tool.black]
 line-length = 100
-target-version = ['py38']
+target-version = ['py310']
 include = '\.pyi?$'
 
 [tool.ruff]
 line-length = 100
-target-version = "py38"
+target-version = "py310"
 select = ["E", "F", "I", "N", "W"]
 
 [tool.mypy]
-python_version = "3.8"
+python_version = "3.10"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false
+
+[tool.coverage.run]
+source = ["zyracrypt"]
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]

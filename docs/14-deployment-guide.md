@@ -48,7 +48,7 @@ gunicorn>=23.0.0
 
 ```python
 import os
-from key_management.key_generator import KeyGenerator
+from zyracrypt.key_management.key_generator import KeyGenerator
 
 # ❌ لا تفعل: مفاتيح في الكود
 # MASTER_KEY = b"hardcoded_key_123"
@@ -130,8 +130,8 @@ master_key = vault.get_key('secret/encryption/master')
 import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from core_cryptography.encryption_framework import EncryptionFramework
-from key_management.key_manager import KeyManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_manager import KeyManager
 import logging
 
 # إعداد السجلات
@@ -584,7 +584,7 @@ def backup_keys(vault_manager, backup_path):
     }
     
     # تشفير النسخة الاحتياطية
-    from core_cryptography.encryption_framework import EncryptionFramework
+    from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
     framework = EncryptionFramework()
     
     backup_password = input("أدخل كلمة مرور النسخة الاحتياطية: ")

@@ -1,14 +1,22 @@
 # Include documentation and metadata files
 include README.md
+include README_AR.md
 include LICENSE
 include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include SUPPORT.md
+include CODE_OF_CONDUCT.md
+include AGENTS.md
 include requirements.txt
 include pyproject.toml
 include setup.py
-include setup.cfg
 
 # Include all documentation
 recursive-include docs *.md *.rst *.txt
+
+# Include runnable examples
+recursive-include examples *.py *.sh
 
 # Include test files
 recursive-include tests *.py
@@ -21,6 +29,7 @@ global-exclude .DS_Store
 global-exclude *.egg-info
 exclude .gitignore
 prune .git
+prune .github
 prune build
 prune dist
 prune .pytest_cache

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/Alqudimi/ZyraCrypt/tree/main/docs
+    about: Start at docs/00-index.md — 18 guides including FAQ and troubleshooting
+  - name: 🔒 Security vulnerability
+    url: https://github.com/Alqudimi/ZyraCrypt/security
+    about: Report privately — do NOT open a public issue for vulnerabilities

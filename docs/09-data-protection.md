@@ -9,7 +9,7 @@
 ### الوظائف الأساسية
 
 ```python
-from data_protection.compression_unit import CompressionUnit
+from zyracrypt.data_protection.compression_unit import CompressionUnit
 
 # إنشاء وحدة الضغط
 compressor = CompressionUnit()
@@ -51,7 +51,7 @@ print(f"ضغط أقصى: {len(max_compressed)} بايت")
 ### الإخفاء باستخدام XOR
 
 ```python
-from data_protection.data_obfuscation_unit import DataObfuscationUnit
+from zyracrypt.data_protection.data_obfuscation_unit import DataObfuscationUnit
 
 # إنشاء وحدة الإخفاء
 obfuscator = DataObfuscationUnit()
@@ -75,7 +75,7 @@ print(f"البيانات الأصلية: {revealed.decode('utf-8')}")
 ### الجمع بين الإخفاء والتشفير
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 obfuscator = DataObfuscationUnit()
@@ -111,7 +111,7 @@ print(f"البيانات الأصلية: {original.decode('utf-8')}")
 ### المعالجة الشاملة للبيانات
 
 ```python
-from data_protection.data_protection_manager import DataProtectionManager
+from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
 
 # إنشاء مدير حماية البيانات
 protection_manager = DataProtectionManager()
@@ -163,7 +163,7 @@ obfuscated = protection_manager.obfuscation_unit.obfuscate(compressed, obfuscati
 print(f"3. الإخفاء: {len(obfuscated)} بايت")
 
 # 4. التشفير
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 framework = EncryptionFramework()
 algo, iv, ciphertext, tag = framework.encrypt(obfuscated, key, "AES-GCM")
 print(f"4. التشفير: {len(ciphertext)} بايت")
@@ -174,7 +174,7 @@ print(f"4. التشفير: {len(ciphertext)} بايت")
 ### اكتشاف وتحويل أنواع البيانات
 
 ```python
-from data_protection.data_type_manager import DataTypeManager
+from zyracrypt.data_protection.data_type_manager import DataTypeManager
 
 type_manager = DataTypeManager()
 
@@ -220,7 +220,7 @@ for name, data in data_types.items():
 ### مسح البيانات الحساسة
 
 ```python
-from data_protection.secure_memory_handling import SecureMemoryHandling
+from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandling
 
 memory_handler = SecureMemoryHandling()
 
@@ -258,7 +258,7 @@ print("\n✓ تم مسح جميع البيانات الحساسة من الذا�
 ### استخدام مدير السياق
 
 ```python
-from data_protection.secure_memory_handling import SecureMemoryHandling
+from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandling
 
 class SecureDataContext:
     def __init__(self, data):
@@ -285,7 +285,7 @@ print(f"خارج السياق: {secure_data}")  # تم المسح
 ### 1. حماية ملفات التكوين
 
 ```python
-from data_protection.data_protection_manager import DataProtectionManager
+from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
 import json
 
 # ملف تكوين حساس
@@ -312,7 +312,7 @@ config = {
 protection_manager = DataProtectionManager()
 master_password = "كلمة-مرور-رئيسية-آمنة!"
 
-from key_management.key_generator import KeyGenerator
+from zyracrypt.key_management.key_generator import KeyGenerator
 key_gen = KeyGenerator()
 key_material = key_gen.derive_key_from_password(master_password, "argon2")
 
@@ -339,8 +339,8 @@ print(f"✓ تم استرجاع التكوين: {recovered_config['database']['h
 ### 2. معالجة آمنة لبيانات المستخدمين
 
 ```python
-from data_protection.data_protection_manager import DataProtectionManager
-from data_protection.secure_memory_handling import SecureMemoryHandling
+from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
+from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandling
 
 class SecureUserDataProcessor:
     def __init__(self, encryption_key):
@@ -393,10 +393,10 @@ print("✓ تم معالجة بيانات المستخدم بأمان")
 ### 3. نظام تخزين آمن متعدد الطبقات
 
 ```python
-from data_protection.data_protection_manager import DataProtectionManager
-from data_protection.compression_unit import CompressionUnit
-from data_protection.data_obfuscation_unit import DataObfuscationUnit
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
+from zyracrypt.data_protection.compression_unit import CompressionUnit
+from zyracrypt.data_protection.data_obfuscation_unit import DataObfuscationUnit
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 
 class MultiLayerSecureStorage:

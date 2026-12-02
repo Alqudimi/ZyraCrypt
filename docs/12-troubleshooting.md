@@ -26,7 +26,7 @@ key = b"short_key"  # قصير جداً
 key = os.urandom(32)
 
 # أو اشتق من كلمة مرور
-from key_management.key_generator import KeyGenerator
+from zyracrypt.key_management.key_generator import KeyGenerator
 key_gen = KeyGenerator()
 key_data = key_gen.derive_key_from_password(
     password="كلمة-مرور-قوية",
@@ -53,7 +53,7 @@ cryptography.exceptions.InvalidTag: Authentication tag verification failed
 # 3. عدم تعديل ciphertext أو tag
 
 # ✅ صحيح
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 key = os.urandom(32)
@@ -112,7 +112,7 @@ ValueError: Password does not meet strength requirements
 **الحل**:
 
 ```python
-from key_management.enhanced_kdf_password import PasswordValidator
+from zyracrypt.key_management.enhanced_kdf_password import PasswordValidator
 
 validator = PasswordValidator()
 
@@ -145,7 +145,7 @@ KeyError: Session ID xxx not found
 **الحل**:
 
 ```python
-from specialized_security.secure_session_manager import SecureSessionManager
+from zyracrypt.specialized_security.secure_session_manager import SecureSessionManager
 
 session_manager = SecureSessionManager()
 
@@ -174,7 +174,7 @@ ValueError: Data is too large to embed in the image
 **الحل**:
 
 ```python
-from specialized_security.steganography_unit import SteganographyUnit
+from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 from PIL import Image
 
 stego = SteganographyUnit()
@@ -196,7 +196,7 @@ if len(data) > capacity:
     print(f"⚠️ البيانات ({len(data)} بايت) أكبر من السعة ({capacity} بايت)")
     
     # الحل 1: ضغط البيانات
-    from data_protection.compression_unit import CompressionUnit
+    from zyracrypt.data_protection.compression_unit import CompressionUnit
     compressor = CompressionUnit()
     compressed = compressor.compress(data)
     
@@ -242,7 +242,7 @@ ValueError: Need at least X signatures, got Y
 **الحل**:
 
 ```python
-from advanced_features.threshold_multisig_enhanced import ThresholdECDSA
+from zyracrypt.advanced_features.threshold_multisig_enhanced import ThresholdECDSA
 
 threshold_ecdsa = ThresholdECDSA()
 
@@ -316,7 +316,7 @@ ValueError: Algorithm 'XYZ' not supported
 **الحل**:
 
 ```python
-from post_quantum_cryptography.post_quantum_cryptography_unit import (
+from zyracrypt.post_quantum_cryptography.post_quantum_cryptography_unit import (
     PostQuantumCryptographyUnit
 )
 
@@ -339,7 +339,7 @@ public_key, private_key = pqc.generate_keypair_kem("Kyber768")
 **الحل**:
 
 ```python
-from key_management.enhanced_kdf_password import (
+from zyracrypt.key_management.enhanced_kdf_password import (
     EnhancedKDF, KDFAlgorithm, SecurityProfile
 )
 
@@ -375,7 +375,7 @@ faster_key = kdf.derive_key(
 # معالجة ملفات كبيرة بأجزاء
 def encrypt_large_file_chunked(input_file, output_file, key, chunk_size=1024*1024):
     """تشفير ملف كبير على أجزاء (1MB لكل جزء)"""
-    from core_cryptography.encryption_framework import EncryptionFramework
+    from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
     
     framework = EncryptionFramework()
     
@@ -491,7 +491,7 @@ logging.basicConfig(
 )
 
 # استخدام المكتبة
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 # سترى سجلات مفصلة عن العمليات
@@ -502,7 +502,7 @@ framework = EncryptionFramework()
 ```python
 def test_encryption_basic():
     """اختبار التشفير الأساسي"""
-    from core_cryptography.encryption_framework import EncryptionFramework
+    from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
     import os
     
     framework = EncryptionFramework()

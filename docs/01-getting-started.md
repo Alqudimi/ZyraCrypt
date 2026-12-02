@@ -41,7 +41,7 @@ pip install -e ".[dev]"
 python3
 
 # جرب استيراد المكتبة
->>> from core_cryptography.encryption_framework import EncryptionFramework
+>>> from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 >>> framework = EncryptionFramework()
 >>> print("تم التثبيت بنجاح!")
 ```
@@ -65,7 +65,7 @@ python3
 لنبدأ بمثال بسيط لتشفير وفك تشفير البيانات:
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 # إنشاء كائن التشفير
 framework = EncryptionFramework()

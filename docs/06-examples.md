@@ -9,11 +9,11 @@
 نظام تسجيل دخول آمن مع تشفير كلمات المرور وإدارة الجلسات.
 
 ```python
-from key_management.enhanced_kdf_password import (
+from zyracrypt.key_management.enhanced_kdf_password import (
     EnhancedKDF, PasswordValidator, SecurePasswordStore,
     KDFAlgorithm, SecurityProfile
 )
-from specialized_security.secure_session_manager import SecureSessionManager
+from zyracrypt.specialized_security.secure_session_manager import SecureSessionManager
 import secrets
 
 class SecureAuthSystem:
@@ -123,9 +123,9 @@ if login_result['success']:
 نظام كامل لتشفير وفك تشفير الملفات مع إدارة المفاتيح.
 
 ```python
-from specialized_security.file_encryption_manager import FileEncryptionManager
-from key_management.key_manager import KeyManager
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.specialized_security.file_encryption_manager import FileEncryptionManager
+from zyracrypt.key_management.key_manager import KeyManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 import json
 
@@ -236,8 +236,8 @@ print(f"فك التشفير: {decrypt_result}")
 ```python
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from core_cryptography.encryption_framework import EncryptionFramework
-from key_management.envelope_encryption_kms import (
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.envelope_encryption_kms import (
     EnvelopeEncryptionManager, KeyStorageLevel
 )
 import json
@@ -377,7 +377,7 @@ if __name__ == '__main__':
 نظام يتطلب عدة موافقات للمعاملات الكبيرة.
 
 ```python
-from advanced_features.threshold_multisig_enhanced import (
+from zyracrypt.advanced_features.threshold_multisig_enhanced import (
     MultisigManager, ThresholdScheme
 )
 import json
@@ -545,9 +545,9 @@ print(f"\nحالة المعاملة: {json.dumps(status, ensure_ascii=False, ind
 تطبيق مراسلة آمن مع تشفير كامل.
 
 ```python
-from advanced_features.group_e2e_encryption import GroupE2EManager
-from core_cryptography.encryption_framework import EncryptionFramework
-from key_management.key_manager import KeyManager
+from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_manager import KeyManager
 import json
 
 class SecureMessagingApp:

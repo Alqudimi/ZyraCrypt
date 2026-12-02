@@ -13,7 +13,7 @@
 AES-GCM هو معيار التشفير الأكثر أماناً وشيوعاً:
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 # إنشاء كائن التشفير
 framework = EncryptionFramework()
@@ -46,7 +46,7 @@ print(f"النص الأصلي: {decrypted.decode('utf-8')}")
 ChaCha20 هو خوارزمية حديثة وسريعة جداً:
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 
@@ -88,7 +88,7 @@ algorithm, iv, ciphertext, tag = framework.encrypt(
 ### 1. التشفير بـ RSA
 
 ```python
-from core_cryptography.asymmetric_encryption import AsymmetricEncryption
+from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
 
 # إنشاء كائن التشفير غير المتماثل
 asymmetric = AsymmetricEncryption()
@@ -110,7 +110,7 @@ print(f"البيانات الأصلية: {decrypted.decode('utf-8')}")
 ### 2. التوقيع الرقمي بـ ECDSA
 
 ```python
-from core_cryptography.asymmetric_encryption import AsymmetricEncryption
+from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
 
 asymmetric = AsymmetricEncryption()
 
@@ -132,7 +132,7 @@ print(f"التوقيع صحيح: {is_valid}")
 ### 3. تبادل المفاتيح بـ ECDH
 
 ```python
-from key_management.key_exchange import KeyExchange
+from zyracrypt.key_management.key_exchange import KeyExchange
 
 key_exchange = KeyExchange()
 
@@ -163,7 +163,7 @@ print(f"المفاتيح متطابقة: {alice_shared == bob_shared}")
 يمكنك إضافة بيانات إضافية غير مشفرة لكن محمية:
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 
@@ -279,7 +279,7 @@ ciphertext_modified = ciphertext + b"hack"
 ### تشفير ملف كامل
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 
 def encrypt_file(input_path, output_path, key):

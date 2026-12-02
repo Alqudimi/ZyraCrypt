@@ -9,7 +9,7 @@
 ### حساب هاش الكتلة (Block Hash)
 
 ```python
-from advanced_features.blockchain_cryptography_functions import BlockchainCryptographyFunctions
+from zyracrypt.advanced_features.blockchain_cryptography_functions import BlockchainCryptographyFunctions
 
 # إنشاء كائن وظائف البلوك تشين
 blockchain_crypto = BlockchainCryptographyFunctions()
@@ -225,7 +225,7 @@ print(f"\nالسلسلة صحيحة: {is_valid} ✓")
 ### معاملة مع توقيع رقمي
 
 ```python
-from core_cryptography.asymmetric_encryption import AsymmetricEncryption
+from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
 import json
 
 class SignedTransaction:
@@ -411,7 +411,7 @@ print(f"\nالسلسلة صحيحة: {is_valid} ✓")
 ### معاملة تتطلب عدة توقيعات
 
 ```python
-from advanced_features.threshold_multisig_enhanced import MultisigManager, ThresholdScheme
+from zyracrypt.advanced_features.threshold_multisig_enhanced import MultisigManager, ThresholdScheme
 
 class MultisigTransaction:
     def __init__(self):

@@ -99,7 +99,7 @@ pip install liboqs-python
 - تريد أمان مضاعف (كلاسيكي + كمي)
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
 # للبيانات طويلة الأمد (> 10 سنوات)
 engine = HybridPQCEngine(security_level=192)
@@ -152,7 +152,7 @@ AES-256 آمن ضد:
 - ❌ حفظ في قواعد بيانات بدون تشفير
 
 ```python
-from key_management.envelope_encryption_kms import EnvelopeEncryptionManager
+from zyracrypt.key_management.envelope_encryption_kms import EnvelopeEncryptionManager
 
 manager = EnvelopeEncryptionManager()
 
@@ -195,7 +195,7 @@ if should_rotate_key(key_creation_date):
 - ✅ أضف salt فريد
 
 ```python
-from key_management.enhanced_kdf_password import SecurePasswordStore
+from zyracrypt.key_management.enhanced_kdf_password import SecurePasswordStore
 
 password_store = SecurePasswordStore()
 
@@ -213,7 +213,7 @@ is_valid = password_store.verify_password("user_password", password_hash)
 نعم، ZyraCrypt توفر حماية ضد الهجمات الجانبية:
 
 ```python
-from advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
 # مقارنة وقت ثابت
 is_equal = SideChannelGuard.constant_time_compare(secret1, secret2)
@@ -278,7 +278,7 @@ if SideChannelGuard.constant_time_compare(
 - مناسب للمؤسسات
 
 ```python
-from advanced_features.threshold_multisig_enhanced import ThresholdECDSA
+from zyracrypt.advanced_features.threshold_multisig_enhanced import ThresholdECDSA
 
 threshold_ecdsa = ThresholdECDSA()
 
@@ -324,7 +324,7 @@ keypair = threshold_ecdsa.generate_threshold_keypair(
 framework.encrypt(data, key, "ChaCha20")
 
 # 2. ضبط إعدادات KDF
-from key_management.enhanced_kdf_password import SecurityProfile
+from zyracrypt.key_management.enhanced_kdf_password import SecurityProfile
 
 kdf.derive_key(
     password="password",
@@ -368,7 +368,7 @@ def encrypt_large_file(input_path, output_path, key):
 - Steganography: يخفي *وجود* البيانات
 
 ```python
-from specialized_security.steganography_unit import SteganographyUnit
+from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 
 stego = SteganographyUnit()
 
@@ -387,7 +387,7 @@ stego.embed_data('photo.jpg', b"رسالة سرية", 'stego_photo.jpg')
 **نصيحة**: ضغط البيانات قبل الإخفاء:
 
 ```python
-from data_protection.compression_unit import CompressionUnit
+from zyracrypt.data_protection.compression_unit import CompressionUnit
 
 compressor = CompressionUnit()
 compressed = compressor.compress(large_data)
@@ -431,7 +431,7 @@ stego.embed_data('photo.jpg', compressed, 'stego.jpg')
 
 ```python
 # اختبار بسيط
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 
 def test_encryption():

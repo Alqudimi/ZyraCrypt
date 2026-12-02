@@ -11,7 +11,7 @@
 ### مشاركة السر بطريقة شامير (Shamir's Secret Sharing)
 
 ```python
-from advanced_features.threshold_multisig_enhanced import ShamirSecretSharing
+from zyracrypt.advanced_features.threshold_multisig_enhanced import ShamirSecretSharing
 
 # إنشاء كائن مشاركة السر
 sss = ShamirSecretSharing()
@@ -40,7 +40,7 @@ print(f"متطابقان: {secret == reconstructed_secret}")
 ### التوقيع العتبي بـ ECDSA
 
 ```python
-from advanced_features.threshold_multisig_enhanced import ThresholdECDSA
+from zyracrypt.advanced_features.threshold_multisig_enhanced import ThresholdECDSA
 
 # إنشاء نظام التوقيع العتبي
 threshold_ecdsa = ThresholdECDSA()
@@ -97,7 +97,7 @@ print(f"التوقيع صحيح: {is_valid} ✓")
 ### نظام التوقيع المتعدد (Multisig)
 
 ```python
-from advanced_features.threshold_multisig_enhanced import (
+from zyracrypt.advanced_features.threshold_multisig_enhanced import (
     MultisigManager, ThresholdScheme
 )
 
@@ -127,7 +127,7 @@ print(f"المشاركون: {', '.join(status['participants'])}")
 ### الأمكنة الآمنة (Secure Enclaves)
 
 ```python
-from advanced_features.secure_mpc_enclaves import (
+from zyracrypt.advanced_features.secure_mpc_enclaves import (
     SecureEnclave, EnclaveType
 )
 
@@ -171,7 +171,7 @@ enclave.clear_secrets()
 ### منسق الحوسبة متعددة الأطراف
 
 ```python
-from advanced_features.secure_mpc_enclaves import (
+from zyracrypt.advanced_features.secure_mpc_enclaves import (
     MPCCoordinator, MPCParticipant, MPCProtocol
 )
 import os
@@ -216,7 +216,7 @@ print(f"المشاركون: {len(status['participants'])}")
 ### توليد المفاتيح الموزعة
 
 ```python
-from advanced_features.secure_mpc_enclaves import SecureKeyGeneration
+from zyracrypt.advanced_features.secure_mpc_enclaves import SecureKeyGeneration
 
 # إنشاء مولد مفاتيح آمن
 key_gen = SecureKeyGeneration()
@@ -246,7 +246,7 @@ print(f"  تم الإنشاء: {key_info['created_at']}")
 ### العمليات ذات الوقت الثابت
 
 ```python
-from advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
 # مقارنة آمنة بوقت ثابت
 data1 = b"سر-تشفيري-123456"
@@ -265,7 +265,7 @@ print(f"البيانات مختلفة: {not is_different}")
 ### توليد أرقام عشوائية آمنة
 
 ```python
-from advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
 # توليد بيانات عشوائية آمنة
 random_key = SideChannelGuard.secure_random(32)
@@ -282,7 +282,7 @@ print(f"البيانات مختلفة: {random_key != another_random}")
 ### مسح الذاكرة الآمن
 
 ```python
-from advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
 # بيانات حساسة في الذاكرة
 sensitive_data = bytearray(b"كلمة-مرور-سرية-جداً")
@@ -297,7 +297,7 @@ print(f"تم المسح بنجاح: {all(byte == 0 for byte in sensitive_data)}"
 ### الحماية من هجمات التوقيت
 
 ```python
-from advanced_features.side_channel_protection import timing_safe
+from zyracrypt.advanced_features.side_channel_protection import timing_safe
 
 @timing_safe
 def sensitive_operation(password: str) -> bool:
@@ -320,7 +320,7 @@ print(f"محاولة صحيحة: {result2}")
 ### استخدام سجل الخوارزميات
 
 ```python
-from core_cryptography.algorithm_agility_versioning import (
+from zyracrypt.core_cryptography.algorithm_agility_versioning import (
     get_algorithm_registry, AlgorithmType, SecurityLevel
 )
 
@@ -348,7 +348,7 @@ for algo in deprecated:
 ### التشفير الإصداري
 
 ```python
-from core_cryptography.algorithm_agility_versioning import create_versioned_encryption
+from zyracrypt.core_cryptography.algorithm_agility_versioning import create_versioned_encryption
 
 # إنشاء تشفير مع إدارة الإصدارات
 versioned_crypto = create_versioned_encryption()
@@ -369,7 +369,7 @@ print(f"البيانات الأصلية: {decrypted_data.decode('utf-8')}")
 ### إدارة الترحيل
 
 ```python
-from core_cryptography.algorithm_agility_versioning import create_migration_manager
+from zyracrypt.core_cryptography.algorithm_agility_versioning import create_migration_manager
 
 # إنشاء مدير الترحيل
 migration_manager = create_migration_manager()
@@ -390,7 +390,7 @@ else:
 ## 5. التشفير من نهاية إلى نهاية للمجموعات
 
 ```python
-from advanced_features.group_e2e_encryption import GroupE2EManager
+from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EManager
 
 # إنشاء مدير تشفير المجموعة
 group_manager = GroupE2EManager()

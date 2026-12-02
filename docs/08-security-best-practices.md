@@ -10,7 +10,7 @@
 
 ```python
 import os
-from key_management.key_generator import KeyGenerator
+from zyracrypt.key_management.key_generator import KeyGenerator
 
 # 1. استخدم مفاتيح عشوائية آمنة
 secure_key = os.urandom(32)  # 256 بت من /dev/urandom
@@ -55,7 +55,7 @@ API_KEY = "sk_live_abc123"  # ❌ خطير جداً!
 #### 1. لا تعيد استخدام IV/Nonce أبداً
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 key = os.urandom(32)
@@ -94,7 +94,7 @@ algo, iv, ciphertext, tag = framework.encrypt(
 #### 3. احم البيانات الحساسة في الذاكرة
 
 ```python
-from advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
 # ✅ امسح البيانات الحساسة بعد الاستخدام
 password_bytes = bytearray(password.encode('utf-8'))
@@ -113,7 +113,7 @@ assert all(b == 0 for b in password_bytes)
 ### متطلبات كلمات المرور الآمنة
 
 ```python
-from key_management.enhanced_kdf_password import PasswordValidator
+from zyracrypt.key_management.enhanced_kdf_password import PasswordValidator
 
 validator = PasswordValidator()
 
@@ -148,7 +148,7 @@ def enforce_password_policy(password):
 ### تخزين كلمات المرور
 
 ```python
-from key_management.enhanced_kdf_password import SecurePasswordStore
+from zyracrypt.key_management.enhanced_kdf_password import SecurePasswordStore
 
 password_store = SecurePasswordStore()
 
@@ -186,7 +186,7 @@ def login(username, password):
 ### استخدم مقارنات وقت ثابت
 
 ```python
-from advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
 # ✅ صحيح: مقارنة وقت ثابت للأسرار
 def verify_api_token(provided_token, stored_token):
@@ -205,7 +205,7 @@ def unsafe_verify(provided, stored):
 ### أفضل الممارسات
 
 ```python
-from core_cryptography.asymmetric_encryption import AsymmetricEncryption
+from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
 
 asymmetric = AsymmetricEncryption()
 
@@ -233,7 +233,7 @@ signed_document = {
 ### استخدم الأمان الهجين دائماً
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
 # ✅ صحيح: هجين = حماية مضاعفة
 def secure_for_future(data):
@@ -315,7 +315,7 @@ def bad_save(user_data):
         json.dump(user_data, f)  # ❌ نص عادي!
 
 # ✅ صحيح: تشفير قبل الحفظ
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 def good_save(user_data, encryption_key):
     framework = EncryptionFramework()

@@ -32,7 +32,7 @@ def encrypt_data(framework, data, key):
 ### قياس شامل
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 
 def benchmark_algorithms():
@@ -81,7 +81,7 @@ benchmark_algorithms()
 ### اختيار الخوارزمية المناسبة
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 key = os.urandom(32)
@@ -158,7 +158,7 @@ encrypt_file_chunked('large_file.bin', 'large_file.enc', key, chunk_size=512*102
 ### ضبط إعدادات KDF
 
 ```python
-from key_management.enhanced_kdf_password import (
+from zyracrypt.key_management.enhanced_kdf_password import (
     EnhancedKDF, KDFAlgorithm, SecurityProfile
 )
 
@@ -252,7 +252,7 @@ print(f"المرة الثانية: {(time.perf_counter() - start) * 1000:.2f} ms
 ### اختيار مستوى الضغط
 
 ```python
-from data_protection.compression_unit import CompressionUnit
+from zyracrypt.data_protection.compression_unit import CompressionUnit
 
 compressor = CompressionUnit()
 

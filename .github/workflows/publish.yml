@@ -1,0 +1,74 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+
+      - name: Run test suite first
+        run: |
+          pip install -e .
+          pip install pytest
+          pytest
+
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Check metadata
+        run: twine check dist/*
+
+      - name: Determine version
+        id: ver
+        run: |
+          VER=$(python -c "import zyracrypt; print(zyracrypt.__version__)")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "version: $VER"
+
+      - name: Skip if already on PyPI (idempotent)
+        id: exists
+        run: |
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://pypi.org/pypi/zyracrypt/${{ steps.ver.outputs.version }}/json")
+          if [ "$CODE" = "200" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Version ${{ steps.ver.outputs.version }} already on PyPI - skipping upload."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to PyPI
+        if: steps.exists.outputs.exists == 'false'
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: twine upload --non-interactive dist/*
+
+      - name: Verify publication
+        if: steps.exists.outputs.exists == 'false'
+        run: |
+          for i in $(seq 1 12); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://pypi.org/pypi/zyracrypt/${{ steps.ver.outputs.version }}/json")
+            [ "$CODE" = "200" ] && echo "PyPI shows version ${{ steps.ver.outputs.version }} ✔" && exit 0
+            sleep 10
+          done
+          echo "WARNING: version not visible on PyPI yet (may still be propagating)"

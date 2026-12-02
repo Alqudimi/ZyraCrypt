@@ -23,7 +23,7 @@ print(f"مفتاح 256 بت: {key_256_bit.hex()}")
 #### استخدام Argon2 (الأفضل)
 
 ```python
-from key_management.key_generator import KeyGenerator
+from zyracrypt.key_management.key_generator import KeyGenerator
 
 # إنشاء مولد المفاتيح
 key_gen = KeyGenerator()
@@ -74,7 +74,7 @@ salt = key_material['salt']
 ### 3. اشتقاق المفاتيح المتقدم مع Enhanced KDF
 
 ```python
-from key_management.enhanced_kdf_password import (
+from zyracrypt.key_management.enhanced_kdf_password import (
     EnhancedKDF, KDFAlgorithm, SecurityProfile
 )
 
@@ -102,7 +102,7 @@ print(f"الخوارزمية: {algorithm.value}")
 ### 1. التخزين البسيط
 
 ```python
-from key_management.secure_key_store import SecureKeyStore
+from zyracrypt.key_management.secure_key_store import SecureKeyStore
 
 # إنشاء مخزن مفاتيح
 key_store = SecureKeyStore("my_keystore")
@@ -128,7 +128,7 @@ key_store.delete_key(key_id)
 ### 2. التخزين مع التشفير بالمغلف (Envelope Encryption)
 
 ```python
-from key_management.envelope_encryption_kms import (
+from zyracrypt.key_management.envelope_encryption_kms import (
     EnvelopeEncryptionManager, 
     KeyStorageLevel
 )
@@ -159,7 +159,7 @@ print(f"البيانات: {decrypted_data.decode('utf-8')}")
 ### 3. مخزن المفاتيح الآمن مع ميتاداتا
 
 ```python
-from key_management.envelope_encryption_kms import SecureKeyStore
+from zyracrypt.key_management.envelope_encryption_kms import SecureKeyStore
 
 # إنشاء مخزن محسّن
 secure_store = SecureKeyStore("production_keys")
@@ -188,7 +188,7 @@ print(f"آخر استخدام: {info['last_used']}")
 تدوير المفاتيح بشكل منتظم هو ممارسة أمنية مهمة:
 
 ```python
-from key_management.envelope_encryption_kms import EnvelopeEncryptionManager
+from zyracrypt.key_management.envelope_encryption_kms import EnvelopeEncryptionManager
 
 manager = EnvelopeEncryptionManager()
 
@@ -225,7 +225,7 @@ new_encrypted_data = re_encrypt_data(
 ### 1. التحقق من قوة كلمة المرور
 
 ```python
-from key_management.enhanced_kdf_password import PasswordValidator
+from zyracrypt.key_management.enhanced_kdf_password import PasswordValidator
 
 validator = PasswordValidator()
 
@@ -252,7 +252,7 @@ for pwd in passwords:
 ### 2. توليد كلمات مرور آمنة
 
 ```python
-from key_management.enhanced_kdf_password import PasswordValidator
+from zyracrypt.key_management.enhanced_kdf_password import PasswordValidator
 
 validator = PasswordValidator()
 
@@ -276,7 +276,7 @@ print(f"النقاط: {validation['score']}/100")
 ### 3. تخزين كلمات المرور
 
 ```python
-from key_management.enhanced_kdf_password import SecurePasswordStore
+from zyracrypt.key_management.enhanced_kdf_password import SecurePasswordStore
 
 # إنشاء مخزن كلمات المرور
 password_store = SecurePasswordStore()
@@ -301,7 +301,7 @@ print(f"كلمة مرور خاطئة: {is_wrong}")
 ### استخدام KeyManager الموحد
 
 ```python
-from key_management.key_manager import KeyManager
+from zyracrypt.key_management.key_manager import KeyManager
 
 # إنشاء مدير المفاتيح الشامل
 key_manager = KeyManager()
@@ -322,7 +322,7 @@ stored_key = key_manager.key_store.retrieve_key(key_id)
 encryption_key = stored_key['key']
 
 # استخدام المفتاح للتشفير
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 plaintext = b"بيانات سرية"
@@ -380,8 +380,8 @@ API_KEY = "hardcoded_key_123"  # ❌ خطير جداً!
 ### سيناريو 1: تطبيق ويب مع تشفير البيانات
 
 ```python
-from key_management.key_manager import KeyManager
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_manager import KeyManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 class UserDataEncryptor:
     def __init__(self, master_password):

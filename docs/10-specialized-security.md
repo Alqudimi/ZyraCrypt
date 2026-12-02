@@ -9,8 +9,8 @@
 ### التشفير الأساسي للملفات
 
 ```python
-from specialized_security.file_encryption_manager import FileEncryptionManager
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.specialized_security.file_encryption_manager import FileEncryptionManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 
 # إعداد مدير تشفير الملفات
@@ -155,7 +155,7 @@ advanced.decrypt_with_verification('important.pdf.enc', 'important_restored.pdf'
 ### إخفاء البيانات في الصور
 
 ```python
-from specialized_security.steganography_unit import SteganographyUnit
+from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 
 # إنشاء وحدة الإخفاء التشفيري
 stego = SteganographyUnit()
@@ -182,7 +182,7 @@ print(f"البيانات متطابقة: {secret_message == extracted_data}")
 ### إخفاء بيانات مشفرة
 
 ```python
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 stego = SteganographyUnit()
@@ -277,7 +277,7 @@ else:
 ### الحذف بمعيار DoD 5220.22-M
 
 ```python
-from specialized_security.secure_deletion_unit import SecureDeletionUnit
+from zyracrypt.specialized_security.secure_deletion_unit import SecureDeletionUnit
 
 # إنشاء وحدة الحذف الآمن
 secure_delete = SecureDeletionUnit()
@@ -374,7 +374,7 @@ deleter.batch_secure_delete(files_to_delete)
 ### إدارة الجلسات الأساسية
 
 ```python
-from specialized_security.secure_session_manager import SecureSessionManager
+from zyracrypt.specialized_security.secure_session_manager import SecureSessionManager
 
 # إنشاء مدير الجلسات
 session_manager = SecureSessionManager()
@@ -504,8 +504,8 @@ session_mgr.cleanup_expired_sessions()
 ### نظام مراسلة سرية مع إخفاء تشفيري
 
 ```python
-from specialized_security.steganography_unit import SteganographyUnit
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 class CovertMessaging:
     def __init__(self):

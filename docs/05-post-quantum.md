@@ -21,7 +21,7 @@
 Kyber هو خوارزمية آمنة لتبادل المفاتيح (KEM - Key Encapsulation Mechanism).
 
 ```python
-from post_quantum_cryptography.post_quantum_cryptography_unit import (
+from zyracrypt.post_quantum_cryptography.post_quantum_cryptography_unit import (
     PostQuantumCryptographyUnit
 )
 
@@ -62,7 +62,7 @@ print(f"\nالأسرار متطابقة: {shared_secret_sender == shared_secret_
 Dilithium هو خوارزمية آمنة للتوقيعات الرقمية.
 
 ```python
-from post_quantum_cryptography.post_quantum_cryptography_unit import (
+from zyracrypt.post_quantum_cryptography.post_quantum_cryptography_unit import (
     PostQuantumCryptographyUnit
 )
 
@@ -121,7 +121,7 @@ print(f"توقيع معدّل صحيح: {is_invalid} (يجب أن يكون False
 ### تبادل المفاتيح الهجين
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine, SecurityLevel
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine, SecurityLevel
 
 # إنشاء محرك التشفير الهجين
 engine = HybridPQCEngine(security_level=SecurityLevel.LEVEL_128)
@@ -145,7 +145,7 @@ print(f"السر المدمج (hex): {key_material.combined_shared_secret.hex()}
 ### التوقيع الهجين
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
 engine = HybridPQCEngine(security_level=SecurityLevel.LEVEL_192)
 
@@ -194,7 +194,7 @@ ZyraCrypt يدعم عدة مستويات أمان:
 ### اختيار مستوى الأمان
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
 # مستوى أمان قياسي (128-bit)
 engine_standard = HybridPQCEngine(security_level=128)
@@ -211,8 +211,8 @@ engine_ultra = HybridPQCEngine(security_level=256)
 ### 1. تأمين الاتصالات طويلة الأمد
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 # إعداد التشفير الهجين
 hybrid_engine = HybridPQCEngine(security_level=192)
@@ -242,7 +242,7 @@ print("تم تشفير الرسالة بأمان هجين كمي!")
 ### 2. توقيع المستندات الرسمية
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 import json
 from datetime import datetime
 
@@ -286,8 +286,8 @@ print(f"المستند صحيح: {is_valid} ✓")
 ### 3. تشفير النسخ الاحتياطية طويلة الأمد
 
 ```python
-from advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
-from core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 import os
 
 def create_quantum_safe_backup(data, backup_name):
