@@ -13,7 +13,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🔴 Restructure into a single `zyracrypt` package (fix `import zyracrypt` for pip users)
 - [x] 🔴 Fix `decrypt_hybrid` key-length bug + HKDF derivation
 - [x] 🔴 Add `SimpleCrypt` + CLI, 45+ tests, full docs set, CI/CD, v2.1.0 release
-- [ ] 🟠 Increase pytest coverage of `core_cryptography` to 90%+ (algorithm_manager, crypto_suite_registry, plausible_deniability)
+- [x] 🟠 Increase pytest coverage of `core_cryptography` to 90%+ (algorithm_manager, crypto_suite_registry, plausible_deniability)
 - [ ] 🟠 Replace remaining `print()` diagnostics inside library modules with `warnings`/`logging`
 - [ ] 🟠 Suppress or remove deprecated finite-field DH (FFDH) code path in `key_management/key_exchange.py` (CryptographyDeprecationWarning on import)
 - [ ] 🟠 Add `pyupgrade`/`ruff` cleanups; unify docstring style across subpackages
@@ -62,5 +62,10 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   (README EN/AR, CHANGELOG, CONTRIBUTING, SECURITY, SUPPORT, COC, CLI guide,
   SimpleCrypt guide, AGENTS.md, ROADMAP, examples/), CI matrix + publish
   workflow + Dependabot + templates. Released to GitHub + PyPI.
+- **2026-12-03** — Week 1 coverage item done: new `tests/test_core_cryptography.py`
+  with 81 tests (happy + failure paths) for `AlgorithmManager`,
+  `CryptoSuiteRegistry`/envelope format and `PlausibleDeniability`; coverage of
+  the three target modules now 100% / 99% / 100% (was 58% / 0% / 16%). Suite
+  total: 145 passed + 1 justified PQC skip. No PyPI release (dev-only change).
 
 *(append one line per completed session — date, what, version if released)*

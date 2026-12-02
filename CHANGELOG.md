@@ -5,6 +5,21 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Comprehensive test suite for `core_cryptography`** — new
+  `tests/test_core_cryptography.py` with 81 tests covering
+  `AlgorithmManager`, `CryptoSuiteRegistry` (`CryptoVersion`, `CryptoSuite`,
+  `EnvelopeHeader`, `CryptographicEnvelope` binary format) and
+  `PlausibleDeniability`. Every public API is exercised on both the happy
+  path and the failure path (invalid key lengths, unknown suites/versions,
+  truncated or corrupt envelopes, wrong-key reveal, tamper rejection).
+  Module coverage: `algorithm_manager` 58% → **100%**,
+  `crypto_suite_registry` 0% → **99%**, `plausible_deniability` 16% →
+  **100%** (the single missed line is an unreachable defensive guard).
+  Full suite now: **145 passed + 1 justified PQC skip** (was 64 + 1 skip).
+
 ## [2.1.0] — 2026-12-03
 
 ### Fixed
