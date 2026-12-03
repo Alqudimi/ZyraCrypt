@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Dependency floors raised to patched releases** (pip-audit findings):
+  `cryptography>=50.0.0` (fixes PYSEC-2026-2141/35/3552/3553/3554 and
+  GHSA-537c-gmf6-5ccf) and `pillow>=13.0.0` on Python >=3.11 /
+  `pillow>=12.3.0` on Python 3.10 (pillow 13 needs 3.11; dozens of PYSEC/CVE
+  fixes in 12.1.1–13.0.0). `requirements.txt` mirrors the floors.
+- **`PlausibleDeniability` hidden layer is now authenticated** — the hidden
+  payload was encrypted with plain AES-CBC and silently decrypted to garbage
+  when tampered with. It now uses HKDF-SHA256 to split the caller key into
+  encryption + MAC subkeys, a fresh random IV per call, and HMAC-SHA256 over
+  `IV || ciphertext` verified with a constant-time compare before unpadding.
+  **Wire-format change** (now `fake | iv | ct | mac`): re-encrypt any data
+  produced by 2.1.0's `create_hidden_layer`. The next release must be a
+  minor bump (2.2.0).
+- **Legacy finite-field DH no longer leaks `CryptographyDeprecationWarning`
+  at import time** — `key_management.key_exchange` suppresses the upstream
+  warning, and calling any legacy DH API now emits ZyraCrypt's own
+  `DeprecationWarning` recommending ECDH. ECDH path is unchanged.
+
+### Fixed
+- **Documented exceptions are importable from the top level** —
+  `from zyracrypt import WrongPasswordError, CorruptedDataError` now works
+  as the SimpleCrypt guide documents (previously only importable from
+  `zyracrypt.simple`).
+- `examples/file_encryption.py` runs standalone: with no argument it creates
+  a sample file and demonstrates the encrypt/decrypt round trip (previously
+  exited with code 2 when called without arguments).
+
 ### Added
 - **Comprehensive test suite for `core_cryptography`** — new
   `tests/test_core_cryptography.py` with 81 tests covering
@@ -18,7 +46,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Module coverage: `algorithm_manager` 58% → **100%**,
   `crypto_suite_registry` 0% → **99%**, `plausible_deniability` 16% →
   **100%** (the single missed line is an unreachable defensive guard).
-  Full suite now: **145 passed + 1 justified PQC skip** (was 64 + 1 skip).
+- Coverage hardening: `tests/test_security_hardening.py` (import hygiene
+  under `-W error`, ECDH round-trips, legacy-DH deprecation behaviour,
+  hidden-layer tamper detection per segment, dependency-floor checks) and
+  `tests/test_core_coverage.py` (symmetric failure paths, framework auto /
+  invalid-type / hybrid-guard / custom-asymmetric paths, and the
+  `EnhancedAlgorithmManager` recommendation engine: 0% → **87%**).
+  `symmetric_encryption` now **100%**, `encryption_framework` **83%**,
+  `key_exchange` **100%**.
+- Real-user validation: package built (`python -m build`), installed into a
+  clean venv, and exercised end-to-end — import, SimpleCrypt text/bytes/file
+  round-trips, CLI encrypt/decrypt (file + text mode), and all
+  `examples/` scripts.
 
 ## [2.1.0] — 2026-12-03
 

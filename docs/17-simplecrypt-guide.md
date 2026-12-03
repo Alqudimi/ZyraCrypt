@@ -98,7 +98,7 @@ different outputs, and key/IV reuse is structurally impossible.
 ## Error handling
 
 ```python
-from zyracrypt.simple import SimpleCrypt, WrongPasswordError, CorruptedDataError
+from zyracrypt import SimpleCrypt, WrongPasswordError, CorruptedDataError
 
 crypt = SimpleCrypt("pw")
 blob = crypt.encrypt_bytes(b"x")

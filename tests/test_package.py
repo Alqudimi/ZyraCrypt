@@ -20,6 +20,14 @@ class TestPackage:
         for name in zyracrypt.__all__:
             assert hasattr(zyracrypt, name), f"missing export: {name}"
 
+    def test_documented_errors_importable_from_top_level(self):
+        """Regression: SimpleCrypt's documented exceptions must be importable
+        directly from `zyracrypt` (not only from `zyracrypt.simple`)."""
+        from zyracrypt import CorruptedDataError, WrongPasswordError
+
+        assert issubclass(WrongPasswordError, Exception)
+        assert issubclass(CorruptedDataError, Exception)
+
     def test_no_namespace_pollution(self):
         """After the 2.1.0 restructure, the six subpackages must live under
         zyracrypt.* and not leak as top-level modules."""

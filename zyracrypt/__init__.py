@@ -46,8 +46,8 @@ def get_version() -> str:
     return __version__
 
 
-# Easy-to-use API
-from zyracrypt.simple import SimpleCrypt
+# Easy-to-use API (errors are part of the documented public API)
+from zyracrypt.simple import CorruptedDataError, SimpleCrypt, WrongPasswordError
 
 # Core Cryptography
 from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
@@ -74,6 +74,8 @@ __all__ = [
 
     # Easy API
     "SimpleCrypt",
+    "WrongPasswordError",
+    "CorruptedDataError",
 
     # Core Cryptography
     "EncryptionFramework",

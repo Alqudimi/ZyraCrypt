@@ -15,7 +15,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🔴 Add `SimpleCrypt` + CLI, 45+ tests, full docs set, CI/CD, v2.1.0 release
 - [x] 🟠 Increase pytest coverage of `core_cryptography` to 90%+ (algorithm_manager, crypto_suite_registry, plausible_deniability)
 - [ ] 🟠 Replace remaining `print()` diagnostics inside library modules with `warnings`/`logging`
-- [ ] 🟠 Suppress or remove deprecated finite-field DH (FFDH) code path in `key_management/key_exchange.py` (CryptographyDeprecationWarning on import)
+- [x] 🟠 Suppress or remove deprecated finite-field DH (FFDH) code path in `key_management/key_exchange.py` (CryptographyDeprecationWarning on import)
 - [ ] 🟠 Add `pyupgrade`/`ruff` cleanups; unify docstring style across subpackages
 - [ ] 🟢 Add a `Makefile` with `make test lint build` targets
 
@@ -67,5 +67,13 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   `CryptoSuiteRegistry`/envelope format and `PlausibleDeniability`; coverage of
   the three target modules now 100% / 99% / 100% (was 58% / 0% / 16%). Suite
   total: 145 passed + 1 justified PQC skip. No PyPI release (dev-only change).
+- **2026-12-03** — Quality & security round: pip-audit fixes (cryptography
+  >=50.0.0, pillow >=12.3/13 via markers), `PlausibleDeniability` hidden layer
+  now authenticated (HKDF + HMAC-SHA256, tamper-detecting; wire format change),
+  FFDH deprecation-noise fixed in `key_exchange` (item checked above),
+  top-level `WrongPasswordError`/`CorruptedDataError` exports, standalone
+  `examples/file_encryption.py`. Coverage: symmetric 100%, framework 83%,
+  enhanced manager 0%→87%, key_exchange 100%. Real-user test green (clean venv:
+  import, SimpleCrypt, CLI, all examples). Suite total: 202 passed + 1 PQC skip.
 
 *(append one line per completed session — date, what, version if released)*
