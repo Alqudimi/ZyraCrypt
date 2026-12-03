@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zyracrypt"
-version = "2.1.0"
+version = "2.2.0"
 description = "Enterprise-grade cryptographic library providing advanced encryption, post-quantum cryptography, key management, threshold signatures, and secure enclaves"
 readme = "README.md"
 authors = [

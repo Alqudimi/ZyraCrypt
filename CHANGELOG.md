@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.0] — 2026-12-03
 
 ### Security
 - **Dependency floors raised to patched releases** (pip-audit findings):
@@ -19,8 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   encryption + MAC subkeys, a fresh random IV per call, and HMAC-SHA256 over
   `IV || ciphertext` verified with a constant-time compare before unpadding.
   **Wire-format change** (now `fake | iv | ct | mac`): re-encrypt any data
-  produced by 2.1.0's `create_hidden_layer`. The next release must be a
-  minor bump (2.2.0).
+  produced by 2.1.0's `create_hidden_layer`. This compatibility-affecting
+  hardening is why 2.2.0 is a minor bump rather than a patch.
 - **Legacy finite-field DH no longer leaks `CryptographyDeprecationWarning`
   at import time** — `key_management.key_exchange` suppresses the upstream
   warning, and calling any legacy DH API now emits ZyraCrypt's own
