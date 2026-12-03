@@ -1803,7 +1803,7 @@ This makes ZyraCrypt a proper, installable Python package.
 - Web UI for testing
 
 **Why & How:**
-```python
+```bash
 # Run the demo app
 python -m flask run
 

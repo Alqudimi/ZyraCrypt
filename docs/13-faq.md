@@ -232,14 +232,14 @@ random_data = SideChannelGuard.secure_random(32)
 ```python
 # ❌ خطر - عرضة لهجمات التوقيت
 if user_token == stored_token:
-    # ...
+    grant_access()  # ...
 
 # ✅ آمن - وقت ثابت
 if SideChannelGuard.constant_time_compare(
     user_token.encode(), 
     stored_token.encode()
 ):
-    # ...
+    grant_access()  # ...
 ```
 
 ### ما هي أفضل ممارسات الأمان؟

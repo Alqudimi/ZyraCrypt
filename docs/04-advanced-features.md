@@ -428,6 +428,57 @@ group_manager.remove_member(group_id, "admin", "عضو_1")
 print(f"تم إزالة عضو")
 ```
 
+## 6. الإنكار المعقول — الطبقة المخفية (Plausible Deniability)
+
+تسمح هذه الميزة بإخفاء حمولة حقيقية مشفرة داخل بيانات مزيفة تبدو بريئة تمامًا. من ينظر إلى الملف الناتج يرى البيانات المزيفة فقط (نص واضح)، ولا وجود للحملة الحقيقية إلا لمَن يملك المفتاح وطول البيانات المزيفة.
+
+> **تحديث 2.2.0:** الطبقة المخفية أصبحت **مصادقة بالكامل** — كانت في الإصدارات السابقة تُفك بصمت إلى بيانات تالفة عند العبث. الآن تُستخدم HKDF-SHA256 لتقسيم مفتاحك إلى مفتاحَي تشفير وMAC مستقلين، وHMAC-SHA256 فوق `IV || ciphertext` يُتحقق منه بمقارنة زمن-ثابت. أي تعديل على أي جزء (الـ IV، النص المشفر، أو الـ MAC) يُرفع فورًا كـ `ValueError`.
+
+**تنسيق السلك:** `fake_data | iv (16 بايت) | ciphertext (AES-CBC + PKCS7) | mac (32 بايت)`
+
+**مثال كامل قابل للتشغيل:**
+
+```python
+import os
+from zyracrypt.core_cryptography import PlausibleDeniability
+
+pd = PlausibleDeniability()
+key = os.urandom(32)                    # 16/24/32 بايت — أو SimpleCrypt.generate_key()
+
+# البيانات المزيفة (تبقى بنص واضح — لا تضع أسرارًا فيها)
+fake = b"قائمة مشتريات عادية جداً: حليب، خبز، شاي"
+
+# إنشاء الطبقة المخفية
+combined = pd.create_hidden_layer(
+    real_data=b"هذه البيانات الحقيقية لا يراها أحد بدون المفتاح",
+    fake_data=fake,
+    key=key,
+)
+# بنية الناتج: fake | iv | ciphertext | mac
+
+# الكشف لاحقاً — يتطلب نفس المفتاح وطول البيانات المزيفة
+real = pd.reveal_hidden_layer(combined, key, fake_data_length=len(fake))
+print(real.decode("utf-8"))
+```
+
+**العبث يُكتشف وليس يُفك بصمت:**
+
+```python
+tampered = combined[:-1] + bytes([combined[-1] ^ 0x01])   # قلب آخر بت في الـ MAC
+
+try:
+    pd.reveal_hidden_layer(tampered, key, len(fake))
+except ValueError as e:
+    print("مرفوض:", e)   # "Hidden layer authentication failed: wrong key or tampered data."
+```
+
+**ملاحظات أمنية:**
+
+- البيانات المزيفة تُخزن بنص واضح **بقصد** — يجب أن تبدو حقيقية؛ لا تضع فيها أسرارًا.
+- كل استدعاء `create_hidden_layer` ينتج ناتجًا مختلفًا (IV عشوائي لكل مرة) حتى مع نفس المدخلات — هذا يمنع مطابقة الأنماط، ويعني أيضًا أنك لا تستطيع التحقق من تطابق طبقتين بمقارنتهما.
+- **توافق الإصدارات:** البيانات المُنتجة بنسخة 2.1.0 من `create_hidden_layer` لن تُكشف مع 2.2.0 — أعد تشفيرها بهذا الإصدار.
+- المفتاح يجب أن يكون 16 أو 24 أو 32 بايت؛ أي طول آخر يرفع `ValueError`.
+
 ## أفضل الممارسات
 
 ### 1. استخدام التوقيعات العتبية

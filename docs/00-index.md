@@ -296,7 +296,7 @@
 - 📅 **قريباً**: سيتم إضافتها لاحقاً
 
 ### الإصدار الحالي
-- **ZyraCrypt**: v2.1.0
+- **ZyraCrypt**: v2.2.0
 - **التوثيق**: آخر تحديث 2026-12-03
 - **Python**: 3.10 / 3.11 / 3.12 / 3.13
 
@@ -312,7 +312,7 @@
 ---
 
 **تم بواسطة Abdulaziz Mohammed Alqudimi**  
-**ZyraCrypt v2.1.0 - Enterprise-Grade Cryptography for Python**
+**ZyraCrypt v2.2.0 - Enterprise-Grade Cryptography for Python**
 
 ---
 

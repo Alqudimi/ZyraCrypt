@@ -258,6 +258,8 @@ decrypted = framework.decrypt(
 ### خطأ: Invalid key size
 
 ```python
+import os
+
 # ❌ خطأ
 key = b"short"  # قصير جداً
 

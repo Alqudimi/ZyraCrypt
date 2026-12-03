@@ -4,6 +4,91 @@
 
 هذا المرجع الشامل لجميع الوحدات والدوال في مكتبة ZyraCrypt.
 
+## الواجهة العليا (zyracrypt)
+
+### SimpleCrypt
+
+أبسط واجهة في المكتبة: تشفير مصادق بمفتاح مشتق من كلمة مرور (AES-256-GCM + scrypt)، بحاوية ذاتية الوصف `ZC1`. موجهة للمبتدئين وللاستخدام اليومي — راجع [دليل SimpleCrypt](17-simplecrypt-guide.md) للتفاصيل الكاملة.
+
+#### `__init__(password, *, scrypt_n=2**14, scrypt_r=8, scrypt_p=1)`
+
+```python
+from zyracrypt import SimpleCrypt
+
+crypt = SimpleCrypt("a long unique passphrase")
+```
+
+إنشاء كائن تشفير بكلمة مرور. تصدر تحذيرًا لكلمات المرور الأقصر من 8 أحرف، وترفع `TypeError`/`ValueError` للمدخلات غير الصالحة أو الفارغة.
+
+#### `encrypt_text(text) -> str`
+
+تشفير نص وإرجاع سلسلة base64 آمنة للتخزين في JSON أو قواعد البيانات أو الإرسال كنص.
+
+**مثال:**
+```python
+blob = crypt.encrypt_text("رسالة سرية")     # -> base64 str
+secret = crypt.decrypt_text(blob)            # -> "رسالة سرية"
+```
+
+#### `decrypt_text(armored) -> str`
+
+فك تشفير سلسلة base64 ناتجة عن `encrypt_text`. يرفع `CorruptedDataError` إن لم تكن base64 صالحة، و`WrongPasswordError` عند فشل المصادقة.
+
+#### `encrypt_bytes(data) -> bytes`
+
+تشفير بايتات خام وإرجاع حاوية `ZC1` ثنائية: `magic(3) + version(1) + salt(16) + nonce(12) + ciphertext+tag`. الملح والـ nonce عشوائيان لكل رسالة، فلا يُعاد استخدام المفتاح أبدًا.
+
+#### `decrypt_bytes(blob) -> bytes`
+
+فك تشفير حاوية `ZC1`. يرفع `CorruptedDataError` للسحر الخاطئ أو الطول القصير أو الإصدار غير المدعوم، و`WrongPasswordError` عند كلمة المرور الخاطئة أو العبث بالبيانات (خطأ GCM).
+
+#### `encrypt_file(path, *, output=None) -> Path`
+
+تشفير ملف؛ الإخراج الافتراضي `<path>.zc` مع إبقاء الملف الأصلي سليمًا. يرفع `FileNotFoundError` للملفات المفقودة.
+
+#### `decrypt_file(path, *, output=None) -> Path`
+
+فك تشفير ملف؛ الإخراج الافتراضي يزيل اللاحقة `.zc` (أو يضيف `.decrypted` إن لم توجد).
+
+#### `generate_password(length=24, alphabet=None) -> str` (static)
+
+توليد كلمة مرور عشوائية آمنة تشفيريًا (افتراضيًا URL-safe).
+
+#### `generate_key() -> bytes` (static)
+
+توليد مفتاح عشوائي 256-بت (32 بايت).
+
+---
+
+### الأخطاء (Exceptions)
+
+منذ الإصدار **2.2.0** يمكن استيراد خطأي SimpleCrypt من المستوى الأعلى مباشرة (سابقًا كانا متاحين فقط من `zyracrypt.simple`):
+
+```python
+from zyracrypt import SimpleCrypt, WrongPasswordError, CorruptedDataError
+```
+
+- **`WrongPasswordError`** — فشل فك التشفير بسبب كلمة مرور خاطئة أو بيانات معدّلة. يُرفع عمدًا لنفس الحالتين حتى لا تسرب رسالة الخطأ أي معلومة.
+- **`CorruptedDataError`** — الحاوية تالفة: سحر خاطئ، طول قصير، إصدار غير مدعوم، أو base64 غير صالح.
+
+**مثال كامل:**
+```python
+from zyracrypt import SimpleCrypt, WrongPasswordError, CorruptedDataError
+
+crypt = SimpleCrypt("pw")
+blob = crypt.encrypt_bytes(b"x")   # حاوية ZC1 خام (bytes)
+
+try:
+    SimpleCrypt("not-the-password").decrypt_bytes(blob)
+except WrongPasswordError:
+    ...  # كلمة مرور خاطئة أو العبث بالبيانات
+
+try:
+    crypt.decrypt_bytes(b"not-a-container")
+except CorruptedDataError:
+    ...  # حاوية تالفة
+```
+
 ## core_cryptography
 
 ### EncryptionFramework
@@ -126,6 +211,109 @@ algo, iv, ciphertext, tag = framework.encrypt(
 #### `verify_ecdsa(public_key, message, signature)`
 
 التحقق من توقيع ECDSA.
+
+---
+
+### PlausibleDeniability
+
+طبقة مخفية للإنكار المعقول: إخفاء حمولة حقيقية داخل بيانات مزيفة تبدو بريئة. **منذ 2.2.0** الطبقة المخفية **مصادقة**: التشفير بـ AES-CBC مع IV عشوائي لكل استدعاء، وتقسيم مفتاح المستدعي عبر HKDF-SHA256 إلى مفتاحي تشفير وMAC مستقلين، وHMAC-SHA256 فوق `IV || ciphertext` يُتحقق منه بمقارنة زمن-ثابت قبل إزالة الحشو — فأي عبث بالـ IV أو النص المشفر أو الـ MAC يُكتشف ويُرفع بدل فك تشفير صامت إلى بيانات تالفة.
+
+**تنسيق السلك (Wire format) — تغيّر في 2.2.0:**
+
+```
+fake_data | iv (16 بايت) | ciphertext (AES-CBC + PKCS7) | mac (32 بايت، HMAC-SHA256)
+```
+
+> ⚠️ **ملاحظة توافق:** البيانات المُنتجة بـ `create_hidden_layer` في الإصدار 2.1.0 لن تُكشف بنجاح مع 2.2.0 (يفشل التحقق بمطابقة HMAC). أعد تشفير أي بيانات قديمة بهذا الإصدار.
+
+#### `create_hidden_layer(real_data, fake_data, key) -> bytes`
+
+إنشاء طبقة مخفية تحمل البيانات الحقيقية مشفرة داخل البيانات المزيفة.
+
+**المعاملات:**
+- `real_data` (bytes): الحمولة السرية (أي طول؛ تُحشى بـ PKCS7)
+- `fake_data` (bytes): بيانات حاملة بريئة تبقى بنص واضح في المقدمة — لا تضع أسرارًا فيها
+- `key` (bytes): مفتاح 16 أو 24 أو 32 بايت (يُشتق منه مفتاحا التشفير وMAC عبر HKDF)
+
+**القيمة المرجعة:**
+- bytes: `fake_data | iv | ciphertext | mac` مع IV عشوائي جديد لكل استدعاء
+
+**الثوابت:**
+- `TypeError` إن كان أي مدخل ليس bytes
+- `ValueError` إن كان طول المفتاح غير 16/24/32 بايت
+
+**مثال:**
+```python
+from zyracrypt.core_cryptography import PlausibleDeniability
+
+pd = PlausibleDeniability()
+key = os.urandom(32)  # أو SimpleCrypt.generate_key()
+
+combined = pd.create_hidden_layer(
+    real_data=b"البيانات الحقيقية السرية",
+    fake_data=b"قائمة مشتريات: حليب، خبز، شاي",
+    key=key,
+)
+```
+
+#### `reveal_hidden_layer(combined_data, key, fake_data_length) -> bytes`
+
+كشف والتحقق من البيانات المخفية داخل البيانات المدمجة.
+
+**المعاملات:**
+- `combined_data` (bytes): ناتج `create_hidden_layer`
+- `key` (bytes): نفس المفتاح المستخدم عند الإنشاء (16/24/32 بايت)
+- `fake_data_length` (int): طول المقطع المزيف في المقدمة
+
+**القيمة المرجعة:**
+- bytes: البيانات الحقيقية الأصلية (بعد إزالة الحشو)
+
+**الثوابت:**
+- `TypeError` لأنواع المدخلات الخاطئة
+- `ValueError` لطول مفتاح غير صالح، أو بيانات مقطوعة، أو **فشل التحقق من HMAC (مفتاح خاطئ أو بيانات معدّلة)**
+
+**مثال:**
+```python
+real = pd.reveal_hidden_layer(combined, key, fake_data_length=len(fake))
+
+# أي عبث يُكتشف:
+combined_tampered = combined[:-1] + bytes([combined[-1] ^ 1])
+pd.reveal_hidden_layer(combined_tampered, key, len(fake))
+# -> ValueError: Hidden layer authentication failed
+```
+
+**عشوائية الناتج:** نفس المدخلات تنتج ناتجًا مختلفًا في كل استدعاء (IV عشوائي) — سلوك مقصود يمنع مطابقة الأنماط.
+
+---
+
+### AlgorithmManager
+
+محرك اختيار الخوارزميات في `core_cryptography`: يختار خوارزميات التشفير المتماثل وغير المتماثل حسب حجم البيانات ومستوى الأمان.
+
+#### `select_symmetric_algorithm(data_size, security_level="high") -> str`
+
+اختيار خوارزمية متماثلة. البيانات الأكبر من 1 MiB تُحصر على AES-GCM (الأسرع للحمولات الكبيرة)؛ المستويات high→AES-GCM، وmedium/low→ChaCha20.
+
+**المعاملات:**
+- `data_size` (int): حجم البيانات بالبايت
+- `security_level` (str): "high" أو "medium" أو "low"
+
+#### `select_asymmetric_algorithm(security_level="high") -> str`
+
+اختيار خوارزمية غير متماثلة: high→RSA، وmedium/low→ECC. أسماء غير معروفة تُرجع `None`.
+
+#### `get_symmetric_encryptor(algorithm_name)` / `get_asymmetric_encryptor(algorithm_name)`
+
+إرجاع دالة التشفير المرتبطة باسم الخوارزمية (تُستخدم داخليًا بواسطة `EncryptionFramework`).
+
+**مثال:**
+```python
+from zyracrypt.core_cryptography import AlgorithmManager
+
+am = AlgorithmManager()
+algo = am.select_symmetric_algorithm(data_size=2_000_000, security_level="high")
+assert algo == "AES-GCM"          # فرض > 1 MiB
+```
 
 ---
 
@@ -270,6 +458,46 @@ class KeyStorageLevel(Enum):
 
 **القيمة المرجعة:**
 - tuple: (new_key_id, new_wrapped_key)
+
+---
+
+### SecureKeyStore
+
+مخزن مفاتيح على القرص بصيغة JSON منظمة (المفاتيح تُخزن كنص hex). يستخدمه `KeyManager` داخليًا ويمكن استخدامه مباشرة.
+
+> ⚠️ **ملاحظة أمنية:** المفاتيح تُحفظ في الملف **بنص hex غير مشفر** — هذا التخزين منظّم لا مشفّر. استخدم أذونات ملف صارمة (0600) وتشفير القرص على مستوى النظام في البيئات غير الموثوقة، أو استخدم `EnvelopeEncryptionManager` لتغليف المفاتيح بمفتاح رئيسي.
+
+#### `__init__(storage_path="./key_store.json")`
+
+```python
+from zyracrypt import SecureKeyStore
+
+store = SecureKeyStore("./my_keys.json")
+```
+
+#### `store_key(key_id, key_material, expiration_days=None)`
+
+تخزين مفتاح (bytes) بمعرف نصي؛ `expiration_days` اختياري لصلاحية مؤقتة.
+
+#### `get_key(key_id) -> bytes`
+
+استرجاع مفتاح مخزن. يرفع `ValueError` لمعرف غير موجود أو منتهي الصلاحية.
+
+#### `delete_key(key_id)`
+
+حذف مفتاح. يرفع `ValueError` إن لم يوجد.
+
+#### `list_keys() -> Dict[str, Any]`
+
+قائمة المفاتيح مع بياناتها الوصفية (بدون المواد السرية).
+
+**مثال:**
+```python
+key = SimpleCrypt.generate_key()
+store.store_key("api-key-2026", key)
+assert store.get_key("api-key-2026") == key
+assert "api-key-2026" in store.list_keys()
+```
 
 ---
 
@@ -542,6 +770,69 @@ SideChannelGuard.secure_zero_memory(sensitive_data)
 #### `delete_session(session_token)`
 
 حذف جلسة.
+
+---
+
+## data_protection
+
+### DataProtectionManager
+
+تجهيز البيانات للتشفير واستعادتها بعد فك التشفير: تحويل الأنواع (str/dict/bytes) إلى bytes، وطبقة تشويش اختيارية (obfuscation) قبل التشفير.
+
+#### `prepare_data_for_encryption(data, obfuscation_key=None) -> tuple[bytes, str]`
+
+تحويل البيانات إلى bytes جاهزة للتشفير، مع وصف نوعها الأصلي لإعادة البناء لاحقًا.
+
+**المعاملات:**
+- `data` (str | bytes | dict): البيانات الأصلية
+- `obfuscation_key` (bytes, optional): مفتاح تشويش إضافي (XOR) قبل التشفير
+
+**القيمة المرجعة:**
+- tuple: (processed_bytes, original_type)
+
+#### `restore_data_after_decryption(processed_data, original_type, obfuscation_key=None)`
+
+إعادة بناء البيانات الأصلية بعد فك التشفير (العكس الدقيق لـ `prepare_data_for_encryption`).
+
+#### `make_data_secure(data) -> bytearray` / `unsecure_data(data) -> bytes`
+
+تغليف البيانات الحساسة في `bytearray` قابلة للمسح الآمن / استرجاعها كـ bytes.
+
+#### `zeroize_sensitive_data(data)`
+
+مسح البيانات الحساسة من الذاكرة (استبدال محتوى `bytearray` بالأصفار).
+
+**مثال:**
+```python
+from zyracrypt import DataProtectionManager, SecureMemoryHandling
+
+dpm = DataProtectionManager()
+processed, original_type = dpm.prepare_data_for_encryption({"user": "احمد"})
+# ... شفر processed ثم فك التشفير ...
+restored = dpm.restore_data_after_decryption(processed, original_type)
+assert restored == {"user": "احمد"}
+
+buffer = dpm.make_data_secure(b"secret")
+dpm.zeroize_sensitive_data(buffer)   # مسح آمن بعد الانتهاء
+```
+
+### SecureMemoryHandling
+
+معالجة ذاكرة آمنة: مسح البيانات الحساسة من الذاكرة عند الانتهاء منها.
+
+#### `zeroize_data(data)`
+
+استبدال محتوى `bytearray` بالأصفار في المكان — يمنع بقاء الأسرار في الذاكرة بعد الاستخدام.
+
+**مثال:**
+```python
+from zyracrypt import SecureMemoryHandling
+
+smh = SecureMemoryHandling()
+buffer = bytearray(b"very-secret-key")
+smh.zeroize_data(buffer)
+assert buffer == bytearray(len(buffer))   # كله أصفار الآن
+```
 
 ---
 

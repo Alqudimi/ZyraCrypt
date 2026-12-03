@@ -15,7 +15,7 @@ from zyracrypt.data_protection.compression_unit import CompressionUnit
 compressor = CompressionUnit()
 
 # البيانات الأصلية
-data = b"بيانات كبيرة جداً تحتاج للضغط " * 100
+data = ("بيانات كبيرة جداً تحتاج للضغط ".encode("utf-8")) * 100
 
 print(f"حجم البيانات الأصلية: {len(data)} بايت")
 
@@ -477,12 +477,12 @@ print(f"\nالنتيجة: البيانات متطابقة = {large_data == retri
 
 ```python
 # 1. استخدم الضغط قبل التشفير
-data = b"بيانات كبيرة..."
+data = "بيانات كبيرة...".encode("utf-8")
 compressed = compressor.compress(data)
 encrypted = encrypt(compressed)  # أصغر حجماً
 
 # 2. امسح البيانات الحساسة من الذاكرة
-sensitive = bytearray(b"سري")
+sensitive = bytearray("سري".encode("utf-8"))
 # ... استخدام
 memory_handler.zeroize_data(sensitive)
 

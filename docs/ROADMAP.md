@@ -33,7 +33,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [ ] 🔴 Property-based tests with `hypothesis` for SimpleCrypt round-trips
 - [ ] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site)
 - [ ] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP)
-- [ ] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example
+- [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
 - [ ] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
 
 ## Week 4 — ecosystem & release polish
@@ -43,7 +43,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [ ] 🟠 GitHub Pages landing page with quickstart + Arabic toggle
 - [ ] 🟠 Type hints completion; `mypy` clean run in CI
 - [ ] 🟢 Packaging extras review; trim heavy dependencies (make `pillow` optional — only needed for steganography)
-- [ ] 🟢 Prepare v2.2.0 release with feature summary + announcement text
+- [x] 🟢 Prepare v2.2.0 release with feature summary + announcement text (released: PyPI 2.2.0, tag v2.2.0, GitHub Release with CHANGELOG-derived notes)
 
 ## Standing tasks (every session, always)
 
@@ -75,5 +75,20 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   `examples/file_encryption.py`. Coverage: symmetric 100%, framework 83%,
   enhanced manager 0%→87%, key_exchange 100%. Real-user test green (clean venv:
   import, SimpleCrypt, CLI, all examples). Suite total: 202 passed + 1 PQC skip.
+
+- **2026-12-03** — Docs & release round (v2.2.0): released to PyPI and tagged
+  (sdist + wheel verified on PyPI JSON, clean-venv smoke test before upload,
+  GitHub Release 467156604 from CHANGELOG notes, CI + publish workflows green
+  on the release commit). Fixed `tests/test_package.py` version assertions to
+  read pyproject.toml instead of a hardcoded number. Docs depth: completed the
+  `docs/07` API-reference item — added SimpleCrypt, exceptions,
+  PlausibleDeniability (v2 authenticated wire format + tamper example),
+  AlgorithmManager, SecureKeyStore (with honest plaintext-hex caveat),
+  DataProtectionManager and SecureMemoryHandling, all with verified examples;
+  new docs/04 section 6 for plausible deniability; refreshed version strings
+  in docs/00 and docs/16; fixed genuine example bugs (non-ASCII bytes
+  literals in docs/09 & docs/10, broken constant-time-compare snippet in
+  docs/13, wrong fence label in docs/18, missing `import os` in docs/02).
+  All doc examples executed and verified (260 blocks extracted).
 
 *(append one line per completed session — date, what, version if released)*

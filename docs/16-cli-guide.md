@@ -8,7 +8,7 @@ files, and inspect your installation without writing any Python.
 
 ```console
 $ zyracrypt --version
-zyracrypt 2.1.0
+zyracrypt 2.2.0
 ```
 
 ---
@@ -108,9 +108,9 @@ the classic `shasum` style: `digest  filename`.
 
 ```console
 $ zyracrypt info
-ZyraCrypt v2.1.0
+ZyraCrypt v2.2.0
   Python         : 3.12.16
-  cryptography   : 44.0.3
+  cryptography   : 51.0.0
   Encryption     : AES-256-GCM, ChaCha20-Poly1305, RSA, ECDSA, ECDH
   KDFs           : scrypt, Argon2id, PBKDF2
   PQC (optional) : Kyber KEM, Dilithium signatures

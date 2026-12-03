@@ -265,7 +265,7 @@ def calculate_steganography_capacity(image_path):
 capacity = calculate_steganography_capacity('large_image.png')
 
 # التحقق من إمكانية الإخفاء
-secret_data = b"بيانات كبيرة جداً..."
+secret_data = "بيانات كبيرة جداً...".encode("utf-8")
 if len(secret_data) > capacity:
     print(f"⚠️ البيانات أكبر من السعة المتاحة!")
 else:
