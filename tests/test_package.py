@@ -1,16 +1,34 @@
 """Package-level integrity tests: import works after pip install, metadata,
 and the EncryptionFramework bug fixes."""
 
+import re
 import subprocess
 import sys
+from pathlib import Path
 
 import zyracrypt
+
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def _pyproject_version() -> str:
+    """Read the version straight from pyproject.toml (repo root)."""
+    try:
+        import tomllib
+    except ImportError:  # pragma: no cover - py3.10 fallback
+        import tomli as tomllib  # type: ignore[no-redef]
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    with pyproject.open("rb") as fh:
+        return tomllib.load(fh)["project"]["version"]
 
 
 class TestPackage:
     def test_version(self):
-        assert zyracrypt.__version__ == "2.1.0"
-        assert zyracrypt.get_version() == "2.1.0"
+        """Version sources must agree; never hardcode a number here."""
+        expected = _pyproject_version()
+        assert _SEMVER.match(expected), f"malformed version: {expected}"
+        assert zyracrypt.__version__ == expected
+        assert zyracrypt.get_version() == expected
 
     def test_author_identity(self):
         assert zyracrypt.__author__ == "Abdulaziz Mohammed Alqudimi"
@@ -32,6 +50,7 @@ class TestPackage:
         """After the 2.1.0 restructure, the six subpackages must live under
         zyracrypt.* and not leak as top-level modules."""
         import sys
+
         for leaked in (
             "core_cryptography",
             "key_management",
@@ -48,10 +67,12 @@ class TestPackage:
         code = "import zyracrypt; print(zyracrypt.__version__)"
         out = subprocess.run(
             [sys.executable, "-c", code],
-            cwd="/", capture_output=True, text=True,
+            cwd="/",
+            capture_output=True,
+            text=True,
         )
         assert out.returncode == 0, out.stderr
-        assert out.stdout.strip() == "2.1.0"
+        assert out.stdout.strip() == zyracrypt.__version__
 
 
 class TestFrameworkFixes:
@@ -73,18 +94,21 @@ class TestFrameworkFixes:
 
     def test_custom_algorithm_requires_both_directions(self):
         from zyracrypt import EncryptionFramework
+
         fw = EncryptionFramework()
         with __import__("pytest").raises(TypeError):
             fw.add_custom_symmetric_algorithm("TOY-2", lambda k, p: None, "not-callable")
 
     def test_cannot_override_builtin(self):
         from zyracrypt import EncryptionFramework
+
         fw = EncryptionFramework()
         with __import__("pytest").raises(ValueError):
             fw.add_custom_symmetric_algorithm("AES-GCM", lambda k, p: None, lambda k, i, c, t: None)
 
     def test_framework_roundtrip_aes_gcm(self):
         from zyracrypt import EncryptionFramework
+
         fw = EncryptionFramework()
         key = b"K" * 32
         data = b"framework data"
@@ -93,6 +117,7 @@ class TestFrameworkFixes:
 
     def test_framework_roundtrip_chacha20(self):
         from zyracrypt import EncryptionFramework
+
         fw = EncryptionFramework()
         key = b"C" * 32
         data = b"chacha data"
