@@ -1,5 +1,8 @@
 # ZyraCrypt Roadmap 🗺️
 
+> 🌐 Arabic translation: [ROADMAP-ar.md](ROADMAP-ar.md) — snapshot as of
+> 2026-12-08; this English file remains the source of truth.
+
 This file drives the continuous-improvement program. Every scheduled
 maintenance session picks the next unchecked item, implements it fully
 (code + tests + docs), and appends a line to the **Progress Log** at the
@@ -32,7 +35,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [ ] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings
 - [ ] 🔴 Property-based tests with `hypothesis` for SimpleCrypt round-trips
 - [ ] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site)
-- [ ] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP)
+- [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
 - [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
 - [ ] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
 
@@ -90,5 +93,15 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   literals in docs/09 & docs/10, broken constant-time-compare snippet in
   docs/13, wrong fence label in docs/18, missing `import os` in docs/02).
   All doc examples executed and verified (260 blocks extracted).
+- **2026-12-08** — Docs & release round: no release-worthy changes since
+  v2.2.0 (one docs-only commit), so PyPI stays at 2.2.0 — version bump
+  intentionally skipped per rule "release only what changed". Completed the
+  Week-3 Arabic-translations item: full AR versions of the CLI guide
+  (16-cli-guide-ar.md), SimpleCrypt guide (17-simplecrypt-guide-ar.md) and
+  ROADMAP (ROADMAP-ar.md), cross-linked from the English files; verified
+  EN CLI/exit-code/hash claims against the live CLI before translating.
+  Re-verified all doc examples (9/9 executable checks green) and the
+  standing PyPI install check (fresh venv: import + text/file round-trip
+  on zyracrypt==2.2.0). Suite: 202 passed + 1 PQC skip.
 
 *(append one line per completed session — date, what, version if released)*

@@ -1,5 +1,8 @@
 # 16. CLI Guide — the `zyracrypt` command
 
+> 🌐 Arabic translation: [16-cli-guide-ar.md](16-cli-guide-ar.md) — this
+> English file remains the source of truth.
+
 The `zyracrypt` command-line interface ships with the package — nothing extra
 to install. It lets you encrypt, decrypt, generate keys and passwords, hash
 files, and inspect your installation without writing any Python.

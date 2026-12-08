@@ -1,5 +1,8 @@
 # 17. SimpleCrypt Guide — the easiest encryption in Python
 
+> 🌐 Arabic translation: [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md) — this
+> English file remains the source of truth.
+
 `SimpleCrypt` is ZyraCrypt's answer to one question:
 
 > "I have data and I have a password. Encrypt it. I don't want to learn
