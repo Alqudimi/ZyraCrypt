@@ -20,6 +20,7 @@ from abc import ABC, abstractmethod
 import nacl.secret
 import nacl.utils
 from cryptography.hazmat.primitives import hashes, constant_time
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.backends import default_backend
 
@@ -295,9 +296,24 @@ class VersionedEncryption(CryptographicProtocol):
     
     def encrypt(self, data: bytes, 
                 algorithm_id: Optional[str] = None,
-                security_level: SecurityLevel = SecurityLevel.LEVEL_256) -> Dict[str, Any]:
+                security_level: SecurityLevel = SecurityLevel.LEVEL_256,
+                wrapping_key: Optional[bytes] = None) -> Dict[str, Any]:
         """
-        Encrypt data with algorithm versioning
+        Encrypt data with algorithm versioning.
+
+        Args:
+            data: Plaintext bytes to encrypt.
+            algorithm_id: Registry algorithm to use (auto-selected when None).
+            security_level: Minimum security level when auto-selecting.
+            wrapping_key: Optional envelope key. When provided, the random
+                data-encryption key (DEK) is wrapped with AES-256-GCM under
+                HKDF-SHA256(wrapping_key) and the returned dict contains no
+                plaintext key material. When omitted, the raw DEK is returned
+                in the ``key`` field (in-process use only) and a UserWarning
+                is emitted.
+
+        Returns:
+            Encrypted envelope dict (see :meth:`decrypt` for the round trip).
         """
         # Select algorithm if not specified
         if not algorithm_id:
@@ -314,9 +330,9 @@ class VersionedEncryption(CryptographicProtocol):
         
         # Encrypt based on algorithm
         if context.algorithm_spec.name == "AES-256-GCM":
-            encrypted_data = self._encrypt_aes_gcm(data, context)
+            encrypted_data = self._encrypt_aes_gcm(data, context, wrapping_key)
         elif context.algorithm_spec.name == "ChaCha20-Poly1305":
-            encrypted_data = self._encrypt_chacha20_poly1305(data, context)
+            encrypted_data = self._encrypt_chacha20_poly1305(data, context, wrapping_key)
         else:
             raise ValueError(f"Unsupported encryption algorithm: {context.algorithm_spec.name}")
         
@@ -326,21 +342,29 @@ class VersionedEncryption(CryptographicProtocol):
         
         return encrypted_data
     
-    def decrypt(self, encrypted_data: Dict[str, Any]) -> bytes:
+    def decrypt(self, encrypted_data: Dict[str, Any], 
+                wrapping_key: Optional[bytes] = None) -> bytes:
         """
-        Decrypt data with version compatibility
+        Decrypt data with version compatibility.
+
+        Args:
+            encrypted_data: Envelope dict produced by :meth:`encrypt`.
+            wrapping_key: Required when the envelope holds a wrapped DEK
+                (i.e. it was produced with ``wrapping_key``); ignored for
+                legacy envelopes that carry a plaintext ``key`` field.
         """
         # Check format version
         format_version = encrypted_data.get('format_version', '1.0')
         
         if format_version == "2.0":
-            return self._decrypt_v2(encrypted_data)
+            return self._decrypt_v2(encrypted_data, wrapping_key)
         elif format_version == "1.0":
-            return self._decrypt_v1(encrypted_data)
+            return self._decrypt_v1(encrypted_data, wrapping_key)
         else:
             raise ValueError(f"Unsupported format version: {format_version}")
     
-    def _decrypt_v2(self, encrypted_data: Dict[str, Any]) -> bytes:
+    def _decrypt_v2(self, encrypted_data: Dict[str, Any], 
+                    wrapping_key: Optional[bytes] = None) -> bytes:
         """Decrypt version 2.0 format"""
         # Deserialize context
         context = self.deserialize_context(encrypted_data['context'])
@@ -359,18 +383,21 @@ class VersionedEncryption(CryptographicProtocol):
         
         # Decrypt based on algorithm
         if context.algorithm_spec.name == "AES-256-GCM":
-            return self._decrypt_aes_gcm(encrypted_data, context)
+            return self._decrypt_aes_gcm(encrypted_data, context, wrapping_key)
         elif context.algorithm_spec.name == "ChaCha20-Poly1305":
-            return self._decrypt_chacha20_poly1305(encrypted_data, context)
+            return self._decrypt_chacha20_poly1305(encrypted_data, context, wrapping_key)
         else:
             raise ValueError(f"Unsupported algorithm: {context.algorithm_spec.name}")
     
-    def _decrypt_v1(self, encrypted_data: Dict[str, Any]) -> bytes:
+    def _decrypt_v1(self, encrypted_data: Dict[str, Any], 
+                    wrapping_key: Optional[bytes] = None) -> bytes:
         """Decrypt legacy version 1.0 format"""
         # Legacy decryption logic - simplified for example
         algorithm = encrypted_data.get('algorithm', 'aes-256-gcm')
         
-        if algorithm == 'aes-256-gcm':
+        # Legacy envelopes may carry either the algorithm name or the registry
+        # id in their 'algorithm' field (encrypt() writes the registry id).
+        if algorithm in ('aes-256-gcm', 'aes-256-gcm-v1'):
             # Create a legacy context
             spec = self.registry.get_algorithm('aes-256-gcm-v1')
             if spec:
@@ -380,11 +407,74 @@ class VersionedEncryption(CryptographicProtocol):
                     operation_id="legacy_decrypt",
                     timestamp=time.time()
                 )
-                return self._decrypt_aes_gcm(encrypted_data, context)
+                return self._decrypt_aes_gcm(encrypted_data, context, wrapping_key)
         
         raise ValueError(f"Unsupported legacy algorithm: {algorithm}")
     
-    def _encrypt_aes_gcm(self, data: bytes, context: CryptographicContext) -> Dict[str, Any]:
+    # ------------------------------------------------------------------
+    # DEK wrapping (envelope) helpers
+    # ------------------------------------------------------------------
+
+    _WRAP_INFO = b"zyracrypt/versioned-dek-wrapping-v1"
+
+    def _derive_wrapping_key(self, wrapping_key: bytes) -> bytes:
+        """Derive a 32-byte AES wrapping key from the caller's wrapping_key."""
+        hkdf = HKDF(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=None,
+            info=self._WRAP_INFO,
+            backend=self.backend,
+        )
+        return hkdf.derive(wrapping_key)
+
+    def _wrap_dek(self, dek: bytes, wrapping_key: bytes) -> Dict[str, Any]:
+        """Wrap (encrypt) a DEK with AES-256-GCM under the derived wrapping key."""
+        iv = nacl.utils.random(12)
+        cipher = Cipher(
+            algorithms.AES(self._derive_wrapping_key(wrapping_key)),
+            modes.GCM(iv),
+            backend=self.backend,
+        )
+        encryptor = cipher.encryptor()
+        ciphertext = encryptor.update(dek) + encryptor.finalize()
+        return {
+            'iv': iv,
+            'ciphertext': ciphertext,
+            'tag': encryptor.tag,
+            'wrapping': 'AES-256-GCM/HKDF-SHA256',
+        }
+
+    def _unwrap_dek(self, wrapped: Dict[str, Any], wrapping_key: bytes) -> bytes:
+        """Unwrap a DEK; raises InvalidTag when the wrapping was tampered with."""
+        cipher = Cipher(
+            algorithms.AES(self._derive_wrapping_key(wrapping_key)),
+            modes.GCM(wrapped['iv'], wrapped['tag']),
+            backend=self.backend,
+        )
+        decryptor = cipher.decryptor()
+        return decryptor.update(wrapped['ciphertext']) + decryptor.finalize()
+
+    def _resolve_dek(self, encrypted_data: Dict[str, Any], 
+                     wrapping_key: Optional[bytes]) -> bytes:
+        """Return the DEK from a wrapped or legacy envelope."""
+        if 'wrapped_key' in encrypted_data:
+            if wrapping_key is None:
+                raise ValueError(
+                    "This envelope was encrypted with a wrapping_key; pass the "
+                    "same wrapping_key to decrypt()"
+                )
+            return self._unwrap_dek(encrypted_data['wrapped_key'], wrapping_key)
+        key = encrypted_data.get('key')
+        if key is None:
+            raise ValueError(
+                "encrypted_data has neither 'wrapped_key' (requires wrapping_key) "
+                "nor a legacy plaintext 'key'"
+            )
+        return key
+
+    def _encrypt_aes_gcm(self, data: bytes, context: CryptographicContext,
+                         wrapping_key: Optional[bytes] = None) -> Dict[str, Any]:
         """Encrypt using AES-256-GCM"""
         key = nacl.utils.random(32)  # 256-bit key
         iv = nacl.utils.random(12)   # 96-bit IV for GCM
@@ -393,19 +483,32 @@ class VersionedEncryption(CryptographicProtocol):
         encryptor = cipher.encryptor()
         ciphertext = encryptor.update(data) + encryptor.finalize()
         
-        return {
+        entry = {
             'algorithm': context.algorithm_spec.algorithm_id,
-            'key': key,
             'iv': iv,
             'ciphertext': ciphertext,
-            'tag': encryptor.tag
+            'tag': encryptor.tag,
         }
+        if wrapping_key is not None:
+            entry['wrapped_key'] = self._wrap_dek(key, wrapping_key)
+        else:
+            warnings.warn(
+                "No wrapping_key provided: the data-encryption key is returned "
+                "in plaintext inside the encrypted_data dict. Pass wrapping_key "
+                "for envelope encryption if this dict is stored or transmitted.",
+                UserWarning,
+                stacklevel=3,
+            )
+            entry['key'] = key
+        return entry
     
     def _decrypt_aes_gcm(self, encrypted_data: Dict[str, Any], 
-                        context: CryptographicContext) -> bytes:
+                         context: CryptographicContext,
+                         wrapping_key: Optional[bytes] = None) -> bytes:
         """Decrypt using AES-256-GCM"""
+        key = self._resolve_dek(encrypted_data, wrapping_key)
         cipher = Cipher(
-            algorithms.AES(encrypted_data['key']),
+            algorithms.AES(key),
             modes.GCM(encrypted_data['iv'], encrypted_data['tag']),
             backend=self.backend
         )
@@ -413,7 +516,8 @@ class VersionedEncryption(CryptographicProtocol):
         return decryptor.update(encrypted_data['ciphertext']) + decryptor.finalize()
     
     def _encrypt_chacha20_poly1305(self, data: bytes, 
-                                  context: CryptographicContext) -> Dict[str, Any]:
+                                  context: CryptographicContext,
+                                  wrapping_key: Optional[bytes] = None) -> Dict[str, Any]:
         """Encrypt using ChaCha20-Poly1305"""
         key = nacl.utils.random(32)  # 256-bit key
         box = nacl.secret.SecretBox(key)
@@ -423,17 +527,30 @@ class VersionedEncryption(CryptographicProtocol):
         nonce = encrypted[:nacl.secret.SecretBox.NONCE_SIZE]
         ciphertext = encrypted[nacl.secret.SecretBox.NONCE_SIZE:]
         
-        return {
+        entry = {
             'algorithm': context.algorithm_spec.algorithm_id,
-            'key': key,
             'nonce': nonce,
-            'ciphertext': ciphertext
+            'ciphertext': ciphertext,
         }
+        if wrapping_key is not None:
+            entry['wrapped_key'] = self._wrap_dek(key, wrapping_key)
+        else:
+            warnings.warn(
+                "No wrapping_key provided: the data-encryption key is returned "
+                "in plaintext inside the encrypted_data dict. Pass wrapping_key "
+                "for envelope encryption if this dict is stored or transmitted.",
+                UserWarning,
+                stacklevel=3,
+            )
+            entry['key'] = key
+        return entry
     
     def _decrypt_chacha20_poly1305(self, encrypted_data: Dict[str, Any], 
-                                  context: CryptographicContext) -> bytes:
+                                   context: CryptographicContext,
+                                   wrapping_key: Optional[bytes] = None) -> bytes:
         """Decrypt using ChaCha20-Poly1305"""
-        box = nacl.secret.SecretBox(encrypted_data['key'])
+        key = self._resolve_dek(encrypted_data, wrapping_key)
+        box = nacl.secret.SecretBox(key)
         
         # Reconstruct NaCl format
         nacl_encrypted = encrypted_data['nonce'] + encrypted_data['ciphertext']
@@ -452,12 +569,13 @@ class AlgorithmMigrationManager:
         self.encryption = VersionedEncryption(registry)
     
     def migrate_encrypted_data(self, encrypted_data: Dict[str, Any], 
-                              target_algorithm: Optional[str] = None) -> Dict[str, Any]:
+                               target_algorithm: Optional[str] = None,
+                               wrapping_key: Optional[bytes] = None) -> Dict[str, Any]:
         """
         Migrate encrypted data to newer algorithm
         """
         # Decrypt with old algorithm
-        plaintext = self.encryption.decrypt(encrypted_data)
+        plaintext = self.encryption.decrypt(encrypted_data, wrapping_key)
         
         # Get target algorithm
         if not target_algorithm:
@@ -481,7 +599,8 @@ class AlgorithmMigrationManager:
             raise ValueError("No suitable target algorithm for migration")
         
         # Encrypt with new algorithm
-        return self.encryption.encrypt(plaintext, target_algorithm)
+        return self.encryption.encrypt(plaintext, target_algorithm, 
+                                       wrapping_key=wrapping_key)
     
     def check_migration_needed(self, encrypted_data: Dict[str, Any]) -> Tuple[bool, Optional[str]]:
         """
@@ -504,7 +623,8 @@ class AlgorithmMigrationManager:
         
         return False, None
     
-    def batch_migrate(self, encrypted_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def batch_migrate(self, encrypted_items: List[Dict[str, Any]], 
+                      wrapping_key: Optional[bytes] = None) -> List[Dict[str, Any]]:
         """
         Batch migrate multiple encrypted items
         """
@@ -515,7 +635,7 @@ class AlgorithmMigrationManager:
             
             if needs_migration:
                 try:
-                    migrated_item = self.migrate_encrypted_data(item)
+                    migrated_item = self.migrate_encrypted_data(item, wrapping_key=wrapping_key)
                     migrated_items.append(migrated_item)
                     logger.info("Migrated item: %s", reason)
                 except Exception as e:

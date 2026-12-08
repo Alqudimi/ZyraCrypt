@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **`VersionedEncryption` no longer ships the data-encryption key next to the
+  ciphertext** — `encrypt()` previously returned the random DEK in plaintext
+  inside the encrypted_data dict, so anyone holding the "encrypted" dict
+  could decrypt. `encrypt()` now accepts an optional `wrapping_key`: the DEK
+  is wrapped with AES-256-GCM under HKDF-SHA256(wrapping_key) and the
+  envelope carries only `wrapped_key`. `decrypt()` unwraps with the same key
+  (wrong/tampered key → `InvalidTag`; missing key → `ValueError`).
+  Calling `encrypt()` without a wrapping key keeps the legacy in-process
+  behaviour (plaintext `key` field) but now emits a `UserWarning`.
+  `migrate_encrypted_data()`/`batch_migrate()` accept and propagate the
+  wrapping key. New `tests/test_envelope_wrapping.py` (12 tests) covers
+  both algorithms' happy/failure paths, per-message DEK freshness, tamper
+  detection, and migration of wrapped envelopes.
+
+### Fixed
+- **Legacy v1 envelopes encrypted by this same module are decryptable again**
+  — `_decrypt_v1` compared the envelope's `algorithm` field against the
+  algorithm *name* (`aes-256-gcm`) while `encrypt()` stores the registry
+  *id* (`aes-256-gcm-v1`); id-tagged envelopes failed with
+  "Unsupported legacy algorithm". Both identifiers are accepted now.
+- Documentation examples corrected/updated: docs/04 versioned-encryption
+  guide now demonstrates the wrapping-key envelope flow (with a key-
+  management warning paragraph) and passes the wrapping key through
+  migration; docs/18 overview example matches. docs/04 also documents that
+  `check_migration_needed` evaluates the status snapshot embedded in the
+  envelope.
+
+### Added
+- **Coverage-round tests** — `tests/test_coverage_gaps.py` (16 tests):
+  registry helpers (`get_migration_path` replacement/rules/unknown),
+  `create_context` guards (unknown/prohibited), unsupported cipher names
+  and format versions on encrypt/decrypt, migration-target resolution via
+  a declared replacement, migration-needed snapshot semantics
+  (prohibited/expired/not-expired), and the PQC-unavailable guards of
+  `EncryptionFramework.encrypt_hybrid`/`decrypt_hybrid`.
+  `algorithm_agility_versioning` coverage 91% → 99%.
+
 ### Changed
 - **Library diagnostics go through `warnings`/`logging`, not `print()`**
   (ROADMAP Week-1 item). Library modules no longer write diagnostics to

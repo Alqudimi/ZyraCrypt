@@ -353,20 +353,31 @@ from zyracrypt.core_cryptography.algorithm_agility_versioning import create_vers
 # إنشاء تشفير مع إدارة الإصدارات
 versioned_crypto = create_versioned_encryption()
 
-# تشفير البيانات (الإصدار الحالي)
+# تشفير البيانات مع مفتاح تغليف (تشفير مغلف — لا يخرج مفتاح البيانات صريحًا أبدًا)
 data = "بيانات مهمة للحفظ طويل الأمد".encode("utf-8")
-encrypted_data = versioned_crypto.encrypt(data)
+wrapping_key = "secret-held-by-the-caller".encode("utf-8")
+encrypted_data = versioned_crypto.encrypt(data, wrapping_key=wrapping_key)
 
 print(f"إصدار التنسيق: {encrypted_data['format_version']}")
+assert "key" not in encrypted_data  # لا يوجد مفتاح صريح داخل المغلف
 
 # السياق مخزَّن كسلسلة bytes (JSON مُسلسل) — نفكّه لقراءة تفاصيل الخوارزمية
 context = versioned_crypto.deserialize_context(encrypted_data['context'])
 print(f"الخوارزمية: {context.algorithm_spec.name}")
 
-# فك التشفير (يدعم إصدارات متعددة)
-decrypted_data = versioned_crypto.decrypt(encrypted_data)
+# فك التشفير (يدعم إصدارات متعددة) — يتطلب نفس مفتاح التغليف
+decrypted_data = versioned_crypto.decrypt(encrypted_data, wrapping_key=wrapping_key)
 print(f"البيانات الأصلية: {decrypted_data.decode('utf-8')}")
 ```
+
+**مهم — إدارة المفاتيح:** منذ هذا الإصدار، تُغلَّف مفتاح تشفير البيانات (DEK)
+بـ AES-256-GCM تحت `HKDF-SHA256(wrapping_key)` عند تمرير `wrapping_key` إلى
+`encrypt()`، ولا يحتوي المغلف الناتج على أي مفتاح صريح — هذا هو الأسلوب
+الصحيح للتخزين أو الإرسال. أما استدعاء `encrypt()` بدون `wrapping_key`
+فتعيد المفتاح الصريح داخل الـ dict (للاستخدام داخل نفس العملية فقط) ويُصدر
+تحذير `UserWarning`. أي عبث في `wrapped_key` أو مفتاح تغليف خاطئ يفشل بـ
+`InvalidTag`، ومحاولة فك مغلف مُغلَّف بدون تمرير `wrapping_key` ترفض بـ
+`ValueError`.
 
 ### إدارة الترحيل
 
@@ -383,7 +394,10 @@ if needs_migration:
     print(f"يحتاج للترحيل: {reason}")
 
     # تنفيذ الترحيل (فك ثم إعادة تشفير بالخوارزمية البديلة)
-    migrated_data = migration_manager.migrate_encrypted_data(encrypted_data)
+    # ملاحظة: مرر نفس مفتاح التغليف المستخدم في التشفير الأصلي
+    migrated_data = migration_manager.migrate_encrypted_data(
+        encrypted_data, wrapping_key=wrapping_key
+    )
     print(f"إصدار التنسيق بعد الترحيل: {migrated_data['format_version']}")
 else:
     print("لا يحتاج للترحيل")

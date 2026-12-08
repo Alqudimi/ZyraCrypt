@@ -244,7 +244,9 @@ class TestBatchMigrateLogging:
     def test_successful_migration_logs_info(self, monkeypatch, caplog):
         manager = self._manager()
         monkeypatch.setattr(
-            manager, "migrate_encrypted_data", lambda item: {"migrated": True, "src": item}
+            manager,
+            "migrate_encrypted_data",
+            lambda item, wrapping_key=None: {"migrated": True, "src": item},
         )
         with caplog.at_level(logging.INFO):
             out = manager.batch_migrate([{}])  # {} -> legacy item, migration needed
@@ -254,7 +256,7 @@ class TestBatchMigrateLogging:
     def test_failed_migration_logs_error_and_keeps_original(self, monkeypatch, caplog):
         manager = self._manager()
 
-        def exploding(item):
+        def exploding(item, wrapping_key=None):
             raise ValueError("migration exploded")
 
         monkeypatch.setattr(manager, "migrate_encrypted_data", exploding)

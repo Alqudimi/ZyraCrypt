@@ -122,5 +122,23 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   (docs/18); added decrypt-time deprecation/prohibition behaviour note to
   docs/04. No release (dev-only change, version stays 2.2.0 until the
   3/3 release round). Suite: 218 passed + 1 PQC skip.
+- **2026-12-09** — Testing & quality round (2/3). Security review of recent
+  changes surfaced a real key-management flaw: `VersionedEncryption.encrypt()`
+  returned the plaintext DEK inside the encrypted_data dict. Fixed with an
+  optional `wrapping_key` envelope (DEK wrapped AES-256-GCM under
+  HKDF-SHA256; plaintext-key legacy path retained with a `UserWarning`),
+  propagate through `migrate_encrypted_data`/`batch_migrate`; wrong/tampered
+  wrapping key → `InvalidTag`, missing → `ValueError`. Also fixed
+  `_decrypt_v1` rejecting its own module's id-tagged envelopes
+  (name-vs-registry-id mismatch). pip-audit clean on both the live
+  dependency tree and requirements.txt floors. Real-user round on a clean
+  venv from the built wheel: import, SimpleCrypt text+file round trips,
+  CLI (version/info/keygen/encrypt-text/decrypt-text), and all three
+  examples/ scripts — 10/10 green. Coverage: new
+  `tests/test_coverage_gaps.py` (16 tests) lifted
+  `algorithm_agility_versioning` 91% → 99%. docs/04 rewritten to the
+  wrapping-key flow + key-management warning paragraph; docs/18 synced.
+  Suite: 245 passed + 3 justified skips (PQC availability). No PyPI
+  release (2/3 round; 3/3 bumps and publishes).
 
 *(append one line per completed session — date, what, version if released)*

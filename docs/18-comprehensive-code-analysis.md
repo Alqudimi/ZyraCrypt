@@ -218,14 +218,16 @@ from zyracrypt.core_cryptography.algorithm_agility_versioning import (
 )
 
 versioned = create_versioned_encryption()
-# Encrypt with version tracking (algorithm + format version stored in the envelope)
-encrypted = versioned.encrypt(b"data", algorithm_id="aes-256-gcm-v1")
+# Encrypt with version tracking (algorithm + format version stored in the
+# envelope); the DEK is wrapped under the caller's wrapping_key
+wrapping_key = b"secret-held-by-the-caller"
+encrypted = versioned.encrypt(b"data", algorithm_id="aes-256-gcm-v1", wrapping_key=wrapping_key)
 
 # Later, check whether policy changes require migration, then migrate
 migrator = create_migration_manager()
 needs_migration, reason = migrator.check_migration_needed(encrypted)
 if needs_migration:
-    encrypted = migrator.migrate_encrypted_data(encrypted)
+    encrypted = migrator.migrate_encrypted_data(encrypted, wrapping_key=wrapping_key)
 ```
 
 This enables organizations to comply with evolving security policies without breaking existing systems.
