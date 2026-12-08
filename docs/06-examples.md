@@ -270,7 +270,7 @@ def store_sensitive_data():
         key_id, wrapped_key = encryption_manager.generate_data_encryption_key(
             purpose=f"user_{user_id}_data",
             algorithm="AES-256-GCM",
-            security_level=KeyStorageLevel.HIGH_SECURITY
+            security_level=KeyStorageLevel.STANDARD
         )
         
         # تشفير البيانات

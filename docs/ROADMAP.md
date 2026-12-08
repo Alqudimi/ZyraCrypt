@@ -17,7 +17,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🔴 Fix `decrypt_hybrid` key-length bug + HKDF derivation
 - [x] 🔴 Add `SimpleCrypt` + CLI, 45+ tests, full docs set, CI/CD, v2.1.0 release
 - [x] 🟠 Increase pytest coverage of `core_cryptography` to 90%+ (algorithm_manager, crypto_suite_registry, plausible_deniability)
-- [ ] 🟠 Replace remaining `print()` diagnostics inside library modules with `warnings`/`logging`
+- [x] 🟠 Replace remaining `print()` diagnostics inside library modules with `warnings`/`logging` (7 modules converted; CLI untouched; `tests/test_diagnostics_hygiene.py` scans the whole package for regressions; also fixed the unreachable DEPRECATED-warning branch in `VersionedEncryption._decrypt_v2`)
 - [x] 🟠 Suppress or remove deprecated finite-field DH (FFDH) code path in `key_management/key_exchange.py` (CryptographyDeprecationWarning on import)
 - [ ] 🟠 Add `pyupgrade`/`ruff` cleanups; unify docstring style across subpackages
 - [ ] 🟢 Add a `Makefile` with `make test lint build` targets
@@ -103,5 +103,24 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   Re-verified all doc examples (9/9 executable checks green) and the
   standing PyPI install check (fresh venv: import + text/file round-trip
   on zyracrypt==2.2.0). Suite: 202 passed + 1 PQC skip.
+- **2026-12-08** — Week-1 diagnostics-hygiene item done: all `print()`
+  diagnostics in library modules replaced with `warnings`/`logging`
+  (envelope KMS fallback → `RuntimeWarning`, memory-encryption placeholders →
+  `RuntimeWarning`, algorithm-agility migration/PQC placeholders/multisig
+  load errors → module loggers; CLI untouched). New
+  `tests/test_diagnostics_hygiene.py` (16 tests) with a package-wide
+  no-print scan + happy/failure-path coverage for every converted site;
+  existing `test_advanced_features.py` now asserts the KMS-fallback warning
+  explicitly for both boto3-present and boto3-absent environments. Bonus
+  fix surfaced by the new tests: the DEPRECATED-algorithm warning branch in
+  `VersionedEncryption._decrypt_v2` was unreachable — DEPRECATED now warns
+  (naming the replacement), PROHIBITED/unknown still raise `ValueError`.
+  Doc accuracy pass driven by the change: fixed nonexistent
+  `KeyStorageLevel.HIGH_SECURITY`/`CRITICAL` + `metadata.key_type`
+  (docs/03/06/07), wrong attribute/method names in the algorithm-agility
+  guides (docs/04) and a nonexistent `AlgorithmAgilityManager` example
+  (docs/18); added decrypt-time deprecation/prohibition behaviour note to
+  docs/04. No release (dev-only change, version stays 2.2.0 until the
+  3/3 release round). Suite: 218 passed + 1 PQC skip.
 
 *(append one line per completed session — date, what, version if released)*

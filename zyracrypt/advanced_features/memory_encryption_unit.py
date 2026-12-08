@@ -6,6 +6,8 @@
 # memory protection. Implementing this purely in Python is not feasible as it requires low-level system access.
 # However, we can simulate secure memory handling by zeroizing sensitive data after use.
 
+import warnings
+
 class MemoryEncryptionUnit:
     def __init__(self):
         pass
@@ -13,12 +15,22 @@ class MemoryEncryptionUnit:
     def encrypt_memory_region(self, data: bytes) -> bytes:
         """Placeholder for encrypting a memory region. Not feasible in pure Python."""
         # In a real scenario, this would interact with hardware or OS features.
-        print("Warning: Memory encryption at OS/hardware level is not directly implementable in pure Python.")
+        warnings.warn(
+            "Memory encryption at OS/hardware level is not directly implementable in pure Python; "
+            "data is returned unmodified.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
         return data # Return original data as a placeholder
 
     def decrypt_memory_region(self, encrypted_data: bytes) -> bytes:
         """Placeholder for decrypting a memory region. Not feasible in pure Python."""
-        print("Warning: Memory decryption at OS/hardware level is not directly implementable in pure Python.")
+        warnings.warn(
+            "Memory decryption at OS/hardware level is not directly implementable in pure Python; "
+            "data is returned unmodified.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
         return encrypted_data # Return original data as a placeholder
 
     def zeroize_data_in_memory(self, data: bytearray):

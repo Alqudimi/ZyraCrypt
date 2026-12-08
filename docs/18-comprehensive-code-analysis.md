@@ -213,14 +213,19 @@ is_safe = manager.is_algorithm_approved('aes-256-gcm')
 **Why & How:**
 When security standards change, users need to upgrade:
 ```python
-from zyracrypt.core_cryptography.algorithm_agility_versioning import AlgorithmAgilityManager
+from zyracrypt.core_cryptography.algorithm_agility_versioning import (
+    create_versioned_encryption, create_migration_manager
+)
 
-agility = AlgorithmAgilityManager()
-# Encrypt with version tracking
-versioned_data = agility.encrypt_with_version(b"data", key, version="v1")
+versioned = create_versioned_encryption()
+# Encrypt with version tracking (algorithm + format version stored in the envelope)
+encrypted = versioned.encrypt(b"data", algorithm_id="aes-256-gcm-v1")
 
-# Later, migrate to newer algorithm
-agility.migrate_algorithm(old_data, old_key, new_key, from_version="v1", to_version="v2")
+# Later, check whether policy changes require migration, then migrate
+migrator = create_migration_manager()
+needs_migration, reason = migrator.check_migration_needed(encrypted)
+if needs_migration:
+    encrypted = migrator.migrate_encrypted_data(encrypted)
 ```
 
 This enables organizations to comply with evolving security policies without breaking existing systems.

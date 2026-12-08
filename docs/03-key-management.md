@@ -140,21 +140,26 @@ manager = EnvelopeEncryptionManager()
 key_id, wrapped_key = manager.generate_data_encryption_key(
     purpose="user_data_encryption",
     algorithm="AES-256-GCM",
-    security_level=KeyStorageLevel.HIGH_SECURITY
+    security_level=KeyStorageLevel.STANDARD
 )
 
 print(f"معرّف المفتاح: {key_id}")
-print(f"نوع المفتاح: {wrapped_key.metadata.key_type}")
-print(f"مستوى الأمان: {wrapped_key.metadata.security_level}")
+print(f"الخوارزمية: {wrapped_key.metadata.algorithm}")
+print(f"مستوى الأمان: {wrapped_key.metadata.security_level.value}")
 
 # تشفير البيانات باستخدام المفتاح المغلف
-sensitive_data = b"بيانات حساسة جداً للحماية"
+sensitive_data = "بيانات حساسة جداً للحماية".encode("utf-8")
 encrypted_data = manager.encrypt_with_wrapped_key(wrapped_key, sensitive_data)
 
 # فك التشفير
 decrypted_data = manager.decrypt_with_wrapped_key(wrapped_key, encrypted_data)
 print(f"البيانات: {decrypted_data.decode('utf-8')}")
 ```
+
+**سلوك KMS:** إذا كان `boto3` مثبتًا لكن تعذّر الوصول إلى AWS KMS (لا
+اعتمادات أو انقطاع)، يتراجع المدير تلقائيًا إلى مفتاح رئيسي محلي ويُصدر
+تحذير `RuntimeWarning` — تعامل معه صراحةً إن كان سلوك التراجع غير مقبول في
+بيئتك. وإن لم يكن `boto3` مثبتًا أصلًا فالتراجع صامت ومباشر.
 
 ### 3. مخزن المفاتيح الآمن مع ميتاداتا
 
@@ -355,7 +360,7 @@ if days_since_creation > 90:
 # 4. استخدم مستويات أمان مختلفة حسب الحساسية
 high_security_key = manager.generate_data_encryption_key(
     purpose="financial_data",
-    security_level=KeyStorageLevel.HIGH_SECURITY
+    security_level=KeyStorageLevel.FIPS_VALIDATED
 )
 ```
 

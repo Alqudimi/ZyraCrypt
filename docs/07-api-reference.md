@@ -438,10 +438,10 @@ class SecurityProfile(Enum):
 
 ```python
 class KeyStorageLevel(Enum):
-    STANDARD = "standard"
-    HIGH_SECURITY = "high_security"
-    CRITICAL = "critical"
-    HSM_BACKED = "hsm_backed"
+    STANDARD = "standard"                    # Software-based encryption
+    HSM_BACKED = "hsm_backed"                # Hardware Security Module
+    FIPS_VALIDATED = "fips_validated"        # FIPS 140-2 Level 3
+    QUANTUM_RESISTANT = "quantum_resistant"  # Post-quantum algorithms
 ```
 
 #### `encrypt_with_wrapped_key(wrapped_key, plaintext)`

@@ -9,6 +9,8 @@ import json
 import time
 import hashlib
 import struct
+import logging
+import warnings
 from typing import Dict, Optional, Tuple, Any, List
 from dataclasses import dataclass, asdict
 from enum import Enum
@@ -31,6 +33,8 @@ try:
     AWS_AVAILABLE = True
 except ImportError:
     AWS_AVAILABLE = False
+
+logger = logging.getLogger(__name__)
 
 
 class KeyStorageLevel(Enum):
@@ -101,7 +105,12 @@ class EnvelopeEncryptionManager:
                 # Try to get existing master key or create new one
                 self.master_key_id = self._get_or_create_master_key()
             except Exception as e:
-                print(f"Warning: KMS not available, using local master key: {e}")
+                warnings.warn(
+                    f"KMS not available, falling back to a local master key: {e}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                logger.warning("KMS master key setup failed, using local master key: %s", e)
                 self._create_local_master_key()
         else:
             self._create_local_master_key()

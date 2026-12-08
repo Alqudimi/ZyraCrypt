@@ -1,5 +1,8 @@
 
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 
 class SecureDeletionUnit:
     def __init__(self):
@@ -40,6 +43,6 @@ class SecureDeletionUnit:
         try:
             os.remove(filepath)
         except OSError as e:
-            print(f"Error deleting file {filepath}: {e}")
+            logger.error("Error deleting file %s: %s", filepath, e)
 
 

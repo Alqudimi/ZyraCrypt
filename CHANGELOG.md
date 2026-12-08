@@ -5,6 +5,45 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Library diagnostics go through `warnings`/`logging`, not `print()`**
+  (ROADMAP Week-1 item). Library modules no longer write diagnostics to
+  stdout/stderr; the CLI is unchanged. Concretely:
+  - `EnvelopeEncryptionManager` emits a `RuntimeWarning` when AWS KMS is
+    configured but unreachable and it falls back to a local master key
+    (previously a bare `print`).
+  - `MemoryEncryptionUnit.encrypt_memory_region`/`decrypt_memory_region` emit
+    a `RuntimeWarning` stating that data is returned unmodified.
+  - `AlgorithmAgility` migration results are logged via `logging` (INFO on
+    success, ERROR on failure); `PostQuantumCryptographyUnit` placeholder
+    messages and the multisig load error use module loggers
+    (`logger.exception` for the latter).
+  - New `tests/test_diagnostics_hygiene.py` (16 tests) guards this with a
+    repo-wide "no `print(` in library modules" scan plus happy/failure-path
+    tests for every converted site.
+
+### Fixed
+- **Deprecation warnings for legacy algorithms now actually fire** — in
+  `VersionedEncryption._decrypt_v2` the DEPRECATED branch was unreachable
+  (`is_algorithm_allowed` treats DEPRECATED as allowed), so decrypting data
+  encrypted with a deprecated algorithm silently succeeded and the old
+  `print` never ran. Status handling is now explicit: DEPRECATED decrypts
+  but emits a `DeprecationWarning` naming the replacement algorithm;
+  PROHIBITED/unknown algorithms raise `ValueError` as before.
+- Documentation examples corrected against the live API: nonexistent
+  `KeyStorageLevel.HIGH_SECURITY`/`CRITICAL` members and `metadata.key_type`
+  replaced with the real enum members and `metadata.algorithm`
+  (docs/03, docs/06, docs/07); `algorithm_name`/`deprecation_reason`
+  attributes, dict-style `context` access and `migrate_encryption()`
+  replaced with the real `name`/`replacement_algorithm` attributes,
+  `deserialize_context()` usage and `migrate_encrypted_data()` (docs/04);
+  nonexistent `AlgorithmAgilityManager`/`encrypt_with_version`/
+  `migrate_algorithm` replaced with `create_versioned_encryption()` +
+  `create_migration_manager()` (docs/18). docs/04 section 4 gained a
+  "deprecation/prohibition behaviour on decrypt" subsection.
+
 ## [2.2.0] — 2026-12-03
 
 ### Security

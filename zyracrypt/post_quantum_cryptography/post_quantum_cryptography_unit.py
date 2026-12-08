@@ -1,5 +1,7 @@
 
-from typing import Literal
+import logging
+
+logger = logging.getLogger(__name__)
 
 OQS_AVAILABLE = False # Force disable OQS for now
 
@@ -12,17 +14,17 @@ class PostQuantumCryptographyUnit:
 
     def generate_kem_key_pair(self, algorithm_name: str) -> tuple[bytes, bytes]:
         """Generates a key pair for a specified Post-Quantum KEM algorithm."""
-        print(f"Placeholder: Generating dummy key pair for {algorithm_name}")
+        logger.info("Placeholder: Generating dummy key pair for %s", algorithm_name)
         return b"dummy_public_key", b"dummy_private_key"
 
     def encapsulate_kem(self, algorithm_name: str, public_key: bytes) -> tuple[bytes, bytes]:
         """Encapsulates a shared secret using the public key of the recipient."""
-        print(f"Placeholder: Encapsulating dummy shared secret for {algorithm_name}")
+        logger.info("Placeholder: Encapsulating dummy shared secret for %s", algorithm_name)
         return b"dummy_ciphertext", b"dummy_shared_secret"
 
     def decapsulate_kem(self, algorithm_name: str, private_key: bytes, ciphertext: bytes) -> bytes:
         """Decapsulates the shared secret using the private key."""
-        print(f"Placeholder: Decapsulating dummy shared secret for {algorithm_name}")
+        logger.info("Placeholder: Decapsulating dummy shared secret for %s", algorithm_name)
         return b"dummy_shared_secret"
 
     def simulate_qkd(self, length: int = 32) -> bytes:

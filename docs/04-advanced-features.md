@@ -334,15 +334,15 @@ recommended = registry.get_recommended_algorithm(
 )
 
 print(f"الخوارزمية الموصى بها:")
-print(f"  الاسم: {recommended.algorithm_name}")
-print(f"  مستوى الأمان: {recommended.security_level}")
-print(f"  الحالة: {recommended.status}")
+print(f"  المعرّف: {recommended.algorithm_id}")
+print(f"  الاسم: {recommended.name}")
+print(f"  الحالة: {recommended.status.value}")
 
-# الحصول على الخوارزميات المهجورة
+# الخوارزميات المهجورة وخلفاؤها المخطط له
 deprecated = registry.get_deprecated_algorithms()
-print(f"\nالخوارزميات المهجورة: {len(deprecated)}")
+print(f"الخوارزميات المهجورة: {len(deprecated)}")
 for algo in deprecated:
-    print(f"  - {algo.algorithm_name}: {algo.deprecation_reason}")
+    print(f"  - {algo.algorithm_id} -> البديل: {algo.replacement_algorithm}")
 ```
 
 ### التشفير الإصداري
@@ -354,12 +354,14 @@ from zyracrypt.core_cryptography.algorithm_agility_versioning import create_vers
 versioned_crypto = create_versioned_encryption()
 
 # تشفير البيانات (الإصدار الحالي)
-data = b"بيانات مهمة للحفظ طويل الأمد"
+data = "بيانات مهمة للحفظ طويل الأمد".encode("utf-8")
 encrypted_data = versioned_crypto.encrypt(data)
 
 print(f"إصدار التنسيق: {encrypted_data['format_version']}")
-print(f"الخوارزمية: {encrypted_data['context']['algorithm']}")
-print(f"وقت التشفير: {encrypted_data['context']['encrypted_at']}")
+
+# السياق مخزَّن كسلسلة bytes (JSON مُسلسل) — نفكّه لقراءة تفاصيل الخوارزمية
+context = versioned_crypto.deserialize_context(encrypted_data['context'])
+print(f"الخوارزمية: {context.algorithm_spec.name}")
 
 # فك التشفير (يدعم إصدارات متعددة)
 decrypted_data = versioned_crypto.decrypt(encrypted_data)
@@ -374,18 +376,33 @@ from zyracrypt.core_cryptography.algorithm_agility_versioning import create_migr
 # إنشاء مدير الترحيل
 migration_manager = create_migration_manager()
 
-# فحص الحاجة للترحيل
+# فحص الحاجة للترحيل (نفس البيانات المُشفّرة أعلاه)
 needs_migration, reason = migration_manager.check_migration_needed(encrypted_data)
 
 if needs_migration:
     print(f"يحتاج للترحيل: {reason}")
-    
-    # تنفيذ الترحيل
-    migrated_data = migration_manager.migrate_encryption(encrypted_data)
-    print(f"تم الترحيل إلى إصدار: {migrated_data['format_version']}")
+
+    # تنفيذ الترحيل (فك ثم إعادة تشفير بالخوارزمية البديلة)
+    migrated_data = migration_manager.migrate_encrypted_data(encrypted_data)
+    print(f"إصدار التنسيق بعد الترحيل: {migrated_data['format_version']}")
 else:
     print("لا يحتاج للترحيل")
 ```
+
+### سلوك الإهمال والمنع عند فك التشفير
+
+عند فك بيانات مُشفّرة، يفحص المكتبة حالة الخوارزمية في السجل:
+
+- **خوارزمية مُهمَلة (DEPRECATED)**: يكتمل فك التشفير بنجاح، لكن تُصدر تحذير
+  `DeprecationWarning` يوصي بالانتقال إلى الخوارزمية البديلة — استخدم
+  `AlgorithmMigrationManager` لإعادة التشفير.
+- **خوارزمية محظورة (PROHIBITED) أو غير موجودة في السجل**: يُرفض فك التشفير
+  مع `ValueError` بغضّ النظر عن صحة المفتاح.
+
+كما أن رسائل التشخيص الداخلية (نتائج الترحيل الجماعي، أخطاء تحميل البيانات)
+تمر الآن عبر وحدة `logging` القياسية بدل الطباعة إلى stdout، ويعيد مدير
+التغليف (`EnvelopeEncryptionManager`) تراجعًا إلى مفتاح محلي مع تحذير
+`RuntimeWarning` إذا تعذّر الوصول إلى KMS.
 
 ## 5. التشفير من نهاية إلى نهاية للمجموعات
 

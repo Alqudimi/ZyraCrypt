@@ -9,6 +9,8 @@ import json
 import time
 import hashlib
 import struct
+import logging
+import warnings
 from typing import Dict, List, Optional, Tuple, Any, Union, Callable
 from dataclasses import dataclass, asdict
 from enum import Enum, IntEnum
@@ -20,6 +22,8 @@ import nacl.utils
 from cryptography.hazmat.primitives import hashes, constant_time
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.backends import default_backend
+
+logger = logging.getLogger(__name__)
 
 
 class AlgorithmType(Enum):
@@ -342,12 +346,16 @@ class VersionedEncryption(CryptographicProtocol):
         context = self.deserialize_context(encrypted_data['context'])
         
         # Check if algorithm is still allowed
-        if not self.registry.is_algorithm_allowed(context.algorithm_spec.algorithm_id):
-            spec = self.registry.get_algorithm(context.algorithm_spec.algorithm_id)
-            if spec and spec.status == AlgorithmStatus.DEPRECATED:
-                print(f"Warning: Using deprecated algorithm {context.algorithm_spec.algorithm_id}")
-            else:
-                raise ValueError(f"Algorithm prohibited: {context.algorithm_spec.algorithm_id}")
+        spec = self.registry.get_algorithm(context.algorithm_spec.algorithm_id)
+        if spec is None or spec.status == AlgorithmStatus.PROHIBITED:
+            raise ValueError(f"Algorithm prohibited: {context.algorithm_spec.algorithm_id}")
+        if spec.status == AlgorithmStatus.DEPRECATED:
+            warnings.warn(
+                f"Using deprecated algorithm {context.algorithm_spec.algorithm_id}; "
+                f"consider migrating to {spec.replacement_algorithm or 'a supported algorithm'}",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         
         # Decrypt based on algorithm
         if context.algorithm_spec.name == "AES-256-GCM":
@@ -509,9 +517,9 @@ class AlgorithmMigrationManager:
                 try:
                     migrated_item = self.migrate_encrypted_data(item)
                     migrated_items.append(migrated_item)
-                    print(f"Migrated item: {reason}")
+                    logger.info("Migrated item: %s", reason)
                 except Exception as e:
-                    print(f"Failed to migrate item: {e}")
+                    logger.error("Failed to migrate item: %s", e)
                     migrated_items.append(item)  # Keep original on failure
             else:
                 migrated_items.append(item)

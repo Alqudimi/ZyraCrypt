@@ -69,12 +69,22 @@ def test_envelope_encryption_kms():
     print("\n=== Testing Envelope Encryption & KMS Integration ===")
     
     try:
+        import warnings
+
         from zyracrypt.key_management.envelope_encryption_kms import (
-            EnvelopeEncryptionManager, SecureKeyStore, KeyStorageLevel
+            AWS_AVAILABLE, EnvelopeEncryptionManager, SecureKeyStore, KeyStorageLevel
         )
         
-        # Initialize envelope encryption manager
-        manager = EnvelopeEncryptionManager()
+        # Initialize envelope encryption manager. With boto3 installed but no
+        # AWS credentials the manager falls back to a local master key and must
+        # say so through a RuntimeWarning; without boto3 it falls back silently.
+        if AWS_AVAILABLE:
+            with pytest.warns(RuntimeWarning, match="KMS not available"):
+                manager = EnvelopeEncryptionManager()
+        else:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                manager = EnvelopeEncryptionManager()
         
         # Test key generation and wrapping
         key_id, wrapped_key = manager.generate_data_encryption_key(
@@ -106,8 +116,15 @@ def test_envelope_encryption_kms():
         assert new_wrapped_key.metadata.version > wrapped_key.metadata.version
         print("  ✓ Key rotation successful")
         
-        # Test secure key store
-        key_store = SecureKeyStore("test_keystore")
+        # Test secure key store (its internal envelope manager falls back the
+        # same way: RuntimeWarning when boto3 exists but KMS is unreachable)
+        if AWS_AVAILABLE:
+            with pytest.warns(RuntimeWarning, match="KMS not available"):
+                key_store = SecureKeyStore("test_keystore")
+        else:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                key_store = SecureKeyStore("test_keystore")
         key_store.store_key(key_id, wrapped_key)
         
         loaded_key = key_store.load_key(key_id)

@@ -7,6 +7,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import base64
 import json
+import logging
 from typing import Dict, Any
 
 from .group_e2e_encryption import (
@@ -16,6 +17,8 @@ from .group_e2e_encryption import (
 )
 from ..core_cryptography.encryption_framework import EncryptionFramework
 from ..key_management.key_manager import KeyManager
+
+logger = logging.getLogger(__name__)
 
 
 class GroupE2EAPI:
@@ -305,9 +308,10 @@ class GroupE2EAPI:
 
 # مثال على الاستخدام
 if __name__ == '__main__':
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     api = GroupE2EAPI()
-    print("تشغيل خادم Group E2E Encryption API...")
-    print("الوصول إلى API عبر: http://localhost:5000")
-    print("فحص الحالة: http://localhost:5000/api/health")
+    logger.info("تشغيل خادم Group E2E Encryption API...")
+    logger.info("الوصول إلى API عبر: http://localhost:5000")
+    logger.info("فحص الحالة: http://localhost:5000/api/health")
     api.run(debug=True)
 

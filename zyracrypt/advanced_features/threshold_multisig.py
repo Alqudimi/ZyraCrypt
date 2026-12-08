@@ -10,6 +10,7 @@ import json
 import time
 import secrets
 import hashlib
+import logging
 from typing import Dict, List, Optional, Tuple, Any, Set
 from dataclasses import dataclass, asdict
 from enum import Enum
@@ -18,11 +19,11 @@ from abc import ABC, abstractmethod
 # Cryptographic imports
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, ec
-from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature, decode_dss_signature
-from cryptography.hazmat.backends import default_backend
 
 # Side-channel protection
 from .side_channel_protection import SideChannelGuard, timing_safe
+
+logger = logging.getLogger(__name__)
 
 
 class SignatureScheme(Enum):
@@ -425,7 +426,7 @@ class MultisigManager:
                         )
                         
             except Exception as e:
-                print(f"Error loading multisig data: {e}")
+                logger.exception("Error loading multisig data from %s", self.storage_path)
     
     def _save_data(self):
         """Save multisig data to storage."""
