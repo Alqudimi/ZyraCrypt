@@ -150,6 +150,22 @@ assert recovered == data
 algo, nonce, ct, _ = framework.encrypt(data, key, "ChaCha20")
 ```
 
+منذ 2.3.0 يمكن للمظروف الإصداري أيضًا إخفاء مفتاح تشفير البيانات: مرّر
+`wrapping_key` فلا يحمل المظروف سوى نسخة مغلّفة منه — آمن للتخزين أو الإرسال
+(راجع [docs/04](docs/04-advanced-features.md) و[مرجع الـ API](docs/07-api-reference.md)):
+
+```python
+import os
+from zyracrypt.core_cryptography.algorithm_agility_versioning import (
+    create_versioned_encryption,
+)
+
+ve = create_versioned_encryption()
+wrapping_key = os.urandom(32)
+envelope = ve.encrypt(b"secret payload", wrapping_key=wrapping_key)
+assert ve.decrypt(envelope, wrapping_key=wrapping_key) == b"secret payload"
+```
+
 مفاتيح من كلمات مرور (Argon2id / scrypt / PBKDF2)، تخزين آمن، تدوير
 المفاتيح، وتشفير المظروف: **[docs/03-key-management.md](docs/03-key-management.md)**
 
@@ -181,6 +197,7 @@ $ zyracrypt info                                     # الإصدار والمي
 | المجال | ما تحصل عليه | المكان |
 |---|---|---|
 | **التشفير الأساسي** | AES-256-GCM، AES-192/128، ChaCha20-Poly1305، RSA-2048/4096، ECDSA (P-256/384/521)، ECDH | core_cryptography |
+| **مرونة الخوارزميات** | سجل إصداري للخوارزميات، مظاريف ذاتية الوصف، تغليف مفتاح البيانات (تشفير المظروف)، تحذيرات الإهمال، ترحيل آلي | core_cryptography |
 | **ما بعد الكم (PQC)** | Kyber KEM، توقيعات Dilithium، تشفير هجين كلاسيكي+كم | post_quantum_cryptography |
 | **إدارة المفاتيح** | توليد، اشتقاق (Argon2id/scrypt/PBKDF2)، مخزن مفاتيح مشفَّر، تدوير، تشفير مظروف، KMS | key_management |
 | **العتبي و MPC** | تقسيم أسرار Shamir، توقيعات عتبية ECDSA، حساب متعدد الأطراف | advanced_features |

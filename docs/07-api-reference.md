@@ -315,6 +315,82 @@ algo = am.select_symmetric_algorithm(data_size=2_000_000, security_level="high")
 assert algo == "AES-GCM"          # فرض > 1 MiB
 ```
 
+### التشفير بالإصدارات وتتبع الخوارزميات (Algorithm Agility)
+
+طبقة فوق الخوارزميات المتماثلة تُسجّل كل خوارزمية بمعرّف إصداري في سجل مركزي (`AlgorithmRegistry`)، وتشفّر البيانات داخل **مظروف** (envelope) يصف الخوارزمية المستخدمة — فيمكن لاحقًا اكتشاف أن البيانات مُشفرة بخوارزمية مهجورة أو محظورة وترحيلها إلى بديل. **منذ 2.3.0** مفتاح تشفير البيانات (DEK) العشوائي لا يُعاد نصًا واضحًا داخل المظروف افتراضيًا: عند تمرير `wrapping_key` يُغلَّف المفتاح بـ AES-256-GCM تحت مفتاح مشتق بـ HKDF-SHA256، فيحمل المظروف `wrapped_key` فقط.
+
+#### دوال المصنع (المستوى الأعلى للوحدة)
+
+```python
+from zyracrypt.core_cryptography.algorithm_agility_versioning import (
+    get_algorithm_registry,      # -> AlgorithmRegistry (سجل الخوارزميات)
+    create_versioned_encryption, # -> VersionedEncryption (مرتبط بالسجل)
+    create_migration_manager,    # -> AlgorithmMigrationManager (مرتبط بالسجل)
+)
+```
+
+#### `VersionedEncryption.encrypt(data, algorithm_id=None, security_level=SecurityLevel.LEVEL_256, wrapping_key=None) -> dict`
+
+تشفير البيانات في مظروف إصداري.
+
+**المعاملات:**
+- `data` (bytes): النص الواضح
+- `algorithm_id` (str | None): معرّف خوارزمية السجل (مثل `"aes-256-gcm-v1"` أو `"chacha20-poly1305-v1"`)؛ عند الإهمال تُختار الخوارزمية الموصى بها وفق `security_level`
+- `wrapping_key` (bytes | None): مفتاح تغليف اختياري — عند تمريره يُغلَّف الـ DEK بـ AES-256-GCM ولا يحمل المظروف أي مادة مفتاحية نصية
+
+**القيمة المرجعة:** مظروف dict بالحقول: `format_version`، `context` (وصف متسلسل للخوارزمية)، `algorithm` (المعرّف الإصداري)، `iv` أو `nonce`، `ciphertext`، `tag` (لـ AES-GCM)، و`wrapped_key` عند استخدام تغليف (أو `key` نصًا واضحًا عند إهمال `wrapping_key` مع إطلاق `UserWarning` — للاستخدام داخل العملية فقط).
+
+> ⚠️ **إدارة المفاتيح:** إن كان المظروف سيُخزَّن أو يُرسل، مرِّر `wrapping_key` واحفظه بأمان — فبدونه لا يمكن فك التشفير، ومع مفتاح خاطئ يفشل فك التغليف بـ `InvalidTag`.
+
+#### `VersionedEncryption.decrypt(encrypted_data, wrapping_key=None) -> bytes`
+
+فك المظروف. المظروف ذو `wrapped_key` يتطلب نفس `wrapping_key` (مفتاح خاطئ أو مظروف معدَّل → `InvalidTag`؛ غياب المفتاح → `ValueError`)، والمظروف القديم بحقل `key` يعمل كما هو.
+
+**سلوك الحالة عند فك التشفير:**
+- خوارزمية **DEPRECATED**: تفك بنجاح مع إطلاق `DeprecationWarning` يذكر البديل الموصى به
+- خوارزمية **PROHIBITED** أو غير معروفة: ترفع `ValueError`
+
+#### `AlgorithmMigrationManager.migrate_encrypted_data(encrypted_data, target_algorithm=None, wrapping_key=None) -> dict`
+
+فك المظروف القديم وإعادة تشفيره بخوارزمية الهدف (المعطاة صراحة أو البديل المصرَّح به في قواعد الترحيل أو الموصى به من السجل)، مع تمرير `wrapping_key` إلى المظروف الجديد.
+
+#### `AlgorithmMigrationManager.batch_migrate(encrypted_items, target_algorithm=None, wrapping_key=None) -> list`
+
+ترحيل قائمة مظاريف؛ النتيجة تحمل قائمة نجاح/فشل لكل عنصر عبر `logging` بدل التوقف عند أول فشل.
+
+#### `AlgorithmMigrationManager.check_migration_needed(encrypted_data) -> (bool, str | None)`
+
+فحص لقطة حالة الخوارزمية المحفوظة في سياق المظروف: تُرجع `(True, السبب)` إذا كانت الخوارزمية PROHIBITED أو DEPRECATED أو على تقادم وفق العمر.
+
+#### مساعدات السجل `AlgorithmRegistry`
+
+- `get_algorithm(algorithm_id)` / `is_algorithm_allowed(algorithm_id)` — جلب المواصفات وفحص السماح (PROHIBITED يُرفض)
+- `get_recommended_algorithm(algorithm_type, security_level=SecurityLevel.LEVEL_256)` — الخوارزمية APPROVED الأعلى أمانًا
+- `list_algorithms_by_type(algorithm_type)` / `get_deprecated_algorithms()`
+- `get_migration_path(from_algorithm)` — البديل المصرَّح به من قواعد الترحيل
+
+**مثال (تم التحقق منه):**
+```python
+import os
+from zyracrypt.core_cryptography.algorithm_agility_versioning import (
+    create_versioned_encryption,
+    create_migration_manager,
+)
+
+ve = create_versioned_encryption()
+wrapping_key = os.urandom(32)
+
+# مظروف مغلف: لا مفتاح نصي داخل المظروف
+envelope = ve.encrypt(b"secret payload", algorithm_id="aes-256-gcm-v1",
+                      wrapping_key=wrapping_key)
+assert "wrapped_key" in envelope and "key" not in envelope
+assert ve.decrypt(envelope, wrapping_key=wrapping_key) == b"secret payload"
+
+# ترحيل إلى بديل موصى به مع الحفاظ على التغليف
+mgr = create_migration_manager()
+new_envelope = mgr.migrate_encrypted_data(envelope, wrapping_key=wrapping_key)
+```
+
 ---
 
 ## key_management

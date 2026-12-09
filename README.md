@@ -150,6 +150,23 @@ Let ZyraCrypt choose the algorithm for you (`"auto"`), or force ChaCha20:
 algo, nonce, ct, _ = framework.encrypt(data, key, "ChaCha20")
 ```
 
+Since 2.3.0 the versioned envelope can also hide its data-encryption key:
+pass a `wrapping_key` and the envelope carries only a wrapped copy — safe to
+store or transmit (see [docs/04](docs/04-advanced-features.md) and the
+[API reference](docs/07-api-reference.md)):
+
+```python
+import os
+from zyracrypt.core_cryptography.algorithm_agility_versioning import (
+    create_versioned_encryption,
+)
+
+ve = create_versioned_encryption()
+wrapping_key = os.urandom(32)
+envelope = ve.encrypt(b"secret payload", wrapping_key=wrapping_key)
+assert ve.decrypt(envelope, wrapping_key=wrapping_key) == b"secret payload"
+```
+
 Keys from passwords (Argon2id / scrypt / PBKDF2), secure storage, rotation and
 envelope encryption: **[docs/03-key-management.md](docs/03-key-management.md)**
 
@@ -181,6 +198,7 @@ Full guide (all 8 commands, exit codes, examples): **[docs/16-cli-guide.md](docs
 | Area | What you get | Where |
 |---|---|---|
 | **Core encryption** | AES-256-GCM, AES-192/128, ChaCha20-Poly1305, RSA-2048/4096, ECDSA (P-256/384/521), ECDH | core_cryptography |
+| **Algorithm agility** | Versioned algorithm registry, self-describing envelopes, wrapped DEK (envelope encryption), deprecation warnings, automated migration | core_cryptography |
 | **Post-quantum (PQC)** | Kyber KEM, Dilithium signatures, hybrid classical+PQC (HKDF-bound) | post_quantum_cryptography, advanced_features |
 | **Key management** | Generation, Argon2id/scrypt/PBKDF2 derivation, encrypted key store, rotation, envelope encryption, KMS provider, HSM hooks | key_management |
 | **Threshold & MPC** | Shamir secret sharing, threshold ECDSA/multisig, secure multi-party computation | advanced_features |

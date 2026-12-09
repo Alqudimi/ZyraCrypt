@@ -163,5 +163,20 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   data_protection/*) now 98-100%. Suite: 298 passed + 3 justified skips.
   CHANGELOG Unreleased section de-duplicated (two `### Fixed` headers
   merged). No PyPI release (2/3 round; 3/3 bumps and publishes).
+- **2026-12-10 (02:00)** — Docs & release round (3/3): **v2.3.0 released**.
+  Reviewed every change since 2.2.0 (three quality-round commits) and
+  bumped minor (new `wrapping_key` envelope API). Documentation pass:
+  docs/07 gained a full Algorithm Agility API section (wrapping_key
+  envelope contract, decrypt status behaviour, migration manager, registry
+  helpers — example verified against the live API); docs/18 sections 30/31
+  replaced fabricated examples (`TamperResistantDict`, `SecureMessaging`,
+  `TamperDetectedError`) with the real `TamperResistantDataStructures` and
+  `SecureMessagingProtocol` APIs (verified by execution); README.md and
+  README_AR.md gained an Algorithm-agility feature-matrix row and a
+  verified wrapping-key envelope snippet. Release executed per AGENTS.md
+  steps 10-15: pytest 298+3 green, `python -m build` (sdist+wheel),
+  twine upload to PyPI, PyPI JSON verified, tag v2.3.0 + GitHub Release,
+  publish.yml idempotent re-check. No new code changes in this round
+  (docs + version + changelog only).
 
 *(append one line per completed session — date, what, version if released)*

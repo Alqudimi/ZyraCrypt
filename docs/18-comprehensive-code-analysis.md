@@ -938,18 +938,20 @@ This protects against attackers with physical access or memory dump capabilities
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.tamper_resistant_data_structures import TamperResistantDict
+from zyracrypt.advanced_features.tamper_resistant_data_structures import (
+    TamperResistantDataStructures,
+)
 
-trd = TamperResistantDict()
-# Store data with integrity protection
-trd.set('user_id', 'user_data')
+trds = TamperResistantDataStructures()
 
-# Automatically detects tampering
-try:
-    data = trd.get('user_id')
-except TamperDetectedError:
-    # Data was modified!
-    handle_attack()
+# Hash chain: each block's hash covers the previous one (tamper-evident log)
+blocks = [b"entry-1", b"entry-2", b"entry-3"]
+chain = trds.create_hash_chain(blocks)
+assert trds.verify_hash_chain(blocks, chain)      # True
+assert trds.verify_hash_chain([b"entry-1", b"EVIL", b"entry-3"], chain) is False
+
+# Merkle tree: one root commits to the whole dataset
+root = trds.get_merkle_root(blocks)
 ```
 
 This is critical for systems where data integrity is paramount (financial, medical, legal).
@@ -962,29 +964,32 @@ This is critical for systems where data integrity is paramount (financial, medic
 
 **Library Benefit:**
 - End-to-end encrypted messaging
-- Forward secrecy
-- Message authentication
-- Session management
+- Forward secrecy (a fresh ephemeral ECDH key pair per message)
+- Message authentication (AES-256-GCM)
 
 **User Benefit:**
 - WhatsApp/Signal-style encryption
 - Protection against eavesdropping
 - Secure communication channels
-- Group messaging support
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.secure_messaging_protocol import SecureMessaging
+from zyracrypt.key_management.key_manager import KeyManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.advanced_features.secure_messaging_protocol import SecureMessagingProtocol
 
-sm = SecureMessaging()
-# Establish secure channel
-session = sm.create_session(recipient_public_key)
+sm = SecureMessagingProtocol(KeyManager(), EncryptionFramework())
 
-# Send encrypted message
-encrypted_msg = sm.send_message(session, b"Hello securely!")
+# One-time setup: both parties generate an ECDH identity key pair
+alice_priv, alice_pub = sm.key_manager.generate_ecdh_key_pair()
+bob_priv, bob_pub = sm.key_manager.generate_ecdh_key_pair()
 
-# Receive and decrypt
-plaintext = sm.receive_message(session, encrypted_msg)
+# Alice sends: a fresh ephemeral key pair is generated inside send_message
+ephemeral_pub_pem, iv, ciphertext, tag = sm.send_message(alice_priv, bob_pub, b"Hello securely!")
+
+# Bob receives: derives the same shared secret with his private key
+plaintext = sm.receive_message(bob_priv, ephemeral_pub_pem, iv, ciphertext, tag)
+assert plaintext == b"Hello securely!"
 ```
 
 This enables building secure messaging applications.

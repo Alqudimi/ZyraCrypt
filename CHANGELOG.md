@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.0] — 2026-12-10
 
 ### Security
 - **`VersionedEncryption` no longer ships the data-encryption key next to the
@@ -85,6 +85,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `CryptographicAuditLog` and the whole `data_protection` package.
   Every `core_cryptography` module is now ≥96% covered (five at 100%);
   total coverage 51% → 55%; suite 298 passed + 3 justified skips.
+- **Release-round documentation pass** — docs/07 API reference gained a
+  full Algorithm Agility section (factory functions, `VersionedEncryption.encrypt`/
+  `decrypt` with the `wrapping_key` envelope contract, deprecation/
+  prohibition behaviour on decrypt, migration manager and registry helpers,
+  verified example); docs/18 sections 30/31 rewritten to the real APIs
+  (`TamperResistantDataStructures` hash chain + Merkle tree,
+  `SecureMessagingProtocol` ephemeral-ECDH round trip — both examples
+  verified against the live API); README.md and README_AR.md gained an
+  Algorithm-agility feature-matrix row and a verified wrapping-key
+  envelope snippet in the classic quick start.
 
 ### Changed
 - **Library diagnostics go through `warnings`/`logging`, not `print()`**
