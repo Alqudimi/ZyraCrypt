@@ -1,7 +1,9 @@
 
-from typing import Literal, Union
-from .symmetric_encryption import SymmetricEncryption
+from typing import Literal
+
 from .asymmetric_encryption import AsymmetricEncryption
+from .symmetric_encryption import SymmetricEncryption
+
 
 class AlgorithmManager:
     def __init__(self):
@@ -14,14 +16,17 @@ class AlgorithmManager:
             "ECC": AsymmetricEncryption().sign_ecc,  # Use consistent signing function for ECC
         }
 
-    def select_symmetric_algorithm(self, data_size: int, security_level: Literal["high", "medium", "low"] = "high") -> str:
+    def select_symmetric_algorithm(self, data_size: int, security_level: Literal["high",
+        "medium", "low"] = "high") -> str:
         """Selects a symmetric algorithm based on data size and security level."""
-        if security_level == "high" or data_size > 1024 * 1024: # For large data or high security, prefer AES-GCM
+        # For large data or high security, prefer AES-GCM
+        if security_level == "high" or data_size > 1024 * 1024:
             return "AES-GCM"
         else:
             return "ChaCha20-Poly1305"
 
-    def select_asymmetric_algorithm(self, security_level: Literal["high", "medium", "low"] = "high") -> str:
+    def select_asymmetric_algorithm(self, security_level: Literal["high", "medium",
+        "low"] = "high") -> str:
         """Selects an asymmetric algorithm based on security level."""
         if security_level == "high":
             return "ECC"

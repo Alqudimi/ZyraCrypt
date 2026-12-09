@@ -1,5 +1,5 @@
-"""
-Post-Quantum Cryptography Package
+"""Post-Quantum Cryptography Package.
+
 =================================
 
 Provides post-quantum cryptographic algorithms resistant to quantum attacks:

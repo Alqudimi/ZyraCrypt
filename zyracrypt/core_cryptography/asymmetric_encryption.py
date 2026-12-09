@@ -1,14 +1,15 @@
 
-from cryptography.hazmat.primitives.asymmetric import rsa, ec
-from cryptography.hazmat.primitives import serialization, hashes
-from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+
 
 class AsymmetricEncryption:
     def __init__(self):
         pass
 
-    def generate_rsa_key_pair(self, public_exponent: int = 65537, key_size: int = 2048) -> tuple[rsa.RSAPrivateKey, rsa.RSAPublicKey]:
+    def generate_rsa_key_pair(self, public_exponent: int = 65537,
+        key_size: int = 2048) -> tuple[rsa.RSAPrivateKey, rsa.RSAPublicKey]:
         private_key = rsa.generate_private_key(
             public_exponent=public_exponent,
             key_size=key_size
@@ -38,7 +39,8 @@ class AsymmetricEncryption:
         )
         return plaintext
 
-    def generate_ecc_key_pair(self, curve=ec.SECP256R1()) -> tuple[ec.EllipticCurvePrivateKey, ec.EllipticCurvePublicKey]:
+    def generate_ecc_key_pair(self, curve=ec.SECP256R1()) -> tuple[ec.EllipticCurvePrivateKey,
+        ec.EllipticCurvePublicKey]:
         private_key = ec.generate_private_key(curve)
         public_key = private_key.public_key()
         return private_key, public_key
@@ -50,7 +52,8 @@ class AsymmetricEncryption:
         )
         return signature
 
-    def verify_ecc(self, public_key: ec.EllipticCurvePublicKey, data: bytes, signature: bytes) -> bool:
+    def verify_ecc(self, public_key: ec.EllipticCurvePublicKey, data: bytes,
+        signature: bytes) -> bool:
         try:
             public_key.verify(
                 signature,

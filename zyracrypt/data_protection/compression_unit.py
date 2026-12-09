@@ -2,6 +2,7 @@
 
 import zlib
 
+
 class CompressionUnit:
     def __init__(self):
         pass

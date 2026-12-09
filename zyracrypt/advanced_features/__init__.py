@@ -1,5 +1,5 @@
-"""
-Advanced Features Module
+"""Advanced Features Module.
+
 ========================
 
 Provides advanced cryptographic features including:
@@ -14,14 +14,14 @@ Provides advanced cryptographic features including:
 - Blockchain cryptography functions
 """
 
-from .threshold_multisig_enhanced import ThresholdECDSA, MultisigManager, ShamirSecretSharing
+from .security_hardening import SecurityHardeningManager
 from .side_channel_protection import (
+    ConstantTimeOperations,
+    SecureMemoryManager,
     SideChannelGuard,
     TimingAttackProtection,
-    ConstantTimeOperations,
-    SecureMemoryManager
 )
-from .security_hardening import SecurityHardeningManager
+from .threshold_multisig_enhanced import MultisigManager, ShamirSecretSharing, ThresholdECDSA
 
 __all__ = [
     "ThresholdECDSA",

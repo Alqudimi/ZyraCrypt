@@ -1,10 +1,12 @@
 
 import os
+from typing import Literal
+
+from argon2 import PasswordHasher
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from argon2 import PasswordHasher
-from typing import Literal
+
 
 class KeyGenerator:
     def __init__(self):
@@ -16,7 +18,8 @@ class KeyGenerator:
             raise ValueError("Bit strength must be 128, 192, or 256 for symmetric keys.")
         return os.urandom(bit_strength // 8)
 
-    def derive_key_pbkdf2(self, password: bytes, salt: bytes, iterations: int = 100000, length: int = 32) -> bytes:
+    def derive_key_pbkdf2(self, password: bytes, salt: bytes, iterations: int = 100000,
+        length: int = 32) -> bytes:
         """Derives a key using PBKDF2HMAC."""
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
@@ -31,9 +34,11 @@ class KeyGenerator:
         # Argon2 parameters can be tuned for security vs performance
         # m_cost: memory cost (in KiB), t_cost: time cost (iterations), p_cost: parallelism
         from argon2 import low_level
-        return low_level.hash_secret_raw(password, salt, time_cost=2, memory_cost=102400, parallelism=8, hash_len=length, type=low_level.Type.ID)
+        return low_level.hash_secret_raw(password, salt, time_cost=2, memory_cost=102400,
+            parallelism=8, hash_len=length, type=low_level.Type.ID)
 
-    def derive_key_scrypt(self, password: bytes, salt: bytes, n: int = 2**14, r: int = 8, p: int = 1, length: int = 32) -> bytes:
+    def derive_key_scrypt(self, password: bytes, salt: bytes, n: int = 2**14, r: int = 8,
+        p: int = 1, length: int = 32) -> bytes:
         """Derives a key using scrypt."""
         kdf = Scrypt(
             salt=salt,
@@ -44,8 +49,12 @@ class KeyGenerator:
         )
         return kdf.derive(password)
 
-    def generate_quantum_resistant_key(self, algorithm_type: Literal["lattice", "code", "hash"]) -> bytes:
-        """Generates a placeholder for quantum-resistant keys. Actual implementation depends on specific PQC libraries."""
+    def generate_quantum_resistant_key(self, algorithm_type: Literal["lattice", "code",
+        "hash"]) -> bytes:
+        """Generates a placeholder for quantum-resistant keys.
+
+        The actual implementation depends on the specific PQC libraries available.
+        """
         if algorithm_type == "lattice":
             # Placeholder for lattice-based key generation (e.g., Kyber)
             return os.urandom(64) # Example size

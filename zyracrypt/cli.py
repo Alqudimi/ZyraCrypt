@@ -1,5 +1,5 @@
-"""
-ZyraCrypt command-line interface (CLI)
+"""ZyraCrypt command-line interface (CLI).
+
 =======================================
 
 Installed automatically with the package as the ``zyracrypt`` command.
@@ -31,7 +31,7 @@ import secrets
 import sys
 
 import zyracrypt
-from zyracrypt.simple import SimpleCrypt, WrongPasswordError, CorruptedDataError
+from zyracrypt.simple import CorruptedDataError, SimpleCrypt, WrongPasswordError
 
 __all__ = ["main"]
 
@@ -82,6 +82,7 @@ def _cmd_keygen(args: argparse.Namespace) -> int:
     key = secrets.token_bytes(args.bytes)
     if args.base64:
         import base64
+
         print(base64.b64encode(key).decode("ascii"))
     else:
         print(key.hex())
@@ -96,8 +97,11 @@ def _cmd_generate_password(args: argparse.Namespace) -> int:
 def _cmd_hash(args: argparse.Namespace) -> int:
     algo = args.algo
     if algo not in _HASH_ALGOS:
-        print(f"Error: unsupported hash algorithm '{algo}'. "
-              f"Choose one of: {', '.join(_HASH_ALGOS)}", file=sys.stderr)
+        print(
+            f"Error: unsupported hash algorithm '{algo}'. "
+            f"Choose one of: {', '.join(_HASH_ALGOS)}",
+            file=sys.stderr,
+        )
         return 2
     try:
         with open(args.file, "rb") as f:
@@ -113,6 +117,7 @@ def _cmd_hash(args: argparse.Namespace) -> int:
 
 def _cmd_info(_: argparse.Namespace) -> int:
     import cryptography
+
     print(f"ZyraCrypt v{zyracrypt.__version__}")
     print(f"  Python         : {sys.version.split()[0]}")
     print(f"  cryptography   : {cryptography.__version__}")
@@ -136,13 +141,16 @@ def build_parser() -> argparse.ArgumentParser:
         description="ZyraCrypt - enterprise-grade cryptography made simple.",
         epilog="Run 'zyracrypt <command> --help' for details on a command.",
     )
-    parser.add_argument("--version", action="version",
-                        version=f"zyracrypt {zyracrypt.__version__}")
+    parser.add_argument("--version", action="version", version=f"zyracrypt {zyracrypt.__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_password(p: argparse.ArgumentParser) -> None:
-        p.add_argument("-p", "--password", default=None,
-                       help="password (if omitted you will be prompted safely)")
+        p.add_argument(
+            "-p",
+            "--password",
+            default=None,
+            help="password (if omitted you will be prompted safely)",
+        )
 
     p = sub.add_parser("encrypt", help="encrypt a file (adds .zc)")
     p.add_argument("file", help="file to encrypt")
@@ -167,21 +175,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=_cmd_decrypt_text)
 
     p = sub.add_parser("keygen", help="generate a random key")
-    p.add_argument("--bytes", "-b", type=int, default=32,
-                   help="key length in bytes (default 32 = 256 bits)")
-    p.add_argument("--base64", action="store_true",
-                   help="print key as base64 instead of hex")
+    p.add_argument(
+        "--bytes", "-b", type=int, default=32, help="key length in bytes (default 32 = 256 bits)"
+    )
+    p.add_argument("--base64", action="store_true", help="print key as base64 instead of hex")
     p.set_defaults(func=_cmd_keygen)
 
     p = sub.add_parser("generate-password", help="generate a strong password")
-    p.add_argument("--length", "-l", type=int, default=24,
-                   help="password length (default 24)")
+    p.add_argument("--length", "-l", type=int, default=24, help="password length (default 24)")
     p.set_defaults(func=_cmd_generate_password)
 
     p = sub.add_parser("hash", help="compute a file hash")
     p.add_argument("file", help="file to hash")
-    p.add_argument("--algo", "-a", default="sha256", choices=list(_HASH_ALGOS),
-                   help="hash algorithm (default sha256)")
+    p.add_argument(
+        "--algo",
+        "-a",
+        default="sha256",
+        choices=list(_HASH_ALGOS),
+        help="hash algorithm (default sha256)",
+    )
     p.set_defaults(func=_cmd_hash)
 
     p = sub.add_parser("info", help="show version and features")

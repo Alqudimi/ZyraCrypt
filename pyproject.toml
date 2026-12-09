@@ -161,7 +161,27 @@ include = '\.pyi?$'
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-select = ["E", "F", "I", "N", "W"]
+
+[tool.ruff.lint]
+# E/F/W pycodestyle+pyflakes, I import order, N naming, UP pyupgrade,
+# D pydocstyle (Google convention) — the docstring style gate.
+select = ["E", "F", "W", "I", "N", "UP", "D"]
+ignore = [
+    # Missing docstrings are a coverage question, not a style one —
+    # tracked as a ROADMAP follow-up item instead of failing the gate.
+    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
+    # Cosmetic only: a one-sentence docstring wrapped across three lines (D200)
+    # and imperative-vs-third-person summary mood (D401) are editorial choices.
+    "D200", "D401",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Public-API surface: imports are deliberately grouped in commented sections
+# after the module docstring/version metadata, and re-exports need no __all__ proof.
+"zyracrypt/__init__.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.10"

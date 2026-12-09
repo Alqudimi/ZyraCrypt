@@ -102,7 +102,13 @@ If the session's task is **docs & release**, continue with:
 
 - New features need tests (happy path + failure path at minimum).
 - New public functions need docstrings (what/args/returns/raises).
-- Keep `black`-clean (line length 100).
+- `ruff check zyracrypt` and `black --check` (line length 100) are **hard CI
+  gates** since the 2026-12-10 lint round — no `|| true` fallbacks. The ruff
+  set is E/F/W/I/N/UP/D (Google docstring convention): summary on the first
+  line, terminal punctuation, blank line before the description. D10x
+  (missing docstrings), D200 and D401 are ignored by the gate.
+- Docstring style: Google convention (Args:/Returns:/Raises:), matching the
+  examples in `docs/07-api-reference.md`.
 - Security-sensitive code changes deserve a second, adversarial look before
   pushing: what could go wrong with wrong input lengths, unicode, huge
   payloads, repeated calls?

@@ -1,11 +1,12 @@
 
 import os
 import secrets
-from typing import Dict, Any
+from typing import Any
+
 
 class SecureSessionManager:
     def __init__(self):
-        self.sessions: Dict[str, Dict[str, Any]] = {}
+        self.sessions: dict[str, dict[str, Any]] = {}
 
     def create_session(self) -> str:
         """Creates a new secure session and returns its ID."""
@@ -13,13 +14,13 @@ class SecureSessionManager:
         self.sessions[session_id] = {"created_at": os.times().elapsed} # Store creation timestamp
         return session_id
 
-    def get_session_data(self, session_id: str) -> Dict[str, Any]:
+    def get_session_data(self, session_id: str) -> dict[str, Any]:
         """Retrieves data for a given session ID."""
         if session_id not in self.sessions:
             raise KeyError(f"Session ID {session_id} not found.")
         return self.sessions[session_id]
 
-    def set_session_data(self, session_id: str, data: Dict[str, Any]):
+    def set_session_data(self, session_id: str, data: dict[str, Any]):
         """Sets or updates data for a given session ID."""
         if session_id not in self.sessions:
             raise KeyError(f"Session ID {session_id} not found. Create session first.")
@@ -37,7 +38,9 @@ class SecureSessionManager:
     # from cryptography.hazmat.primitives import hashes
     # from cryptography.hazhat.backends import default_backend
 
-    # def generate_session_keys(self, private_key: ec.EllipticCurvePrivateKey, peer_public_key: ec.EllipticCurvePublicKey, length: int = 32) -> bytes:
+    # def generate_session_keys(self, private_key: ec.EllipticCurvePrivateKey,
+    #                            peer_public_key: ec.EllipticCurvePublicKey,
+    #                            length: int = 32) -> bytes:
     #     """Generates a shared session key using ECDH for Perfect Forward Secrecy."""
     #     shared_key = private_key.exchange(ec.ECDH(), peer_public_key)
     #     derived_key = HKDF(

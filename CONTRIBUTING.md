@@ -53,8 +53,12 @@ examples/                     # runnable example scripts
    `cryptography` / `pynacl` primitives (this is a hard rule for this repo).
 4. **Docs count as features.** A new public API without documentation is a
    bug — update `docs/` and `CHANGELOG.md` in the same PR.
-5. Style: `black` (line length 100) and `ruff` are the configured tools:
-   `black zyracrypt tests` · `ruff check zyracrypt`.
+5. Style: `black` (line length 100) and `ruff` are **enforced in CI** (no
+   `|| true` anymore): `black zyracrypt tests` · `ruff check zyracrypt`.
+   The ruff rule set is `E`, `F`, `W`, `I`, `N`, `UP`, `D` (Google
+   pydocstyle convention) — docstring summaries need terminal punctuation
+   and a blank line before the description. Missing docstrings (D10x) are
+   tracked as a ROADMAP item rather than failing the gate.
 
 ## Commit & PR conventions
 

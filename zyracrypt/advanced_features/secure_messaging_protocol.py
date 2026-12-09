@@ -1,9 +1,8 @@
-from typing import Tuple
+
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+
 from ..core_cryptography.encryption_framework import EncryptionFramework
 from ..key_management.key_manager import KeyManager
-import os
 
 
 class SecureMessagingProtocol:
@@ -13,7 +12,7 @@ class SecureMessagingProtocol:
 
     def send_message(
         self, sender_private_key_ecdh, recipient_public_key_ecdh, message: bytes
-    ) -> Tuple[bytes, bytes, bytes, bytes]:
+    ) -> tuple[bytes, bytes, bytes, bytes]:
         """Sends a secure message with Perfect Forward Secrecy using ephemeral ECDH and AES-GCM."""
         # 1. Generate ephemeral ECDH key pair for the sender
         ephemeral_private_key, ephemeral_public_key = self.key_manager.generate_ecdh_key_pair()
@@ -33,7 +32,8 @@ class SecureMessagingProtocol:
         )
 
         # Return ephemeral public key, IV, ciphertext, and tag
-        # The recipient will use their private key and the sender's ephemeral public key to derive the same shared secret.
+        # The recipient will use their private key and the sender's ephemeral public
+        # key to derive the same shared secret.
         return (
             ephemeral_public_key.public_bytes(
                 encoding=serialization.Encoding.PEM,
@@ -58,7 +58,8 @@ class SecureMessagingProtocol:
             sender_ephemeral_public_key_pem
         )
 
-        # 2. Derive the shared secret using recipient's private key and sender's ephemeral public key
+        # 2. Derive the shared secret using recipient's private key and sender's
+        # ephemeral public key
         shared_secret = self.key_manager.derive_shared_secret_ecdh(
             recipient_private_key_ecdh, sender_ephemeral_public_key
         )

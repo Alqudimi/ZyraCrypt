@@ -1,8 +1,9 @@
 
 
-from datetime import datetime
 import json
 import os
+from datetime import datetime
+
 
 class CryptographicAuditLog:
     def __init__(self, log_file: str = "./audit.log"):
@@ -27,7 +28,7 @@ class CryptographicAuditLog:
         """Retrieves all log entries."""
         logs = []
         if os.path.exists(self.log_file):
-            with open(self.log_file, "r") as f:
+            with open(self.log_file) as f:
                 for line in f:
                     try:
                         logs.append(json.loads(line))

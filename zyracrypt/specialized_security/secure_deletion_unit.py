@@ -8,7 +8,8 @@ class SecureDeletionUnit:
     def __init__(self):
         pass
 
-    def _overwrite_file(self, filepath: str, passes: int, block_size: int = 4096, overwrite_byte: bytes = None):
+    def _overwrite_file(self, filepath: str, passes: int, block_size: int = 4096,
+        overwrite_byte: bytes = None):
         """Overwrites a file with random data or a specific byte multiple times."""
         file_size = os.path.getsize(filepath)
         with open(filepath, "r+b") as f:
@@ -32,7 +33,7 @@ class SecureDeletionUnit:
 
         # Pass 1: Overwrite with a character (e.g., 0x00)
         self._overwrite_file(filepath, 1, overwrite_byte=b'\x00')
-        
+
         # Pass 2: Overwrite with the complement of the character (e.g., 0xFF)
         self._overwrite_file(filepath, 1, overwrite_byte=b'\xff')
 

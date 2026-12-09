@@ -1,13 +1,13 @@
 
 import json
 import xml.etree.ElementTree as ET
-from typing import Union
+
 
 class DataTypeManager:
     def __init__(self):
         pass
 
-    def serialize(self, data: Union[str, bytes, dict, ET.Element]) -> bytes:
+    def serialize(self, data: str | bytes | dict | ET.Element) -> bytes:
         """Serializes various data types into bytes for encryption."""
         if isinstance(data, str):
             return data.encode("utf-8")
@@ -20,7 +20,7 @@ class DataTypeManager:
         else:
             raise TypeError(f"Unsupported data type for serialization: {type(data)}")
 
-    def deserialize(self, data_bytes: bytes, original_type: str) -> Union[str, bytes, dict, ET.Element]:
+    def deserialize(self, data_bytes: bytes, original_type: str) -> str | bytes | dict | ET.Element:
         """Deserializes bytes back to their original data type."""
         if original_type == "str":
             return data_bytes.decode("utf-8")
@@ -33,7 +33,7 @@ class DataTypeManager:
         else:
             raise ValueError(f"Unsupported original_type for deserialization: {original_type}")
 
-    def get_type_name(self, data: Union[str, bytes, dict, ET.Element]) -> str:
+    def get_type_name(self, data: str | bytes | dict | ET.Element) -> str:
         """Returns a string representation of the data type."""
         if isinstance(data, str):
             return "str"
@@ -68,7 +68,7 @@ class DataTypeManager:
         printable_chars = sum(1 for byte in data_bytes if 32 <= byte <= 126 or byte in [9, 10, 13])
         if len(data_bytes) > 0 and (printable_chars / len(data_bytes)) > 0.8:
             return "TEXT"
-        
+
         return "BINARY"
 
 

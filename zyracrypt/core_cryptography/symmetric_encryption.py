@@ -1,16 +1,18 @@
 
 
+import os
+
+from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import padding
-import os
+
 
 class SymmetricEncryption:
     def __init__(self):
         pass
 
-    def encrypt_aes_gcm(self, key: bytes, plaintext: bytes, associated_data: bytes | None = None) -> tuple[bytes, bytes, bytes]:
+    def encrypt_aes_gcm(self, key: bytes, plaintext: bytes,
+        associated_data: bytes | None = None) -> tuple[bytes, bytes, bytes]:
         if len(key) not in [16, 24, 32]:
             raise ValueError("AES key must be 128, 192, or 256 bits long (16, 24, or 32 bytes).")
 
@@ -23,7 +25,8 @@ class SymmetricEncryption:
         tag = encryptor.tag
         return iv, ciphertext, tag
 
-    def decrypt_aes_gcm(self, key: bytes, iv: bytes, ciphertext: bytes, tag: bytes, associated_data: bytes | None = None) -> bytes:
+    def decrypt_aes_gcm(self, key: bytes, iv: bytes, ciphertext: bytes, tag: bytes,
+        associated_data: bytes | None = None) -> bytes:
         if len(key) not in [16, 24, 32]:
             raise ValueError("AES key must be 128, 192, or 256 bits long (16, 24, or 32 bytes).")
 
@@ -34,7 +37,8 @@ class SymmetricEncryption:
         plaintext = decryptor.update(ciphertext) + decryptor.finalize()
         return plaintext
 
-    def encrypt_chacha20_poly1305(self, key: bytes, plaintext: bytes, associated_data: bytes | None = None) -> tuple[bytes, bytes]:
+    def encrypt_chacha20_poly1305(self, key: bytes, plaintext: bytes,
+        associated_data: bytes | None = None) -> tuple[bytes, bytes]:
         """Encrypt using ChaCha20-Poly1305 (authenticated encryption)."""
         if len(key) != 32:
             raise ValueError("ChaCha20-Poly1305 key must be 256 bits long (32 bytes).")
@@ -44,7 +48,8 @@ class SymmetricEncryption:
         ciphertext = cipher.encrypt(nonce, plaintext, associated_data)
         return nonce, ciphertext
 
-    def decrypt_chacha20_poly1305(self, key: bytes, nonce: bytes, ciphertext: bytes, associated_data: bytes | None = None) -> bytes:
+    def decrypt_chacha20_poly1305(self, key: bytes, nonce: bytes, ciphertext: bytes,
+        associated_data: bytes | None = None) -> bytes:
         """Decrypt using ChaCha20-Poly1305 (authenticated decryption)."""
         if len(key) != 32:
             raise ValueError("ChaCha20-Poly1305 key must be 256 bits long (32 bytes).")

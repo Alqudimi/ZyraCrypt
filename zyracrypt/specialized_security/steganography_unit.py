@@ -1,6 +1,7 @@
 
+
 from PIL import Image
-import os
+
 
 class SteganographyUnit:
     def __init__(self):
@@ -45,7 +46,7 @@ class SteganographyUnit:
                 if data_index < data_len:
                     b = (b & 0xFE) | int(binary_data[data_index])
                     data_index += 1
-                
+
                 pixels[x, y] = (r, g, b)
 
                 if data_index >= data_len:

@@ -29,7 +29,9 @@ class PostQuantumCryptographyUnit:
 
     def simulate_qkd(self, length: int = 32) -> bytes:
         """Simulates Quantum Key Distribution (QKD) by generating a random key.
-        Note: This is a simulation, not a true QKD implementation."""
+
+        Note: This is a simulation, not a true QKD implementation.
+        """
         import os
         return os.urandom(length)
 

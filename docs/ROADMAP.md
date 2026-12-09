@@ -19,7 +19,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 Increase pytest coverage of `core_cryptography` to 90%+ (algorithm_manager, crypto_suite_registry, plausible_deniability)
 - [x] 🟠 Replace remaining `print()` diagnostics inside library modules with `warnings`/`logging` (7 modules converted; CLI untouched; `tests/test_diagnostics_hygiene.py` scans the whole package for regressions; also fixed the unreachable DEPRECATED-warning branch in `VersionedEncryption._decrypt_v2`)
 - [x] 🟠 Suppress or remove deprecated finite-field DH (FFDH) code path in `key_management/key_exchange.py` (CryptographyDeprecationWarning on import)
-- [ ] 🟠 Add `pyupgrade`/`ruff` cleanups; unify docstring style across subpackages
+- [x] 🟠 Add `pyupgrade`/`ruff` cleanups; unify docstring style across subpackages (done 2026-12-10: ruff set E/F/W/I/N/UP/D with a curated ignore list, Google convention; see CHANGELOG Unreleased + progress log)
 - [ ] 🟢 Add a `Makefile` with `make test lint build` targets
 
 ## Week 2 — new capabilities (user-visible features)
@@ -38,6 +38,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
 - [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
 - [ ] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
+- [ ] 🟢 Write the remaining public docstrings (~110 ruff D10x findings in module/class/init positions) so D10x can leave the lint ignore list
 
 ## Week 4 — ecosystem & release polish
 
@@ -178,5 +179,26 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   twine upload to PyPI, PyPI JSON verified, tag v2.3.0 + GitHub Release,
   publish.yml idempotent re-check. No new code changes in this round
   (docs + version + changelog only).
+
+- **2026-12-10 (06:00)** — Development round (1/3): completed the Week-1
+  "pyupgrade/ruff cleanups + unified docstring style" item. Lint sweep fixed
+  ~3,300 lines (whitespace hygiene, import order, 100+ unused imports,
+  pyupgrade rewrites, every line wrapped to ≤100 cols) and unified docstrings
+  to the Google convention (summary on the first line, terminal punctuation,
+  blank line before the description) — now enforced by ruff D rules with a
+  curated ignore list (D10x/D200/D401; D10x tracked as a new follow-up item).
+  Real bugs surfaced by the sweep and fixed: `ECDSAThresholdSigner` NameError
+  (undefined `default_backend`, 3 call sites), `enhanced_kdf` NameError at
+  import (decorators never imported — module was dead code),
+  `group_e2e_encryption` ModuleNotFoundError (last surviving pre-2.1.0
+  imports), `pqc_cryptography` hard `import oqs` → availability probe with a
+  clear `ImportError`, 5 bare `except:` → `except Exception:`. A UP045
+  rewrite crash on `None`-fallback names was caught by the suite and solved
+  with `from __future__ import annotations`. CI lint job became a hard gate
+  (`|| true` removed; test job installs ruff and runs the new
+  `tests/test_code_hygiene.py` — package-wide ruff gate + every-module import
+  sweep — plus 13 regression tests in `tests/test_lint_round_fixes.py`).
+  Suite: 315 passed + 3 justified skips. No PyPI release (dev round;
+  CHANGELOG gained an Unreleased section for the next minor).
 
 *(append one line per completed session — date, what, version if released)*

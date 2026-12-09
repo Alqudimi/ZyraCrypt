@@ -2,16 +2,17 @@
 import json
 import os
 from datetime import datetime, timedelta
-from typing import Dict, Any
+from typing import Any
+
 
 class SecureKeyStore:
     def __init__(self, storage_path: str = "./key_store.json"):
         self.storage_path = storage_path
-        self.keys: Dict[str, Dict[str, Any]] = self._load_keys()
+        self.keys: dict[str, dict[str, Any]] = self._load_keys()
 
-    def _load_keys(self) -> Dict[str, Dict[str, Any]]:
+    def _load_keys(self) -> dict[str, dict[str, Any]]:
         if os.path.exists(self.storage_path):
-            with open(self.storage_path, "r") as f:
+            with open(self.storage_path) as f:
                 return json.load(f)
         return {}
 
@@ -41,7 +42,7 @@ class SecureKeyStore:
         if key_info["expiration_date"]:
             if datetime.now() > datetime.fromisoformat(key_info["expiration_date"]):
                 raise ValueError(f"Key with ID {key_id} has expired.")
-        
+
         return bytes.fromhex(key_info["key_material"])
 
     def delete_key(self, key_id: str):
@@ -52,8 +53,9 @@ class SecureKeyStore:
         else:
             raise ValueError(f"Key with ID {key_id} not found.")
 
-    def list_keys(self) -> Dict[str, Any]:
+    def list_keys(self) -> dict[str, Any]:
         """Lists all stored keys (excluding key material)."""
-        return {k: {"expiration_date": v["expiration_date"], "created_at": v["created_at"]} for k, v in self.keys.items()}
+        return {k: {"expiration_date": v["expiration_date"],
+            "created_at": v["created_at"]} for k, v in self.keys.items()}
 
 

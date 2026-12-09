@@ -5,6 +5,50 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **`ECDSAThresholdSigner.generate_keypair/sign/verify` crashed with
+  `NameError`** — the methods referenced an undefined `default_backend()`
+  (and the module-level `backend=` argument is optional in modern
+  `cryptography`). The backend argument is now simply omitted; covered by a
+  full sign/verify round-trip test including tamper rejection.
+- **`key_management/enhanced_kdf.py` was unimportable** — `EnhancedKDF`
+  decorated methods with `@side_channel_safe` / `@timing_safe` without
+  importing them, so any import raised `NameError` (the module had no
+  importers, hiding the break). The decorators are imported now, and
+  `EnhancedKDF.derive_key` is tested (determinism, unique per-instance
+  pepper, unsupported-algorithm/short-salt failures).
+- **`advanced_features/group_e2e_encryption.py` was unimportable since the
+  2.1.0 layout migration** (same pre-2.1.0 `encryption_system.src.*` imports
+  as `SecureMessagingProtocol`, fixed earlier) — now uses in-package relative
+  imports; group create/add-member paths are tested.
+- **`advanced_features/pqc_cryptography.py` no longer crashes on import**
+  when liboqs is absent — the hard `import oqs` became an availability probe
+  and constructors raise a clear `ImportError` ("install zyracrypt[pqc]")
+  instead of a `ModuleNotFoundError` at import time.
+- Five bare `except:` clauses narrowed to `except Exception:` (they would
+  previously swallow `KeyboardInterrupt`/`SystemExit`).
+
+### Changed
+- **Codebase-wide lint cleanup (ROADMAP Week-1 item)**: ~3,300 lines of
+  mechanical cleanups — whitespace hygiene, import sorting, 100+ unused
+  imports removed, pyupgrade rewrites (`Optional[X]` → `X | None`,
+  `typing.List` → `list`, …) and every line wrapped to the 100-column limit.
+  No behavioural changes intended; the suite and a module-by-module import
+  sweep were rerun after each step.
+- **Docstring style unified across all six subpackages** (Google convention,
+  enforced by ruff `D` rules): every docstring summary now sits on the first
+  line, ends with terminal punctuation, and is followed by a blank line
+  before the description. `from __future__ import annotations` added where
+  pyupgrade rewrites could otherwise crash on `None`-fallback names.
+- **The CI lint job is now a real gate** — the `|| true` fallbacks were
+  removed, so `ruff check zyracrypt` and `black --check` failures fail CI;
+  the test job installs ruff and runs the new `tests/test_code_hygiene.py`
+  (package-wide ruff gate + every-module import sweep, with planted-violation
+  and optional-extra failure paths). New `tests/test_lint_round_fixes.py`
+  (17 tests) proves the fixes above. Suite: 315 passed + 3 justified skips.
+
 ## [2.3.0] — 2026-12-10
 
 ### Security

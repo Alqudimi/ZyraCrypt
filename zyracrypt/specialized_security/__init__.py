@@ -1,5 +1,5 @@
-"""
-Specialized Security Package
+"""Specialized Security Package.
+
 ============================
 
 Provides specialized security features including:

@@ -1,5 +1,5 @@
-"""
-Data Protection Package
+"""Data Protection Package.
+
 ======================
 
 Provides data protection utilities including:
@@ -9,10 +9,10 @@ Provides data protection utilities including:
 - Data type-specific protection strategies
 """
 
-from .data_protection_manager import DataProtectionManager
-from .secure_memory_handling import SecureMemoryHandling
 from .compression_unit import CompressionUnit
 from .data_obfuscation_unit import DataObfuscationUnit
+from .data_protection_manager import DataProtectionManager
+from .secure_memory_handling import SecureMemoryHandling
 
 __all__ = [
     "DataProtectionManager",

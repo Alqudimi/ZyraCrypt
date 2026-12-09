@@ -74,6 +74,7 @@ class PlausibleDeniability:
         Raises:
             TypeError: If any argument is not bytes-like.
             ValueError: If ``key`` is not 16/24/32 bytes long.
+
         """
         for name, value in (("real_data", real_data), ("fake_data", fake_data), ("key", key)):
             if not isinstance(value, (bytes, bytearray)):
@@ -108,6 +109,7 @@ class PlausibleDeniability:
             TypeError: If arguments have the wrong types.
             ValueError: If ``key`` length is invalid, the data is truncated,
                 or the HMAC does not verify (wrong key or tampered data).
+
         """
         if not isinstance(combined_data, (bytes, bytearray)):
             raise TypeError("combined_data must be bytes")
