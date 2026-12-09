@@ -34,35 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   migration; docs/18 overview example matches. docs/04 also documents that
   `check_migration_needed` evaluates the status snapshot embedded in the
   envelope.
-
-### Added
-- **Coverage-round tests** — `tests/test_coverage_gaps.py` (16 tests):
-  registry helpers (`get_migration_path` replacement/rules/unknown),
-  `create_context` guards (unknown/prohibited), unsupported cipher names
-  and format versions on encrypt/decrypt, migration-target resolution via
-  a declared replacement, migration-needed snapshot semantics
-  (prohibited/expired/not-expired), and the PQC-unavailable guards of
-  `EncryptionFramework.encrypt_hybrid`/`decrypt_hybrid`.
-  `algorithm_agility_versioning` coverage 91% → 99%.
-
-### Changed
-- **Library diagnostics go through `warnings`/`logging`, not `print()`**
-  (ROADMAP Week-1 item). Library modules no longer write diagnostics to
-  stdout/stderr; the CLI is unchanged. Concretely:
-  - `EnvelopeEncryptionManager` emits a `RuntimeWarning` when AWS KMS is
-    configured but unreachable and it falls back to a local master key
-    (previously a bare `print`).
-  - `MemoryEncryptionUnit.encrypt_memory_region`/`decrypt_memory_region` emit
-    a `RuntimeWarning` stating that data is returned unmodified.
-  - `AlgorithmAgility` migration results are logged via `logging` (INFO on
-    success, ERROR on failure); `PostQuantumCryptographyUnit` placeholder
-    messages and the multisig load error use module loggers
-    (`logger.exception` for the latter).
-  - New `tests/test_diagnostics_hygiene.py` (16 tests) guards this with a
-    repo-wide "no `print(` in library modules" scan plus happy/failure-path
-    tests for every converted site.
-
-### Fixed
+- **`SecureMessagingProtocol` is importable again** — the module still
+  imported its collaborators from the pre-2.1.0 `encryption_system.src.*`
+  top-level layout, so any import failed with `ModuleNotFoundError: No
+  module named 'encryption_system'`. It now uses in-package relative
+  imports; the wrong five-element return annotation of `send_message` was
+  corrected to the four values actually returned (ephemeral public-key PEM,
+  IV, ciphertext, tag). Verified with a full ephemeral-ECDH send/receive
+  round trip, tamper rejection and ephemeral-key freshness tests.
 - **Deprecation warnings for legacy algorithms now actually fire** — in
   `VersionedEncryption._decrypt_v2` the DEPRECATED branch was unreachable
   (`is_algorithm_allowed` treats DEPRECATED as allowed), so decrypting data
@@ -81,6 +60,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `migrate_algorithm` replaced with `create_versioned_encryption()` +
   `create_migration_manager()` (docs/18). docs/04 section 4 gained a
   "deprecation/prohibition behaviour on decrypt" subsection.
+
+### Added
+- **Coverage-round tests** — `tests/test_coverage_gaps.py` (16 tests):
+  registry helpers (`get_migration_path` replacement/rules/unknown),
+  `create_context` guards (unknown/prohibited), unsupported cipher names
+  and format versions on encrypt/decrypt, migration-target resolution via
+  a declared replacement, migration-needed snapshot semantics
+  (prohibited/expired/not-expired), and the PQC-unavailable guards of
+  `EncryptionFramework.encrypt_hybrid`/`decrypt_hybrid`.
+  `algorithm_agility_versioning` coverage 91% → 99%.
+- **Coverage-round 2 tests** — `tests/test_coverage_round2.py` (53 tests):
+  `EncryptionFramework` hybrid encrypt/decrypt round trip through the
+  placeholder PQC unit plus its PQC-unavailable / PQC-init-failure /
+  PQC-import-failure branches; `EnhancedAlgorithmManager` quantum-resistant
+  candidate scoring (non-QR penalty), IBE, PQC-hybrid, ChaCha20 and
+  comparison-fallback paths; `AlgorithmRegistry.list_algorithms_by_type`,
+  the legacy ChaCha20 plaintext-key warning path and the migration
+  "no suitable target" guard; `PlausibleDeniability` type guards and the
+  invalid-padding-with-valid-MAC rejection; `CryptoSuiteRegistry`
+  double-initialization guard; and the previously 0% modules
+  `SecureMessagingProtocol`, `TamperResistantDataStructures` (hash chain +
+  Merkle tree/proof), `BlockchainCryptographyFunctions`,
+  `CryptographicAuditLog` and the whole `data_protection` package.
+  Every `core_cryptography` module is now ≥96% covered (five at 100%);
+  total coverage 51% → 55%; suite 298 passed + 3 justified skips.
+
+### Changed
+- **Library diagnostics go through `warnings`/`logging`, not `print()`**
+  (ROADMAP Week-1 item). Library modules no longer write diagnostics to
+  stdout/stderr; the CLI is unchanged. Concretely:
+  - `EnvelopeEncryptionManager` emits a `RuntimeWarning` when AWS KMS is
+    configured but unreachable and it falls back to a local master key
+    (previously a bare `print`).
+  - `MemoryEncryptionUnit.encrypt_memory_region`/`decrypt_memory_region` emit
+    a `RuntimeWarning` stating that data is returned unmodified.
+  - `AlgorithmAgility` migration results are logged via `logging` (INFO on
+    success, ERROR on failure); `PostQuantumCryptographyUnit` placeholder
+    messages and the multisig load error use module loggers
+    (`logger.exception` for the latter).
+  - New `tests/test_diagnostics_hygiene.py` (16 tests) guards this with a
+    repo-wide "no `print(` in library modules" scan plus happy/failure-path
+    tests for every converted site.
 
 ## [2.2.0] — 2026-12-03
 

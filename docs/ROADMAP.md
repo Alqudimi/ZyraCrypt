@@ -140,5 +140,28 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   wrapping-key flow + key-management warning paragraph; docs/18 synced.
   Suite: 245 passed + 3 justified skips (PQC availability). No PyPI
   release (2/3 round; 3/3 bumps and publishes).
+- **2026-12-10** — Testing & quality round (2/3, second trigger). Re-ran the
+  full checklist on the current tree: pytest 245+3 green on entry;
+  pip-audit clean on requirements.txt floors and the installed runtime tree
+  (cryptography 51.0.1, pynacl 1.6.2, argon2-cffi 25.1.0, pillow 13.0.0;
+  sandbox-global aiohttp/weasyprint findings are not project dependencies);
+  adversarial review of the wrapped-DEK change (HKDF domain separation,
+  fresh IVs, InvalidTag, no key material in logs, getpass in CLI). Real-user
+  round from a fresh `python -m build` wheel in a clean venv: import,
+  SimpleCrypt text/bytes/file round trips (unicode, 10 KB payloads), wrong-
+  password rejection, CLI version/info/keygen/hash/encrypt-text/
+  decrypt-text round trip, all three examples/ scripts — 13/13 green.
+  Coverage push: new `tests/test_coverage_round2.py` (53 tests). Found and
+  fixed a real bug: `advanced_features/secure_messaging_protocol.py` was
+  unimportable since the 2.1.0 layout migration (pre-2.1.0
+  `encryption_system.src.*` imports) — now fixed and proven with a full
+  ephemeral-ECDH send/receive round trip. core_cryptography coverage:
+  encryption_framework 83% → 100%, algorithm_agility_versioning 99% → 100%,
+  crypto_suite_registry 99% → 100%, plausible_deniability 95% → 100%,
+  enhanced_algorithm_manager 87% → 96%; previously-0% modules
+  (secure_messaging, tamper_resistant, blockchain, audit_log,
+  data_protection/*) now 98-100%. Suite: 298 passed + 3 justified skips.
+  CHANGELOG Unreleased section de-duplicated (two `### Fixed` headers
+  merged). No PyPI release (2/3 round; 3/3 bumps and publishes).
 
 *(append one line per completed session — date, what, version if released)*
