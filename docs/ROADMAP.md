@@ -20,11 +20,11 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 Replace remaining `print()` diagnostics inside library modules with `warnings`/`logging` (7 modules converted; CLI untouched; `tests/test_diagnostics_hygiene.py` scans the whole package for regressions; also fixed the unreachable DEPRECATED-warning branch in `VersionedEncryption._decrypt_v2`)
 - [x] 🟠 Suppress or remove deprecated finite-field DH (FFDH) code path in `key_management/key_exchange.py` (CryptographyDeprecationWarning on import)
 - [x] 🟠 Add `pyupgrade`/`ruff` cleanups; unify docstring style across subpackages (done 2026-12-10: ruff set E/F/W/I/N/UP/D with a curated ignore list, Google convention; see CHANGELOG Unreleased + progress log)
-- [ ] 🟢 Add a `Makefile` with `make test lint build` targets
+- [x] 🟢 Add a `Makefile` with `make test lint build` targets (done 2026-12-11: `make test`, `make lint` mirroring the exact CI gates — ruff on the package + black on the two gated modules — plus `make check` and `make clean`; `make -n` plan tests in `tests/test_benchmark_round.py`)
 
 ## Week 2 — new capabilities (user-visible features)
 
-- [ ] 🔴 `zyracrypt benchmark` CLI command + `docs/15` benchmarks update (AES vs ChaCha on this machine)
+- [x] 🔴 `zyracrypt benchmark` CLI command + `docs/15` benchmarks update (done 2026-12-11: real AES-256-GCM vs ChaCha20-Poly1305 throughput, fresh nonce per op, round-trip verified before timing; `--size`/`--iterations`/`--json`; usage errors exit 2; quick-benchmark section added to docs/15 and full command section to docs/16 EN+AR; README quickstarts updated; tests in `tests/test_benchmark_round.py`)
 - [ ] 🔴 Streaming encryption API for very large files (chunked AES-GCM / ChaCha20 — no full-file buffering)
 - [ ] 🟠 Key rotation helper: `SecureKeyStore.rotate(...)` with re-encryption of stored keys
 - [ ] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming
@@ -229,5 +229,24 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   gates clean, `python -m build` (sdist+wheel), twine upload, PyPI JSON
   verified, tag v2.3.1 + GitHub Release (publish.yml idempotent re-check).
   Three atomic commits: 4ca43a5 (fix), d375e1f (docs), 9913f29 (release).
+- **2026-12-11 (06:00)** — Development round (1/3): two ROADMAP items done.
+  **Week 1 🟢 Makefile**: `make test`, `make lint` (mirrors the exact CI
+  gates — ruff on the whole package + black on the two gated modules,
+  line length 100), `make build`, plus `make check` and `make clean`;
+  guarded by `make -n` plan tests. **Week 2 🔴 `zyracrypt benchmark`
+  CLI command**: real AES-256-GCM vs ChaCha20-Poly1305 throughput via
+  `zyracrypt.cli.run_cipher_benchmark` (fresh 256-bit key + buffer per
+  run, fresh nonce per operation from the ciphers themselves, round trip
+  verified before timing; `--size` default 65536 max 1 GiB,
+  `--iterations` default 200 max 1000000, `--json` machine-readable
+  report; usage errors exit 2 per the CLI convention). Docs: new
+  quick-benchmark section in docs/15 (Arabic, executed output), full
+  `benchmark` section + TOC entries in docs/16 EN+AR, README/README_AR
+  quickstart lines ("all 8 commands" → "all 9 commands"). Tests: 16 new
+  in `tests/test_benchmark_round.py` (table + JSON happy paths, four
+  usage-error exit-2 paths, helper size/iterations validation). Suite:
+  335 passed + 3 justified skips (liboqs absent). ruff + black gates
+  clean. CHANGELOG Unreleased updated. No PyPI release (1/3 round).
+  Atomic commits: Makefile (chore), benchmark (feat), ROADMAP (docs).
 
 *(append one line per completed session — date, what, version if released)*
