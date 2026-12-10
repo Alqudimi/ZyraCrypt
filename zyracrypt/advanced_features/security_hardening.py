@@ -5,6 +5,7 @@ brute force protection, secure logging, and other defensive mechanisms.
 """
 
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -249,7 +250,7 @@ class SecureLogger:
             log_data = json.dumps(log_entry, sort_keys=True)
 
             # Calculate integrity hash
-            integrity_hash = hashlib.hmac.new(
+            integrity_hash = hmac.new(
                 self.integrity_key,
                 log_data.encode(),
                 hashlib.sha256
@@ -270,7 +271,7 @@ class SecureLogger:
 
                     try:
                         log_data, stored_hash = line.rsplit('|', 1)
-                        calculated_hash = hashlib.hmac.new(
+                        calculated_hash = hmac.new(
                             self.integrity_key,
                             log_data.encode(),
                             hashlib.sha256

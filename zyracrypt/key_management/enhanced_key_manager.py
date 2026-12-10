@@ -69,9 +69,9 @@ class SecureKeyStorage:
     def __init__(self, storage_path: str, master_password: str):
         self.storage_path = storage_path
         self.salt_file = os.path.join(storage_path, "master.salt")
+        self._ensure_storage_directory()
         self.master_key = self._derive_master_key(master_password)
         self.metadata_file = os.path.join(storage_path, "key_metadata.json")
-        self._ensure_storage_directory()
 
     def _get_or_create_salt(self) -> bytes:
         """Get existing salt or create a new random salt per installation."""
