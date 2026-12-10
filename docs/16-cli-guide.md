@@ -25,10 +25,11 @@ zyracrypt 2.2.0
 5. [keygen — generate a key](#keygen--generate-a-key)
 6. [generate-password](#generate-password)
 7. [hash — file digests](#hash--file-digests)
-8. [info — capabilities](#info--capabilities)
-9. [Exit codes](#exit-codes)
-10. [Scripting recipes](#scripting-recipes)
-11. [Troubleshooting the CLI](#troubleshooting-the-cli)
+8. [benchmark — cipher throughput](#benchmark--cipher-throughput)
+9. [info — capabilities](#info--capabilities)
+10. [Exit codes](#exit-codes)
+11. [Scripting recipes](#scripting-recipes)
+12. [Troubleshooting the CLI](#troubleshooting-the-cli)
 
 ---
 
@@ -121,6 +122,60 @@ ZyraCrypt v2.2.0
 ```
 
 Use it in bug reports — it contains exactly what maintainers ask for.
+
+## benchmark — cipher throughput
+
+Measures real AES-256-GCM vs ChaCha20-Poly1305 throughput **on your
+machine**: it encrypts and decrypts a random buffer of `--size` bytes
+`--iterations` times per algorithm (a fresh nonce per operation, and the
+round trip is verified before timing starts).
+
+```console
+$ zyracrypt benchmark --size 65536 --iterations 200
+ZyraCrypt benchmark — 65536-byte buffer, 200 iterations, fresh nonce per operation
+algorithm               enc ms/op    dec ms/op    enc MiB/s    dec MiB/s
+------------------------------------------------------------------------
+AES-256-GCM                 0.015        0.015       4123.5       4173.5
+ChaCha20-Poly1305           0.023        0.024       2703.9       2638.6
+```
+
+The numbers above come from a real run on the maintainer's build host;
+yours will differ. Options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--size` | `65536` | buffer size in bytes per operation (max 1 GiB) |
+| `--iterations` | `200` | encrypt/decrypt cycles per algorithm (max 1000000) |
+| `--json` | off | print a machine-readable JSON report instead of the table |
+
+Invalid usage (`--size 0`, `--iterations -1`, oversized values) exits with
+code `2` and an explanatory message on stderr.
+
+```console
+$ zyracrypt benchmark --size 1048576 --iterations 50 --json
+{
+  "buffer_bytes": 1048576,
+  "iterations": 50,
+  "results": {
+    "AES-256-GCM": {
+      "encrypt_ms": 0.2125,
+      "decrypt_ms": 0.2009,
+      "encrypt_mib_s": 4705.6,
+      "decrypt_mib_s": 4977.6
+    },
+    "ChaCha20-Poly1305": {
+      "encrypt_ms": 0.3153,
+      "decrypt_ms": 0.3310,
+      "encrypt_mib_s": 3171.5,
+      "decrypt_mib_s": 3020.9
+    }
+  }
+}
+```
+
+Use it to pick the faster cipher for bulk data **after** security
+requirements are satisfied — both are authenticated, high-security
+constructions. See docs/15 for the full performance discussion.
 
 ## Exit codes
 

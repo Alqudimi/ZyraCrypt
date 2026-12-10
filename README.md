@@ -187,11 +187,12 @@ $ zyracrypt decrypt-text "<blob>" -p pw                # plaintext on stdout
 $ zyracrypt keygen                                    # 256-bit hex key
 $ zyracrypt generate-password --length 32             # strong random password
 $ zyracrypt hash file.bin --algo sha256               # file digest
+$ zyracrypt benchmark                                 # AES vs ChaCha throughput
 $ zyracrypt info                                      # version + capabilities
 ```
 
 If you omit `-p`, the CLI prompts for the password with hidden input.
-Full guide (all 8 commands, exit codes, examples): **[docs/16-cli-guide.md](docs/16-cli-guide.md)**
+Full guide (all 9 commands, exit codes, examples): **[docs/16-cli-guide.md](docs/16-cli-guide.md)**
 
 ## 📊 Feature matrix
 

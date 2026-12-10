@@ -15,6 +15,7 @@ Examples::
     zyracrypt keygen                                    # 32-byte hex key
     zyracrypt generate-password --length 32             # random password
     zyracrypt hash file.bin                             # SHA-256 digest
+    zyracrypt benchmark                                 # AES vs ChaCha throughput
     zyracrypt info                                      # version + features
 
 If ``-p/--password`` is omitted the CLI prompts for it interactively
@@ -27,8 +28,11 @@ from __future__ import annotations
 import argparse
 import getpass
 import hashlib
+import json
 import secrets
 import sys
+import time
+from typing import Any
 
 import zyracrypt
 from zyracrypt.simple import CorruptedDataError, SimpleCrypt, WrongPasswordError
@@ -36,6 +40,9 @@ from zyracrypt.simple import CorruptedDataError, SimpleCrypt, WrongPasswordError
 __all__ = ["main"]
 
 _HASH_ALGOS = ("sha256", "sha512", "sha384", "sha1", "md5", "blake2b", "blake2s")
+
+_BENCHMARK_MAX_SIZE = 1 << 30  # keep buffers at or below 1 GiB
+_BENCHMARK_MAX_ITERATIONS = 1_000_000
 
 
 def _prompt_password() -> str:
@@ -112,6 +119,101 @@ def _cmd_hash(args: argparse.Namespace) -> int:
         print(f"Error: no such file '{args.file}'", file=sys.stderr)
         return 1
     print(f"{digest.hexdigest()}  {args.file}")
+    return 0
+
+
+def run_cipher_benchmark(size: int, iterations: int) -> dict[str, Any]:
+    """Benchmark authenticated symmetric ciphers on this machine.
+
+    Encrypts and decrypts a random ``size``-byte buffer ``iterations``
+    times with AES-256-GCM and ChaCha20-Poly1305. Every operation uses a
+    fresh nonce generated inside the cipher, and a full round trip is
+    verified before timing starts.
+
+    Args:
+        size: Buffer size in bytes (must be >= 1).
+        iterations: Encrypt/decrypt iterations per algorithm and
+            direction (must be >= 1).
+
+    Returns:
+        Dict with ``buffer_bytes``, ``iterations`` and a ``results``
+        mapping per algorithm with ``encrypt_ms``, ``decrypt_ms``,
+        ``encrypt_mib_s`` and ``decrypt_mib_s`` numbers.
+
+    Raises:
+        ValueError: If ``size`` or ``iterations`` is smaller than 1, or
+            if a cipher round trip returns wrong plaintext.
+    """
+    if size < 1:
+        raise ValueError("size must be >= 1 byte")
+    if iterations < 1:
+        raise ValueError("iterations must be >= 1")
+
+    from zyracrypt.core_cryptography.symmetric_encryption import SymmetricEncryption
+
+    cipher = SymmetricEncryption()
+    key = secrets.token_bytes(32)  # 256-bit key for both algorithms
+    data = secrets.token_bytes(size)
+    results: dict[str, Any] = {}
+    ciphers = (
+        ("AES-256-GCM", cipher.encrypt_aes_gcm, cipher.decrypt_aes_gcm),
+        ("ChaCha20-Poly1305", cipher.encrypt_chacha20_poly1305, cipher.decrypt_chacha20_poly1305),
+    )
+    for name, encrypt, decrypt in ciphers:
+        sealed = encrypt(key, data)  # fresh nonce/IV generated per call
+        if decrypt(key, *sealed) != data:
+            raise ValueError(f"{name} round trip returned wrong plaintext")
+        encrypt_seconds = 0.0
+        decrypt_seconds = 0.0
+        for _ in range(iterations):
+            start = time.perf_counter()
+            sealed = encrypt(key, data)
+            encrypt_seconds += time.perf_counter() - start
+            start = time.perf_counter()
+            decrypt(key, *sealed)
+            decrypt_seconds += time.perf_counter() - start
+        mib_processed = size * iterations / (1 << 20)
+        results[name] = {
+            "encrypt_ms": encrypt_seconds / iterations * 1000,
+            "decrypt_ms": decrypt_seconds / iterations * 1000,
+            "encrypt_mib_s": mib_processed / encrypt_seconds,
+            "decrypt_mib_s": mib_processed / decrypt_seconds,
+        }
+    return {"buffer_bytes": size, "iterations": iterations, "results": results}
+
+
+def _cmd_benchmark(args: argparse.Namespace) -> int:
+    if args.size < 1:
+        print("Error: --size must be >= 1 byte.", file=sys.stderr)
+        return 2
+    if args.size > _BENCHMARK_MAX_SIZE:
+        print("Error: keep --size at or below 1 GiB (1073741824 bytes).", file=sys.stderr)
+        return 2
+    if args.iterations < 1:
+        print("Error: --iterations must be >= 1.", file=sys.stderr)
+        return 2
+    if args.iterations > _BENCHMARK_MAX_ITERATIONS:
+        print("Error: keep --iterations at or below 1000000.", file=sys.stderr)
+        return 2
+    report = run_cipher_benchmark(size=args.size, iterations=args.iterations)
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+    print(
+        f"ZyraCrypt benchmark — {args.size}-byte buffer, "
+        f"{args.iterations} iterations, fresh nonce per operation"
+    )
+    header = (
+        f"{'algorithm':<20} {'enc ms/op':>12} {'dec ms/op':>12} "
+        f"{'enc MiB/s':>12} {'dec MiB/s':>12}"
+    )
+    print(header)
+    print("-" * len(header))
+    for name, metrics in report["results"].items():
+        print(
+            f"{name:<20} {metrics['encrypt_ms']:>12.3f} {metrics['decrypt_ms']:>12.3f} "
+            f"{metrics['encrypt_mib_s']:>12.1f} {metrics['decrypt_mib_s']:>12.1f}"
+        )
     return 0
 
 
@@ -195,6 +297,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="hash algorithm (default sha256)",
     )
     p.set_defaults(func=_cmd_hash)
+
+    p = sub.add_parser(
+        "benchmark",
+        help="benchmark AES-256-GCM vs ChaCha20-Poly1305 throughput",
+    )
+    p.add_argument(
+        "--size",
+        type=int,
+        default=65536,
+        help="buffer size in bytes per operation (default 65536, max 1 GiB)",
+    )
+    p.add_argument(
+        "--iterations",
+        type=int,
+        default=200,
+        help="encrypt/decrypt iterations per algorithm (default 200, max 1000000)",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="print machine-readable JSON instead of the table",
+    )
+    p.set_defaults(func=_cmd_benchmark)
 
     p = sub.add_parser("info", help="show version and features")
     p.set_defaults(func=_cmd_info)

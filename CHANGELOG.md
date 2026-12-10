@@ -5,6 +5,25 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **`zyracrypt benchmark` CLI command** — measures real AES-256-GCM vs
+  ChaCha20-Poly1305 throughput on the host machine: encrypt/decrypt of a
+  random `--size`-byte buffer for `--iterations` cycles per algorithm,
+  fresh nonce per operation, round trip verified before timing starts.
+  `--json` prints a machine-readable report; invalid usage (`--size 0`,
+  oversized values, …) exits with code 2. The helper
+  `zyracrypt.cli.run_cipher_benchmark(size, iterations)` is reusable from
+  Python. Documented in docs/15 (new quick-benchmark section), docs/16
+  (EN + AR, command table + exit-code semantics), README/README_AR
+  quickstarts; covered by `tests/test_benchmark_round.py` (human table,
+  JSON structure, four usage-error paths, helper happy/failure paths).
+- **`Makefile`** — `make test` (pytest), `make lint` (the exact CI gates:
+  ruff on the package + black on the two gated modules), `make build`
+  (sdist + wheel), plus `make check` and `make clean`; mirrors the
+  AGENTS.md maintenance cycle. Covered by `make -n` plan tests.
+
 ## [2.3.1] — 2026-12-11
 
 ### Fixed

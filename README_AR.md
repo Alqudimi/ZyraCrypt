@@ -186,6 +186,7 @@ $ zyracrypt decrypt-text "<الناتج>" -p pw           # النص الأصل�
 $ zyracrypt keygen                                  # مفتاح 256-بت سداسي
 $ zyracrypt generate-password --length 32           # كلمة مرور قوية
 $ zyracrypt hash file.bin --algo sha256              # بصمة الملف
+$ zyracrypt benchmark                               # إنتاجية AES مقابل ChaCha
 $ zyracrypt info                                     # الإصدار والميزات
 ```
 
