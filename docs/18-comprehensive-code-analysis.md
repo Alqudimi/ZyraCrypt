@@ -324,8 +324,10 @@ ef = EncryptionFramework(algorithm=suite.symmetric_algorithm)
 
 **Why & How:**
 ```python
-from zyracrypt.key_management import KeyManager, EnhancedKDF
+from zyracrypt.key_management import KeyGenerator, KeyManager, SecureKeyStore
 # Clean, simple imports for key management
+# (the enhanced KDFs live in zyracrypt.key_management.enhanced_kdf_password
+#  and zyracrypt.key_management.enhanced_kdf — see sections 17 and below)
 ```
 
 ---
@@ -416,19 +418,23 @@ This centralizes all key operations, preventing key management mistakes and ensu
 
 **Why & How:**
 ```python
-from zyracrypt.key_management import EnhancedKeyManager
+from zyracrypt.key_management.enhanced_key_manager import EnhancedKeyManager
 
-ekm = EnhancedKeyManager()
-# Create key with usage policy
-key_id = ekm.create_key_with_policy(
-    key_type='aes-256',
-    max_uses=1000,
-    expiry_days=90,
-    allowed_operations=['encrypt', 'decrypt']
+ekm = EnhancedKeyManager(
+    storage_path="./keys",
+    master_password="correct horse battery staple",
 )
+# Create a key (returns (key_id, key_bytes)); expiry is optional
+key_id, key = ekm.create_key(algorithm="aes-256", purpose="database encryption")
 
-# Track key usage
-usage = ekm.get_key_usage_stats(key_id)
+# Retrieve, rotate, revoke
+assert ekm.get_key(key_id) == key
+new_id, new_key = ekm.rotate_key(key_id)
+ekm.revoke_key(new_id, reason="no longer needed")
+
+# Usage statistics
+stats = ekm.get_key_statistics()
+print(stats["total_keys"])
 ```
 
 This is essential for enterprise deployments requiring compliance and governance.
@@ -564,17 +570,25 @@ This is critical for password-based encryption and deriving multiple keys secure
 
 **Why & How:**
 ```python
-from zyracrypt.key_management.enhanced_kdf_password import PasswordKDF
+from zyracrypt.key_management.enhanced_kdf_password import (
+    EnhancedKDF,
+    KDFAlgorithm,
+    SecurePasswordStore,
+    SecurityProfile,
+)
 
-pkdf = PasswordKDF()
-# Hash password for storage
-hashed = pkdf.hash_password("user_password")
+kdf = EnhancedKDF()
+material = kdf.derive_key(
+    "كلمة-مرور-معقدة-123!@#",
+    algorithm=KDFAlgorithm.ARGON2ID,
+    security_profile=SecurityProfile.INTERACTIVE,
+)
+assert kdf.verify_derived_key("كلمة-مرور-معقدة-123!@#", material)
 
-# Verify password during login
-is_valid = pkdf.verify_password("user_password", hashed)
-
-# Derive encryption key from password
-key = pkdf.derive_encryption_key("user_password", salt)
+# Password storage with strength validation (weak passwords raise ValueError)
+store = SecurePasswordStore()
+hashed = store.hash_password("Str0ng-Passphrase!2026")
+assert store.verify_password("Str0ng-Passphrase!2026", hashed)
 ```
 
 This is essential for any application with user authentication.
@@ -599,18 +613,21 @@ This is essential for any application with user authentication.
 
 **Why & How:**
 ```python
-from zyracrypt.key_management.envelope_encryption_kms import EnvelopeEncryption
+from zyracrypt.key_management.envelope_encryption_kms import EnvelopeEncryptionManager
 
-ee = EnvelopeEncryption(kms_provider='aws')
-# Encrypt data with envelope encryption
-data_key, encrypted_key, ciphertext = ee.encrypt(b"sensitive data")
+ee = EnvelopeEncryptionManager()  # local software keystore when no cloud KMS
+key_id, wrapped = ee.generate_data_encryption_key(purpose="user-data")
+encrypted = ee.encrypt_with_wrapped_key(wrapped, b"sensitive data")
+plaintext = ee.decrypt_with_wrapped_key(wrapped, encrypted)
+assert plaintext == b"sensitive data"
 
-# Decrypt
-plaintext = ee.decrypt(encrypted_key, ciphertext)
-
-# Data encryption key is encrypted by master key in KMS
-# Enables easy key rotation without re-encrypting all data
+# Rotation returns a fresh WrappedKey; decrypt the same ciphertext with it
+new_wrapped = ee.rotate_key(wrapped)
+assert ee.decrypt_with_wrapped_key(new_wrapped, encrypted) == b"sensitive data"
 ```
+
+Without cloud KMS credentials the manager falls back to a local master key
+and emits a `RuntimeWarning` (see the 2.3.0 diagnostics change).
 
 This is the industry standard for cloud-based applications and enables compliance with regulations.
 
@@ -667,7 +684,11 @@ This provides flexibility and prevents vendor lock-in.
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features import ThresholdMultisig, SecureMPC
+from zyracrypt.advanced_features import (
+    MultisigManager,
+    ShamirSecretSharing,
+    ThresholdECDSA,
+)
 # Access advanced features easily
 ```
 
@@ -691,19 +712,30 @@ from zyracrypt.advanced_features import ThresholdMultisig, SecureMPC
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.threshold_multisig_enhanced import ThresholdMultisig
+from zyracrypt.advanced_features.threshold_multisig_enhanced import (
+    ShamirSecretSharing,
+    ThresholdECDSA,
+)
 
-tm = ThresholdMultisig()
-# Split key into 5 shares, require 3 to sign
-shares = tm.split_key(key, threshold=3, total_shares=5)
+# Split a secret into 5 shares, require 3 to reconstruct
+sss = ShamirSecretSharing()
+shares = sss.split_secret(b"master-secret", threshold=3, total_shares=5)
+assert sss.reconstruct_secret(shares[:3]) == b"master-secret"
 
-# Three parties provide signatures
-sig1 = tm.partial_sign(message, shares[0])
-sig2 = tm.partial_sign(message, shares[1])
-sig3 = tm.partial_sign(message, shares[2])
+# 3-of-5 threshold ECDSA signatures
+tm = ThresholdECDSA()
+participants = ["alice", "bob", "charlie", "dave", "eve"]
+keypair = tm.generate_threshold_keypair(
+    threshold=3, total_participants=5, participants=participants
+)
 
-# Combine into final signature
-final_sig = tm.combine_signatures([sig1, sig2, sig3])
+message = b"transfer 100 coins to merchant X"
+partials = [
+    tm.create_partial_signature(keypair, i + 1, message, participant)
+    for i, participant in enumerate(participants[:3])
+]
+final = tm.combine_partial_signatures(keypair, partials, message)
+assert tm.verify_threshold_signature(keypair, final, message)
 ```
 
 This is critical for high-security scenarios where no single person should have complete access.
@@ -782,17 +814,20 @@ This is essential for data that must remain secure for decades (medical records,
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.hybrid_pqc_engine import HybridPQC
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
-hybrid = HybridPQC()
-# Uses both RSA/ECC and Kyber
-public_key, private_key = hybrid.generate_hybrid_keypair()
+try:
+    engine = HybridPQCEngine(security_level=128)  # classical + ML-KEM hybrid
+except RuntimeError as err:
+    # "No post-quantum cryptography library available" — liboqs is required,
+    # install it via `pip install zyracrypt[pqc]`
+    engine = None
 
-# Encrypted with both algorithms
-ciphertext = hybrid.encrypt(b"data", public_key)
-
-# Requires breaking both algorithms to compromise
-plaintext = hybrid.decrypt(ciphertext, private_key)
+if engine is not None:
+    # Hybrid key material: classical (ECIES) + post-quantum (ML-KEM)
+    public_keys, private_keys = engine.generate_hybrid_keypair()
+    material = engine.hybrid_key_exchange(public_keys)
+    print(engine.get_algorithm_info())
 ```
 
 This is the recommended approach for organizations transitioning to post-quantum cryptography.
@@ -870,19 +905,27 @@ This is essential for high-security environments like payment processing, govern
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.security_hardening import SecurityHardening
+from zyracrypt.advanced_features.security_hardening import (
+    SecurityEventType,
+    SecurityHardeningManager,
+    ThreatLevel,
+)
 
-sh = SecurityHardening()
-# Enable all protections
-sh.enable_all_protections()
+sh = SecurityHardeningManager()
 
-# Detect tampering
-if sh.detect_tampering():
-    # Take action
-    pass
+# Brute-force tracking per source IP
+allowed = sh.check_authentication("203.0.113.10", success=True, user_id="alice")
 
-# Secure memory operations
-sh.secure_memory_zero(sensitive_data)
+# Input validation
+ok_input = sh.validate_input("hello world", expected_type=str, max_length=100)
+
+# Report a security event — the audit log line is HMAC-integrity protected
+sh.report_security_event(
+    SecurityEventType.UNUSUAL_ACTIVITY, ThreatLevel.LOW, "odd access hour"
+)
+
+status = sh.get_security_status()
+assert status["log_integrity_valid"]
 ```
 
 ---
@@ -905,15 +948,20 @@ sh.secure_memory_zero(sensitive_data)
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.memory_encryption_unit import MemoryEncryption
+from zyracrypt.advanced_features.memory_encryption_unit import MemoryEncryptionUnit
 
-me = MemoryEncryption()
-# Encrypt data before storing in memory
-encrypted_memory = me.encrypt_memory_region(sensitive_data)
+mu = MemoryEncryptionUnit()
+# Encrypt data while it sits in a Python object
+encrypted_memory = mu.encrypt_memory_region(b"secret in ram")
 
-# Use encrypted memory
 # Decrypt only when needed
-decrypted = me.decrypt_memory_region(encrypted_memory)
+decrypted = mu.decrypt_memory_region(encrypted_memory)
+assert decrypted == b"secret in ram"
+
+# Zero a buffer in place
+buffer = bytearray(b"wipe me")
+mu.zeroize_data_in_memory(buffer)
+assert buffer == bytearray(len(buffer))
 ```
 
 This protects against attackers with physical access or memory dump capabilities.
@@ -1014,17 +1062,20 @@ This enables building secure messaging applications.
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.group_e2e_encryption import GroupE2E
+from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EEncryption
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_manager import KeyManager
 
-group = GroupE2E()
-# Create encrypted group
-group_id = group.create_group([member1_key, member2_key, member3_key])
+group = GroupE2EEncryption(KeyManager(), EncryptionFramework())
+# Create encrypted group — the creator becomes the first member
+group.create_group("team-1", "alice", b"alice-public-key")
+group.add_member_to_group("team-1", "bob", b"bob-public-key", "alice")
 
 # Send message to entire group
-encrypted = group.encrypt_for_group(group_id, b"Team update")
+encrypted = group.encrypt_group_message("team-1", "alice", b"Team update")
 
-# Any member can decrypt
-plaintext = group.decrypt(group_id, encrypted, member_key)
+# Any current member can decrypt
+plaintext = group.decrypt_group_message(encrypted, "bob")
 ```
 
 Essential for collaboration tools and group communication apps.
@@ -1051,12 +1102,13 @@ Essential for collaboration tools and group communication apps.
 ```python
 from zyracrypt.advanced_features.group_e2e_api import GroupE2EAPI
 
+# Requires the optional web extras: pip install flask flask-cors
 api = GroupE2EAPI()
-# HTTP-based interface
-response = api.create_group(members=[...])
-group_id = response['group_id']
 
-encrypted_message = api.encrypt_message(group_id, "Hello group!")
+# A Flask app with JSON routes over the group encryption machinery
+client = api.app.test_client()
+print(client.get("/api/health").status_code)  # 200
+# Deploy with: flask --app "zyracrypt.advanced_features.group_e2e_api:api.app" run
 ```
 
 This makes group encryption accessible to web developers.
@@ -1081,21 +1133,15 @@ This makes group encryption accessible to web developers.
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.cryptographic_audit_log import CryptoAuditLog
+from zyracrypt.advanced_features.cryptographic_audit_log import CryptographicAuditLog
 
-audit = CryptoAuditLog()
-# Log cryptographic operations
-audit.log_encryption_event(
-    user_id='user123',
-    operation='encrypt',
-    key_id='key789',
-    timestamp=time.time()
-)
+audit = CryptographicAuditLog("./audit.log")
+# Log cryptographic operations (event_type, user, details)
+audit.log_event("ENCRYPT", user_id="alice", details={"file": "report.pdf"})
 
-# Logs are cryptographically signed
-# Cannot be modified without detection
-logs = audit.get_logs(user_id='user123')
-is_valid = audit.verify_log_integrity(logs)
+# Read entries back
+entries = audit.get_logs()
+print(entries[0]["event_type"])  # ENCRYPT
 ```
 
 Required for any regulated industry or security-conscious organization.
@@ -1120,17 +1166,21 @@ Required for any regulated industry or security-conscious organization.
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.blockchain_cryptography_functions import BlockchainCrypto
+from zyracrypt.advanced_features.blockchain_cryptography_functions import (
+    BlockchainCryptographyFunctions,
+)
 
-bc = BlockchainCrypto()
-# Generate blockchain address
-private_key, public_key, address = bc.generate_address()
+bc = BlockchainCryptographyFunctions()
+# Hash a transaction and a block header
+tx_hash = bc.create_transaction_hash("alice", "bob", 1.5)
+block_hash = bc.calculate_block_hash(
+    index=1, timestamp=1700000000.0, data="genesis-data",
+    previous_hash="0" * 64, nonce=42,
+)
 
-# Sign transaction
-signature = bc.sign_transaction(transaction_data, private_key)
-
-# Verify transaction
-is_valid = bc.verify_signature(transaction_data, signature, public_key)
+# Proof-of-work helpers
+proof = bc.proof_of_work(last_proof=12345)
+assert bc.valid_proof(last_proof=12345, proof=proof)
 ```
 
 Essential for Web3 applications and blockchain development.
@@ -1155,17 +1205,19 @@ Essential for Web3 applications and blockchain development.
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.ibe_cryptography import IBE
+from zyracrypt.advanced_features.ibe_cryptography import SimplifiedIBE
 
-ibe = IBE()
-# Encrypt to someone's email without their public key
-ciphertext = ibe.encrypt(b"message", identity="user@example.com")
+ibe = SimplifiedIBE()
+master_key, system_params = ibe.setup()
 
-# Recipient gets private key from authority
-private_key = ibe.extract_key(identity="user@example.com")
+# Encrypt to an identity (e-mail address) without a prior key exchange
+encrypted = ibe.encrypt(system_params, "user@example.com", b"message")
 
-# Decrypt
-plaintext = ibe.decrypt(ciphertext, private_key)
+# Recipient obtains the identity private key from the master key holder
+private_key = ibe.extract_private_key(master_key, "user@example.com")
+
+plaintext = ibe.decrypt(private_key, encrypted)
+assert plaintext == b"message"
 ```
 
 This revolutionizes key management for email encryption and similar use cases.
@@ -1650,14 +1702,15 @@ This is essential for protecting files on disk or in cloud storage.
 
 **Why & How:**
 ```python
-from zyracrypt.specialized_security.secure_deletion_unit import SecureDeletion
+from zyracrypt.specialized_security.secure_deletion_unit import SecureDeletionUnit
 
-sd = SecureDeletion()
-# Securely delete file (cannot be recovered)
-sd.secure_delete_file('sensitive_document.pdf', passes=7)
+sd = SecureDeletionUnit()
+# Securely delete a file (DoD 5220.22-M overwrite pattern)
+sd.dod_5220_22_m_erase("sensitive_document.pdf")
 
-# File is overwritten multiple times before deletion
-# Cannot be recovered with forensic tools
+# The file is overwritten before deletion and cannot be recovered
+import os
+assert not os.path.exists("sensitive_document.pdf")
 ```
 
 This ensures deleted data cannot be recovered by forensic tools or data recovery services.
@@ -1717,18 +1770,19 @@ This is critical for web applications and APIs requiring secure session manageme
 
 **Why & How:**
 ```python
-from zyracrypt.specialized_security.steganography_unit import Steganography
+from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 
-steg = Steganography()
-# Hide encrypted message in image
-steg_image = steg.embed_data(
-    carrier_image='photo.png',
-    secret_data=encrypted_message,
-    output_image='photo_with_secret.png'
+steg = SteganographyUnit()
+# Hide data inside a PNG image (requires pillow, already a dependency)
+steg.embed_data(
+    image_path="photo.png",
+    data=b"hidden payload",
+    output_path="photo_with_secret.png",
 )
 
 # Extract hidden data
-extracted = steg.extract_data(steg_image='photo_with_secret.png')
+extracted = steg.extract_data(image_path="photo_with_secret.png")
+assert extracted == b"hidden payload"
 ```
 
 This enables hiding encrypted messages in innocent-looking files (images, audio) for covert communication.
@@ -1755,13 +1809,20 @@ This enables hiding encrypted messages in innocent-looking files (images, audio)
 
 **Why & How:**
 ```python
-from zyracrypt.post_quantum_cryptography import PostQuantumCryptography
+from zyracrypt.post_quantum_cryptography import PostQuantumCryptographyUnit
 
-pqc = PostQuantumCryptography()
-# Simple interface to quantum-resistant crypto
-public_key, private_key = pqc.generate_keypair()
-ciphertext = pqc.encrypt(b"data", public_key)
-plaintext = pqc.decrypt(ciphertext, private_key)
+# NOTE: this unit is a PLACEHOLDER — `OQS_AVAILABLE` is forced False and the
+# methods return dummy material (e.g. b"dummy_public_key"). Do not use it in
+# production. The real, liboqs-backed PQC lives in
+# zyracrypt.advanced_features.pqc_cryptography:
+from zyracrypt.advanced_features import pqc_cryptography
+
+try:
+    kem = pqc_cryptography.PQCKeyEncapsulation()  # needs liboqs
+except ImportError as err:
+    # "liboqs is required for PQC operations; install it via
+    #  'pip install zyracrypt[pqc]'"
+    print(err)
 ```
 
 This provides a simple interface to post-quantum cryptography without requiring deep knowledge of the underlying algorithms.

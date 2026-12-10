@@ -542,136 +542,80 @@ print(f"\nحالة المعاملة: {json.dumps(status, ensure_ascii=False, ind
 
 ## المثال 5: نظام رسائل مشفرة من نهاية إلى نهاية
 
-تطبيق مراسلة آمن مع تشفير كامل.
+تطبيق مراسلة جماعية مبني على `GroupE2EEncryption` (الأمثلة القديمة
+استوردت `GroupE2EManager` — صنفًا غير موجود؛ صُحّح في 2.3.1 وجرى
+التحقق من هذا المثال بالتنفيذ الكامل).
 
 ```python
-from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EManager
+from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EEncryption
 from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 from zyracrypt.key_management.key_manager import KeyManager
-import json
+
 
 class SecureMessagingApp:
+    """تطبيق مراسلة جماعية مبني على GroupE2EEncryption."""
+
     def __init__(self):
-        self.group_manager = GroupE2EManager()
-        self.users = {}
-        self.messages = []
-    
-    def register_user(self, username: str):
-        """تسجيل مستخدم جديد"""
-        self.users[username] = {
-            'username': username,
-            'groups': []
-        }
-        return {'success': True, 'username': username}
-    
-    def create_chat_group(
-        self, 
-        group_id: str, 
-        admin: str, 
-        members: list
-    ) -> dict:
-        """إنشاء مجموعة دردشة مشفرة"""
-        
-        group_info = self.group_manager.create_group(
-            group_id=group_id,
-            admin=admin,
-            members=members
+        self.manager = GroupE2EEncryption(KeyManager(), EncryptionFramework())
+        self.inbox = []  # كل عنصر: مغلّف المجموعة كما أعيد من التشفير
+
+    def create_chat_group(self, group_id: str, admin: str,
+                          members_public_keys: dict) -> dict:
+        """إنشاء مجموعة ثم إضافة بقية الأعضاء بمفاتيحهم العامة."""
+        info = self.manager.create_group(group_id, admin,
+                                         members_public_keys.pop(admin))
+        for member_id, public_key in members_public_keys.items():
+            self.manager.add_member_to_group(group_id, member_id,
+                                             public_key, admin)
+        return info
+
+    def send_message(self, group_id: str, sender: str, text: str) -> dict:
+        """تشفير الرسالة للمجموعة وحفظ المغلّف."""
+        envelope = self.manager.encrypt_group_message(
+            group_id, sender, text.encode("utf-8")
         )
-        
-        # تحديث مجموعات الأعضاء
-        for member in members:
-            if member in self.users:
-                self.users[member]['groups'].append(group_id)
-        
-        return {
-            'success': True,
-            'group_id': group_id,
-            'members': members,
-            'admin': admin
-        }
-    
-    def send_message(
-        self, 
-        group_id: str, 
-        sender: str, 
-        message: str
-    ) -> dict:
-        """إرسال رسالة مشفرة للمجموعة"""
-        
-        # تشفير الرسالة
-        message_bytes = message.encode('utf-8')
-        encrypted_message = self.group_manager.encrypt_for_group(
-            group_id, 
-            message_bytes
-        )
-        
-        # حفظ الرسالة
-        message_data = {
-            'group_id': group_id,
-            'sender': sender,
-            'encrypted': encrypted_message,
-            'timestamp': encrypted_message.get('timestamp', '')
-        }
-        
-        self.messages.append(message_data)
-        
-        return {
-            'success': True,
-            'message_id': len(self.messages) - 1,
-            'group_id': group_id
-        }
-    
+        self.inbox.append({"group_id": group_id, "envelope": envelope})
+        return {"counter": envelope["message_counter"],
+                "key_version": envelope["key_version"]}
+
     def receive_messages(self, group_id: str, recipient: str) -> list:
-        """استقبال وفك تشفير الرسائل"""
-        
-        decrypted_messages = []
-        
-        for msg in self.messages:
-            if msg['group_id'] == group_id:
-                try:
-                    # فك التشفير
-                    plaintext = self.group_manager.decrypt_from_group(
-                        group_id,
-                        recipient,
-                        msg['encrypted']
-                    )
-                    
-                    decrypted_messages.append({
-                        'sender': msg['sender'],
-                        'message': plaintext.decode('utf-8'),
-                        'timestamp': msg['timestamp']
-                    })
-                except Exception as e:
-                    print(f"خطأ في فك التشفير: {e}")
-        
-        return decrypted_messages
+        """فك كل رسائل المجموعة الممكنة لهذا العضو."""
+        out = []
+        for item in self.inbox:
+            if item["group_id"] != group_id:
+                continue
+            try:
+                plaintext = self.manager.decrypt_group_message(
+                    item["envelope"], recipient
+                )
+            except ValueError as err:
+                # مثلاً: رسالة قبل تدوير المفتاح (إزالة عضو)
+                print(f"تخطي رسالة غير قابلة للفك: {err}")
+                continue
+            out.append({"sender": item["envelope"]["sender_id"],
+                        "text": plaintext.decode("utf-8")})
+        return out
+
 
 # الاستخدام
-messaging_app = SecureMessagingApp()
-
-# تسجيل المستخدمين
-users = ["علي", "محمد", "فاطمة", "أحمد"]
-for user in users:
-    messaging_app.register_user(user)
-
-# إنشاء مجموعة
-group_result = messaging_app.create_chat_group(
-    group_id="family_chat",
-    admin="علي",
-    members=users
+app = SecureMessagingApp()
+app.create_chat_group(
+    "family_chat", "علي",
+    {"علي": b"ali-public-key", "محمد": b"mohammed-public-key",
+     "أحمد": b"ahmed-public-key"},
 )
-print(f"مجموعة جديدة: {group_result}")
 
-# إرسال رسائل
-messaging_app.send_message("family_chat", "علي", "مرحباً بالجميع!")
-messaging_app.send_message("family_chat", "محمد", "أهلاً علي، كيف حالك؟")
-messaging_app.send_message("family_chat", "فاطمة", "السلام عليكم")
+app.send_message("family_chat", "علي", "مرحباً بالجميع!")
+app.send_message("family_chat", "محمد", "أهلاً علي، كيف حالك؟")
 
-# استقبال الرسائل
-messages = messaging_app.receive_messages("family_chat", "أحمد")
-print("\nالرسائل المستلمة:")
-for msg in messages:
-    print(f"  {msg['sender']}: {msg['message']}")
+for msg in app.receive_messages("family_chat", "أحمد"):
+    print(f"  {msg['sender']}: {msg['text']}")
+
+# إزالة عضو تدوّر مفتاح المجموعة: الرسائل القديمة لن تُفك بعدها
+app.manager.remove_member_from_group("family_chat", "محمد", "علي")
+app.send_message("family_chat", "علي", "رسالة بعد التدوير")
+app.receive_messages("family_chat", "أحمد")
+# -> تخطي رسالتَي ما قبل التدوير، وطباعة الرسالة الجديدة فقط
 ```
 
 ## الخلاصة

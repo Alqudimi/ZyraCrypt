@@ -20,92 +20,66 @@
 
 Kyber هو خوارزمية آمنة لتبادل المفاتيح (KEM - Key Encapsulation Mechanism).
 
+> **تنبيه مهم (محدّث في 2.3.1):** التطبيق الحقيقي لـ ML-KEM/Kyber في
+> `zyracrypt.advanced_features.pqc_cryptography` ويحتاج مكتبة liboqs
+> (`pip install zyracrypt[pqc]`). الوحدة تستورد بنجاح دون liboqs، لكن
+> إنشاء الكائنات يرفع `ImportError` برسالة واضحة. أما
+> `post_quantum_cryptography.PostQuantumCryptographyUnit` فهي **وحدة
+> تجريبية تُعيد بيانات وهمية** (مثل `b"dummy_public_key"`) ولا تصلح للإنتاج.
+
 ```python
-from zyracrypt.post_quantum_cryptography.post_quantum_cryptography_unit import (
-    PostQuantumCryptographyUnit
-)
+from zyracrypt.advanced_features.pqc_cryptography import PQCKeyEncapsulation
 
-# إنشاء وحدة PQC
-pqc_unit = PostQuantumCryptographyUnit()
+try:
+    kem = PQCKeyEncapsulation()  # يتطلب liboqs
+except ImportError as err:
+    # "liboqs is required for PQC operations; install it via
+    #  'pip install zyracrypt[pqc]'"
+    print(err)
+    kem = None
 
-# اختيار خوارزمية Kyber
-pqc_algorithm = "Kyber512"  # أو Kyber768 أو Kyber1024
+if kem is not None:
+    # توليد زوج مفاتيح (ML-KEM / Kyber عبر liboqs)
+    public_key, private_key = kem.generate_keypair()
 
-# توليد زوج مفاتيح
-public_key, private_key = pqc_unit.generate_keypair_kem(pqc_algorithm)
+    # تغليف مفتاح مشترك (من قبل المرسل)
+    encapsulated_key, shared_secret_sender = kem.encapsulate(public_key)
 
-print(f"حجم المفتاح العام: {len(public_key)} بايت")
-print(f"حجم المفتاح الخاص: {len(private_key)} بايت")
+    # فك التغليف (من قبل المستقبل)
+    shared_secret_receiver = kem.decapsulate(private_key, encapsulated_key)
 
-# تغليف مفتاح مشترك (من قبل المرسل)
-encapsulated_key, shared_secret_sender = pqc_unit.encapsulate_kem(
-    pqc_algorithm, 
-    public_key
-)
-
-print(f"\nالمفتاح المغلف: {len(encapsulated_key)} بايت")
-print(f"السر المشترك (مرسل): {shared_secret_sender.hex()[:40]}...")
-
-# فك تغليف المفتاح (من قبل المستقبل)
-shared_secret_receiver = pqc_unit.decapsulate_kem(
-    pqc_algorithm, 
-    private_key, 
-    encapsulated_key
-)
-
-print(f"السر المشترك (مستقبل): {shared_secret_receiver.hex()[:40]}...")
-print(f"\nالأسرار متطابقة: {shared_secret_sender == shared_secret_receiver}")
+    print(f"الأسرار متطابقة: {shared_secret_sender == shared_secret_receiver}")
 ```
 
 ### 2. Dilithium (التوقيعات الرقمية)
 
-Dilithium هو خوارزمية آمنة للتوقيعات الرقمية.
+Dilithium هو خوارزمية آمنة للتوقيعات الرقمية. التطبيق الحقيقي هو
+`PQCDigitalSignature` (ML-DSA عبر liboqs):
 
 ```python
-from zyracrypt.post_quantum_cryptography.post_quantum_cryptography_unit import (
-    PostQuantumCryptographyUnit
-)
+from zyracrypt.advanced_features.pqc_cryptography import PQCDigitalSignature
 
-pqc_unit = PostQuantumCryptographyUnit()
+try:
+    ds = PQCDigitalSignature()  # يتطلب liboqs
+except ImportError as err:
+    print(err)  # رسالة واضحة: ثبّت 'pip install zyracrypt[pqc]'
+    ds = None
 
-# اختيار خوارزمية Dilithium
-signature_algorithm = "Dilithium2"  # أو Dilithium3 أو Dilithium5
+if ds is not None:
+    # توليد زوج مفاتيح التوقيع
+    signing_key, verifying_key = ds.generate_keypair()
 
-# توليد زوج مفاتيح للتوقيع
-signing_key, verifying_key = pqc_unit.generate_keypair_signature(
-    signature_algorithm
-)
+    # توقيع رسالة
+    message = b"وثيقة مهمة تحتاج توقيع كمي آمن"
+    signature = ds.sign(signing_key, message)
 
-print(f"مفتاح التوقيع: {len(signing_key)} بايت")
-print(f"مفتاح التحقق: {len(verifying_key)} بايت")
+    # التحقق من التوقيع
+    is_valid = ds.verify(verifying_key, message, signature)
+    print(f"التوقيع صحيح: {is_valid}")
 
-# توقيع رسالة
-message = b"وثيقة مهمة تحتاج توقيع كمي آمن"
-signature = pqc_unit.sign(signature_algorithm, signing_key, message)
-
-print(f"\nالتوقيع: {len(signature)} بايت")
-print(f"التوقيع (hex): {signature.hex()[:60]}...")
-
-# التحقق من التوقيع
-is_valid = pqc_unit.verify(
-    signature_algorithm, 
-    verifying_key, 
-    message, 
-    signature
-)
-
-print(f"\nالتوقيع صحيح: {is_valid} ✓")
-
-# محاولة بتوقيع خاطئ
-fake_signature = signature[:-10] + b"1234567890"
-is_invalid = pqc_unit.verify(
-    signature_algorithm, 
-    verifying_key, 
-    message, 
-    fake_signature
-)
-
-print(f"توقيع معدّل صحيح: {is_invalid} (يجب أن يكون False)")
+    # توقيع معدّل يُرفض
+    fake = signature[:-10] + b"1234567890"
+    print(f"توقيع معدّل صحيح: {ds.verify(verifying_key, message, fake)}")
 ```
 
 ## التشفير الهجين (Hybrid Cryptography)

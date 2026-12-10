@@ -433,40 +433,53 @@ key_manager = KeyManager()
 
 ### EnhancedKDF
 
-اشتقاق مفاتيح محسّن.
+اشتقاق مفاتيح محسّن (من `zyracrypt.key_management.enhanced_kdf_password`).
 
-#### `derive_key(password, algorithm, security_profile=SecurityProfile.INTERACTIVE)`
+#### `derive_key(password, salt=None, algorithm=KDFAlgorithm.ARGON2ID, security_profile=SecurityProfile.INTERACTIVE)`
 
-اشتقاق مفتاح مع ملف أمني.
+اشتقاق مفتاح مع ملف أمني. كل استدعاء يولّد ملحًا عشوائيًا جديدًا ما لم
+تمرّر `salt` صريحًا — لأجل اشتقاق قابل للتكرار مرّر الملح نفسه.
 
 **المعاملات:**
-- `password` (str): كلمة المرور
+- `password` (str | bytes): كلمة المرور
+- `salt` (bytes, اختياري): الملح — يولَّد تلقائيًا عند إغفاله
 - `algorithm` (KDFAlgorithm): الخوارزمية
 - `security_profile` (SecurityProfile): الملف الأمني
 
 **القيمة المرجعة:**
-- DerivedKeyMaterial
+- DerivedKeyMaterial (يحمل `.key` و `.salt` و `.algorithm`)
 
 **الثوابت:**
 
 ```python
 class KDFAlgorithm(Enum):
     ARGON2ID = "argon2id"
+    ARGON2I = "argon2i"
     SCRYPT = "scrypt"
     PBKDF2_SHA256 = "pbkdf2_sha256"
     PBKDF2_SHA512 = "pbkdf2_sha512"
-    HKDF = "hkdf"
+    HKDF_SHA256 = "hkdf_sha256"
 
 class SecurityProfile(Enum):
     INTERACTIVE = "interactive"      # للتطبيقات التفاعلية
-    MODERATE = "moderate"            # للخوادم
     SENSITIVE = "sensitive"          # للبيانات الحساسة
-    PARANOID = "paranoid"           # لأقصى أمان
+    PARANOID = "paranoid"            # لأقصى أمان
 ```
 
 #### `verify_derived_key(password, derived_material)`
 
-التحقق من كلمة المرور.
+التحقق من كلمة المرور مقابل المادة المشتقة — يعيد `bool`.
+
+> **ملاحظة:** توجد نسخة ثانية أدنى مستوى في
+> `zyracrypt.key_management.enhanced_kdf` (أُحيت بعد أن كانت ميتة منذ
+> 2.1.0): `EnhancedKDF(kms_provider=None, enable_pepper=True)` مع
+> `derive_key(password_bytes, salt_bytes, parameters)` فوق ثماني خوارزميات
+> (`KDFParameters.get_secure_defaults(KDFAlgorithm.ARGON2ID)` وما شابه)،
+> و`hash_password`/`verify_password`/`needs_rehash` فوق Argon2id، وفئة
+> `PAKEProtocol` لمصادقة كلمات المرور. **انتبه:** الفلفل (pepper) الافتراضي
+> عشوائي لكل نسخة من الكائن — نفس المدخلات على كائن جديد يعطي مفتاحًا
+> مختلفًا؛ مرّر `enable_pepper=False` للاشتقاق القابل للتكرار عبر التشغيلات،
+> أو ثبّت الفلفل عبر KMS.
 
 ---
 
@@ -474,9 +487,10 @@ class SecurityProfile(Enum):
 
 التحقق من قوة كلمات المرور.
 
-#### `validate_password(password, min_length=12)`
+#### `validate_password(password)`
 
-التحقق من قوة كلمة المرور.
+التحقق من قوة كلمة المرور (يُستخدم داخليًا في `SecurePasswordStore` —
+كلمة المرور الضعيفة ترفع `ValueError` عند التخزين).
 
 **القيمة المرجعة:**
 ```python
@@ -488,7 +502,7 @@ class SecurityProfile(Enum):
 }
 ```
 
-#### `generate_secure_password(length=16, use_symbols=True, use_numbers=True, use_uppercase=True, use_lowercase=True)`
+#### `generate_secure_password(length=16, include_symbols=True)`
 
 توليد كلمة مرور آمنة.
 
@@ -528,12 +542,12 @@ class KeyStorageLevel(Enum):
 
 فك تشفير باستخدام مفتاح مغلف.
 
-#### `rotate_key(old_wrapped_key)`
+#### `rotate_key(wrapped_key)`
 
 تدوير المفتاح.
 
 **القيمة المرجعة:**
-- tuple: (new_key_id, new_wrapped_key)
+- WrappedKey: مفتاح مغلف جديد (نصّ التشفير القديم يُفك بالمفتاح الجديد)
 
 ---
 
@@ -640,6 +654,56 @@ assert "api-key-2026" in store.list_keys()
 
 ---
 
+### GroupE2EEncryption
+
+تشفير المجموعات من نهاية إلى نهاية
+(من `zyracrypt.advanced_features.group_e2e_encryption`) — يحتاج
+`KeyManager` و`EncryptionFramework`. أُصلح استيراد الوحدة في 2.3.1
+(كانت معطلة منذ ترحيل 2.1.0).
+
+```python
+from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EEncryption
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_manager import KeyManager
+
+group = GroupE2EEncryption(KeyManager(), EncryptionFramework())
+group.create_group("team-1", "alice", b"alice-public-key")
+group.add_member_to_group("team-1", "bob", b"bob-public-key", "alice")
+
+encrypted = group.encrypt_group_message("team-1", "alice", b"Team update")
+# مغلّف: {group_id, sender_id, ciphertext, iv, tag, key_version,
+#         message_counter, timestamp}
+plaintext = group.decrypt_group_message(encrypted, "bob")
+```
+
+#### `create_group(group_id, creator_id, creator_public_key)`
+
+إنشاء مجموعة — المُنشئ أول عضو. يعيد dict بحالة `created` و`member_count`
+و`key_version`.
+
+#### `add_member_to_group(group_id, new_member_id, new_member_public_key, inviter_id)`
+
+إضافة عضو. **الخطأ:** مجموعة غير موجودة → `ValueError`.
+
+#### `remove_member_from_group(group_id, member_id, remover_id)`
+
+إزالة عضو — **تدوّر مفتاح المجموعة**: يعيد `new_key_version`، وكل رسائل
+الإصدار السابق تُرفض بعد التدوير (`ValueError`).
+
+#### `encrypt_group_message(group_id, sender_id, message: bytes)`
+
+تشفير رسالة للجميع. **الخطأ:** مرسل ليس عضوًا → `ValueError`.
+
+#### `decrypt_group_message(encrypted_message, recipient_id)`
+
+فك الرسالة — أي عضو حالي. **الخطأ:** إصدار مفتاح لا يطابق → `ValueError`.
+
+#### `get_group_info(group_id)` / `export_group_key_for_member(group_id, member_id, member_public_key)`
+
+معلومات المجموعة / تصدير مفتاح المجموعة لعضو مُغلّفًا بمفتاحه العام.
+
+---
+
 ### SecureEnclave
 
 المكان الآمن للحسابات.
@@ -683,21 +747,26 @@ class EnclaveType(Enum):
 
 ### HybridPQCEngine
 
-التشفير الهجين الكمي.
+التشفير الهجين الكمي (من `zyracrypt.advanced_features.hybrid_pqc_enhanced`).
 
-#### `__init__(security_level=SecurityLevel.LEVEL_128)`
+> **متطلب:** liboqs — بدونها يرفع المُنشئ `RuntimeError` ("No post-quantum
+> cryptography library available"). ثبّتها عبر `pip install zyracrypt[pqc]`.
+
+#### `__init__(security_level: int = 128)`
 
 ```python
-engine = HybridPQCEngine(security_level=128)
+engine = HybridPQCEngine(security_level=128)  # 128 / 192 / 256
 ```
 
 **الثوابت:**
 
 ```python
-class SecurityLevel(IntEnum):
-    LEVEL_128 = 128
-    LEVEL_192 = 192
-    LEVEL_256 = 256
+@dataclass
+class SecurityLevel:            # إعدادات كل مستوى
+    classical: str              # مثال: "secp256r1"
+    pq: str                     # مثال: "ML-KEM-768"
+    security_bits: int
+    hybrid: bool
 ```
 
 #### `generate_hybrid_keypair()`
@@ -769,46 +838,31 @@ SideChannelGuard.secure_zero_memory(sensitive_data)
 
 ### PostQuantumCryptographyUnit
 
-وحدة التشفير الكمي.
+وحدة التشفير الكمي الموحدة — **وحدة تجريبية (placeholder)**: القيمة
+`OQS_AVAILABLE` مُعطّلة قسرًا في الكود، وكل الدوال تعيد مواد وهمية
+(مثل `b"dummy_public_key"` / `b"dummy_shared_secret"`). لا تستخدمها في
+الإنتاج — استخدم `zyracrypt.advanced_features.pqc_cryptography`
+(`PQCKeyEncapsulation` / `PQCDigitalSignature` / `PQCHybridEncryption`)
+مع liboqs (`pip install zyracrypt[pqc]`).
 
-#### `generate_keypair_kem(algorithm)`
+#### `generate_kem_key_pair(algorithm_name)`
 
-توليد مفاتيح KEM.
-
-**المعاملات:**
-- `algorithm` (str): "Kyber512", "Kyber768", "Kyber1024"
-
-**القيمة المرجعة:**
-- tuple: (public_key, private_key)
-
-#### `encapsulate_kem(algorithm, public_key)`
-
-تغليف مفتاح.
-
-**القيمة المرجعة:**
-- tuple: (encapsulated_key, shared_secret)
-
-#### `decapsulate_kem(algorithm, private_key, encapsulated_key)`
-
-فك تغليف مفتاح.
-
-**القيمة المرجعة:**
-- bytes: shared_secret
-
-#### `generate_keypair_signature(algorithm)`
-
-توليد مفاتيح التوقيع.
+توليد زوج مفاتيح KEM (وهمي في هذه الوحدة).
 
 **المعاملات:**
-- `algorithm` (str): "Dilithium2", "Dilithium3", "Dilithium5"
+- `algorithm_name` (str): "Kyber512", "Kyber768", "Kyber1024"
 
-#### `sign(algorithm, signing_key, message)`
+#### `encapsulate_kem(algorithm_name, public_key)`
 
-توقيع رسالة.
+تغليف مفتاح (وهمي). **القيمة المرجعة:** tuple (ciphertext, shared_secret)
 
-#### `verify(algorithm, verifying_key, message, signature)`
+#### `decapsulate_kem(algorithm_name, private_key, ciphertext)`
 
-التحقق من توقيع.
+فك التغليف (وهمي). **القيمة المرجعة:** bytes
+
+#### `simulate_qkd(length=32)`
+
+محاكاة توزيع مفاتيح كمي — دالة تعليمية صريحة وليست QKD حقيقية.
 
 ---
 

@@ -420,44 +420,49 @@ else:
 
 ## 5. التشفير من نهاية إلى نهاية للمجموعات
 
+المدير الصحيح لهذه الميزة هو `GroupE2EEncryption` من وحدة
+`group_e2e_encryption`، ويحتاج إلى `KeyManager` و`EncryptionFramework`
+من الحزمة نفسها (الأمثلة القديمة التي استوردت `GroupE2EManager` كانت
+تشير إلى صنف غير موجود — صُحّحت في 2.3.1 وجرى التحقق من كل سطر بالتنفيذ).
+
 ```python
-from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EManager
+from zyracrypt.advanced_features.group_e2e_encryption import GroupE2EEncryption
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_manager import KeyManager
 
-# إنشاء مدير تشفير المجموعة
-group_manager = GroupE2EManager()
+# يحتاج المدير إلى مدير مفاتيح وإطار تشفير
+manager = GroupE2EEncryption(KeyManager(), EncryptionFramework())
 
-# إنشاء مجموعة
-group_id = "مجموعة-العمل-السرية"
-members = ["عضو_1", "عضو_2", "عضو_3", "عضو_4"]
+# إنشاء مجموعة — المُنشئ يصبح العضو الأول
+info = manager.create_group("group-1", "alice", b"alice-public-key")
+print(info["status"])        # created
+print(info["member_count"])  # 1
+print(info["key_version"])   # 1
 
-group_info = group_manager.create_group(group_id, "admin", members)
-print(f"تم إنشاء المجموعة: {group_info['group_id']}")
-print(f"عدد الأعضاء: {len(group_info['members'])}")
+# تشفير رسالة للمجموعة — يعيد مغلّفًا يحمل المُرسل وعدّاد الرسائل
+encrypted = manager.encrypt_group_message("group-1", "alice", b"hello team")
+print(sorted(encrypted.keys()))
+# ['ciphertext', 'group_id', 'iv', 'key_version', 'message_counter',
+#  'sender_id', 'tag', 'timestamp']
 
-# تشفير رسالة للمجموعة
-message = b"رسالة سرية للمجموعة"
-encrypted_message = group_manager.encrypt_for_group(group_id, message)
+# فك التشفير — أي عضو حالي في المجموعة يملك مفتاح المجموعة
+plaintext = manager.decrypt_group_message(encrypted, "alice")
+print(plaintext.decode("utf-8"))  # hello team
 
-print(f"\nالرسالة المشفرة:")
-print(f"  المجموعة: {encrypted_message['group_id']}")
-print(f"  الإصدار: {encrypted_message['version']}")
+# إضافة عضو جديد (يمرَّر مفتاحه العام ليربط بالمجموعة)
+result = manager.add_member_to_group("group-1", "bob", b"bob-public-key", "alice")
+print(result["status"], result["member_count"])  # added 2
 
-# فك تشفير الرسالة (أي عضو يمكنه فك التشفير)
-decrypted_message = group_manager.decrypt_from_group(
-    group_id, 
-    "عضو_2", 
-    encrypted_message
-)
-print(f"الرسالة الأصلية: {decrypted_message.decode('utf-8')}")
-
-# إضافة عضو جديد
-group_manager.add_member(group_id, "admin", "عضو_5")
-print(f"\nتم إضافة عضو جديد")
-
-# إزالة عضو
-group_manager.remove_member(group_id, "admin", "عضو_1")
-print(f"تم إزالة عضو")
+# إزالة عضو — يبطل مفتاح المجموعة الحالي ويولّد إصدارًا جديدًا
+removed = manager.remove_member_from_group("group-1", "bob", "alice")
+info = manager.get_group_info("group-1")
+print(info["member_count"], info["key_version"])  # 1 2
 ```
+
+**سلوك مهم:** إزالة أي عضو ترفع `key_version` — الرسائل المشفرة بمفتاح
+إصدار سابق لا تُفك بعد التدوير، والرسالة الجديدة تحمل `key_version`
+الجديد في المغلف. محاولة التشفير من طرف ليس عضوًا، أو فك رسالة لمجموعة
+غير موجودة، ترفع `ValueError`.
 
 ## 6. الإنكار المعقول — الطبقة المخفية (Plausible Deniability)
 
