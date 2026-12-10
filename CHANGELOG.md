@@ -5,9 +5,61 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.1] — 2026-12-11
 
 ### Fixed
+- **`SecurityHardeningManager` audit-log integrity crashed with
+  `AttributeError`** — the `SecureLogger` integrity chain called
+  `hashlib.hmac.new(...)`, an attribute that does not exist, so every
+  `report_security_event` write and every `verify_log_integrity()` call
+  failed. It now uses the real `hmac` module. New
+  `tests/test_doc_round_bugfixes.py` covers the write path and the
+  tamper-detection path (valid log verifies `True`, edited log verifies
+  `False`). Found while executing documentation examples for this release.
+- **`SecureKeyStorage` crashed on first use** — `__init__` derived the
+  master key (writing `master.salt`) before calling
+  `_ensure_storage_directory()`, so constructing `EnhancedKeyManager` with
+  a fresh, non-existent `storage_path` raised `FileNotFoundError`. The
+  directory is created before any file is written now, with a round-trip
+  test (create key on a fresh nested path, retrieve, salt stability across
+  re-open). Also found by doc-example execution.
+
+### Documentation
+- **Every `from zyracrypt…` import in `docs/` and the READMEs is now
+  verified against the live package** (211 statements, 210 auto-checked +
+  1 multi-line block executed manually). The sweep exposed 20 broken
+  examples, all repaired: `docs/18` alone carried 17 fabricated snippets
+  (`PasswordKDF`, `EnhancedKeyManager` via the package root,
+  `EnvelopeEncryption`, `ThresholdMultisig`/`SecureMPC`, `HybridPQC`,
+  `SecurityHardening`, `MemoryEncryption`, `GroupE2E`, `CryptoAuditLog`,
+  `BlockchainCrypto`, `IBE`, `SecureDeletion`, `Steganography`,
+  `PostQuantumCryptography`, …) — each replaced with executed code against
+  the real classes and methods.
+- **docs/04 §5 and docs/06 example 5 rewritten**: the group end-to-end
+  examples imported a nonexistent `GroupE2EManager`; they now demonstrate
+  the real `GroupE2EEncryption` lifecycle (create → encrypt/decrypt →
+  add/remove member) including the verified key-rotation semantics (member
+  removal bumps `key_version`, pre-rotation messages raise `ValueError`,
+  non-member encryption raises `ValueError`).
+- **docs/05 PQC honesty pass**: Kyber/Dilithium examples moved from the
+  placeholder `PostQuantumCryptographyUnit` (which returns dummy material
+  such as `b"dummy_public_key"`) to the real liboqs-backed
+  `PQCKeyEncapsulation` / `PQCDigitalSignature`, with the clear-`ImportError`
+  guard documented.
+- **docs/07 API reference corrections**: `EnhancedKDF` enum members fixed
+  (`argon2i`, `hkdf_sha256` were missing; nonexistent `MODERATE` profile
+  removed), fresh salt per call documented; `PasswordValidator` signatures
+  corrected; `EnvelopeEncryptionManager.rotate_key` returns a single
+  `WrappedKey` (not a tuple); `HybridPQCEngine` documents the liboqs
+  requirement (`RuntimeError` without it) and the real `SecurityLevel`
+  dataclass; `PostQuantumCryptographyUnit` explicitly marked as a
+  placeholder pointing to the real PQC classes; new `GroupE2EEncryption`
+  API section; new note distinguishing the two `EnhancedKDF` classes and
+  the per-instance pepper behaviour of the revived `enhanced_kdf` module.
+- Suite: 322 passed + 3 justified skips (4 new regression tests in
+  `tests/test_doc_round_bugfixes.py`).
+
+### Fixed (lint round, carried from Unreleased)
 - **`ECDSAThresholdSigner.generate_keypair/sign/verify` crashed with
   `NameError`** — the methods referenced an undefined `default_backend()`
   (and the module-level `backend=` argument is optional in modern
@@ -47,7 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the test job installs ruff and runs the new `tests/test_code_hygiene.py`
   (package-wide ruff gate + every-module import sweep, with planted-violation
   and optional-extra failure paths). New `tests/test_lint_round_fixes.py`
-  (17 tests) proves the fixes above. Suite: 315 passed + 3 justified skips.
+  (17 tests) proves the fixes above.
 
 ## [2.3.0] — 2026-12-10
 
