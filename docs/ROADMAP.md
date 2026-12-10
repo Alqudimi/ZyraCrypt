@@ -201,4 +201,33 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   Suite: 315 passed + 3 justified skips. No PyPI release (dev round;
   CHANGELOG gained an Unreleased section for the next minor).
 
+- **2026-12-11 (02:00)** — Docs & release round (3/3): **v2.3.1 released**.
+  Documentation accuracy sweep: every `from zyracrypt…` import across docs/
+  and READMEs (211 statements) verified against the live package — 20 broken
+  examples found and repaired (17 fabricated snippets in docs/18, e.g.
+  `PasswordKDF`, `ThresholdMultisig`, `CryptoAuditLog`, `IBE`,
+  `PostQuantumCryptography`; the group E2E guide/example in docs/04+06
+  imported a nonexistent `GroupE2EManager` and were rewritten around the
+  real `GroupE2EEncryption` with executed verification of its rotation
+  semantics — member removal bumps `key_version`, pre-rotation messages and
+  non-member senders raise `ValueError`). docs/05 moved Kyber/Dilithium
+  examples from the placeholder `PostQuantumCryptographyUnit` (returns
+  `b"dummy_public_key"` — now documented as such) to the real
+  liboqs-backed `PQCKeyEncapsulation`/`PQCDigitalSignature` with the clear
+  `ImportError` guard. docs/07 corrected (EnhancedKDF enums, fresh-salt +
+  per-instance-pepper behaviour of the revived `enhanced_kdf`, Password
+  Validator signatures, `rotate_key` single-`WrappedKey` return,
+  `HybridPQCEngine` liboqs `RuntimeError`, new `GroupE2EEncryption`
+  section). Executing the examples surfaced two real bugs, fixed with
+  regression tests (`tests/test_doc_round_bugfixes.py`): audit-log
+  integrity used the nonexistent `hashlib.hmac` (every
+  `report_security_event`/`verify_log_integrity` crashed) and
+  `SecureKeyStorage` crashed on first use with a fresh storage path
+  (`FileNotFoundError` before the salt file). Release per AGENTS.md steps
+  10-15: version 2.3.0 → 2.3.1 in pyproject.toml + `__init__.py`,
+  CHANGELOG section dated 2026-12-11, pytest 322+3 green, ruff/black
+  gates clean, `python -m build` (sdist+wheel), twine upload, PyPI JSON
+  verified, tag v2.3.1 + GitHub Release (publish.yml idempotent re-check).
+  Three atomic commits: 4ca43a5 (fix), d375e1f (docs), 9913f29 (release).
+
 *(append one line per completed session — date, what, version if released)*
