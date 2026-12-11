@@ -269,5 +269,30 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   covered. Suite: 355 passed + 3 justified skips. No PyPI release
   (2/3 round; 3/3 bumps and publishes). Atomic commits: security fixes
   (fix), coverage tests (test), ROADMAP log (docs).
+- **2026-12-12 (02:00)** — Docs & release round (3/3). Changes since
+  v2.3.1 reviewed (Makefile + benchmark CLI feature + security
+  hardening + coverage work) → minor bump **v2.4.0**: pyproject.toml
+  and `__init__.py` bumped together, CHANGELOG `[Unreleased]` promoted
+  to `[2.4.0] — 2026-12-12`. Suite green first (355 passed + 3
+  justified skips; the recycled sandbox needed pynacl/argon2-cffi/
+  pillow 13.0.0 reinstall + editable install). sdist+wheel built
+  (`twine check` PASSED), uploaded, **PyPI shows 2.4.0** (JSON API
+  verified), tag `v2.4.0` pushed and the GitHub Release created via the
+  API (publish.yml runs idempotently behind it). Docs accuracy sweep:
+  all 212 `from zyracrypt…` imports re-verified — the checker's regex
+  was fixed to handle RTL comments inside parenthesized imports, one
+  example verified manually with the declared `api` extra installed
+  (`zyracrypt[api]`, GroupE2EAPI health route → 200), and functional
+  probes re-run (SimpleCrypt roundtrip, hardened keystore now
+  persisting `master.kdf.json`, benchmark helper shape). Doc fixes:
+  SETUP.md verification one-liner was broken Python (missing quotes);
+  its irrelevant Node section replaced by a Makefile dev-workflow
+  section (`make test/lint/build/check/clean`, verified against the
+  Makefile targets); docs/18 GroupE2EAPI example now points to the
+  canonical `pip install "zyracrypt[api]"` extra; docs/07 gained a CLI
+  section documenting the new public `run_cipher_benchmark` helper
+  (guide + example + API reference → 2.4.0 features 100% documented).
+  ROADMAP-ar.md progress log synced (was stale at 12-08). Atomic
+  commits: docs fixes (docs), progress logs (docs).
 
 *(append one line per completed session — date, what, version if released)*
