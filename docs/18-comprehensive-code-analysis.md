@@ -1102,7 +1102,8 @@ Essential for collaboration tools and group communication apps.
 ```python
 from zyracrypt.advanced_features.group_e2e_api import GroupE2EAPI
 
-# Requires the optional web extras: pip install flask flask-cors
+# Requires the optional web extra: pip install "zyracrypt[api]"
+#   (declared in pyproject.toml: flask>=3.0.0, flask-cors>=4.0.0)
 api = GroupE2EAPI()
 
 # A Flask app with JSON routes over the group encryption machinery

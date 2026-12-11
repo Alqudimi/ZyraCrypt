@@ -89,6 +89,34 @@ except CorruptedDataError:
     ...  # حاوية تالفة
 ```
 
+## واجهة سطر الأوامر (zyracrypt.cli)
+
+الأمر `zyracrypt` نفسه — من `encrypt` و`decrypt` للملفات إلى `encrypt-text`/`decrypt-text` و`keygen` و`generate-password` و`hash` و`benchmark` — موثّق بالكامل مع الجداول والأمثلة في [دليل سطر الأوامر](16-cli-guide.md). الوحدة تعرض أيضًا دالة برمجية واحدة قابلة لإعادة الاستخدام من بايثون:
+
+#### `run_cipher_benchmark(size, iterations) -> dict`
+
+قياس سرعة التشفير الفعلي على الجهاز المضيف (مضاف في 2.4.0، وهو نفسه محرّك أمر `zyracrypt benchmark`): يقارن **AES-256-GCM** مقابل **ChaCha20-Poly1305** عبر تشفير/فك تشفير مخزن مؤقت عشوائي بطول `size` بايت، بمعدل `iterations` دورة لكل خوارزمية واتجاه. كل عملية تستخدم nonce جديدًا يولَّد داخل التشفير نفسه، ويُتحقق من صحة العودة (roundtrip) قبل بدء العدّ — فالنتائج تقيس الأداء الحقيقي للمصادقة الكاملة.
+
+**الوسائط:**
+- `size` (int): طول المخزن المؤقت بالبايت — يجب أن يكون ≥ 1.
+- `iterations` (int): عدد دورات التشفير/فك التشفير لكل خوارزمية — يجب أن يكون ≥ 1.
+
+**يعيد:** قاموسًا يحمل `buffer_bytes` و`iterations`، إضافة إلى `results` الذي يضم لكل خوارزمية (`AES-256-GCM` و`ChaCha20-Poly1305`) أربعة قياسات: `encrypt_ms`، `decrypt_ms`، `encrypt_mib_s`، `decrypt_mib_s`.
+
+**يرفع:** `ValueError` عند أي وسيطة أقل من 1. ملاحظة: الحدود العليا (حجم ≤ 1 GiB وتكرارات ≤ 1000000) تفرضها واجهة سطر الأوامر فقط — الاستخدام المتجاوز يخرج برمز الخروج 2 هناك.
+
+**مثال:**
+```python
+from zyracrypt.cli import run_cipher_benchmark
+
+report = run_cipher_benchmark(65536, 200)      # نفس قيم `zyracrypt benchmark` الافتراضية
+aes = report["results"]["AES-256-GCM"]
+print(aes["encrypt_mib_s"], "MiB/s encrypt")   # النفاذية بالميبيبايت/ثانية
+
+import json
+print(json.dumps(report, indent=2))            # نفس مخرجات `zyracrypt benchmark --json`
+```
+
 ## core_cryptography
 
 ### EncryptionFramework

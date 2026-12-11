@@ -26,12 +26,18 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Node-Specific (when applicable)
+## Development Workflow (Makefile)
+
+ZyraCrypt is a pure-Python project — there is no Node step. For any code or
+docs change inside the repository, use the Makefile that mirrors the exact
+CI gates:
 
 ```bash
-# use the lockfile when present for reproducible installs
-npm ci        # when package-lock.json exists
-npm install   # otherwise
+make test     # full pytest suite (must be green before any push)
+make lint     # the CI gates: ruff check zyracrypt + black --check on the two gated modules
+make build    # sdist + wheel into dist/
+make check    # test + lint in one go
+make clean    # remove caches, build artifacts and dist/
 ```
 
 ## Environment Variables
@@ -57,7 +63,7 @@ export HTTPS_PROXY=http://user:pass@proxy:port
 ## Verification
 
 ```bash
-python -c "import zyracrypt; print(ZyraCrypt version OK)"
+python -c "import zyracrypt; print('ZyraCrypt version OK')"
 ```
 
 If this completes, your environment is correct.
@@ -67,7 +73,6 @@ If this completes, your environment is correct.
 | Failure | Meaning | Fix |
 |---|---|---|
 | `python: command not found` | Python missing or named `python3` | Install Python 3.10+ or use `python3` |
-| `npm: command not found` | Node.js missing | Install Node 20+ |
 | Compiler errors on install | Build tools missing | Install build-essential (Linux) / Xcode CLT (macOS) |
 | Certificates error | Corporate SSL interception | Add your CA to the trust store |
 | Out of disk | Dependency caches large | Free space or relocate caches |
