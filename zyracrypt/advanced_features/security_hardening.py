@@ -256,9 +256,16 @@ class SecureLogger:
                 hashlib.sha256
             ).hexdigest()
 
-            # Write to log file
-            with open(self.log_file, 'a') as f:
-                f.write(f"{log_data}|{integrity_hash}\n")
+            # Write to log file (created 0600: audit entries must stay
+            # private to the owning user, even in a world-writable /tmp)
+            fd = os.open(self.log_file, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
+            try:
+                os.fchmod(fd, 0o600)  # tighten files created by older releases
+                with os.fdopen(fd, "a") as f:
+                    f.write(f"{log_data}|{integrity_hash}\n")
+            except BaseException:
+                os.close(fd)
+                raise
 
     def verify_log_integrity(self) -> bool:
         """Verify the integrity of the log file."""
@@ -277,7 +284,9 @@ class SecureLogger:
                             hashlib.sha256
                         ).hexdigest()
 
-                        if calculated_hash != stored_hash:
+                        # constant-time comparison: a plain != lets an
+                        # attacker with log-write access time the match
+                        if not hmac.compare_digest(calculated_hash, stored_hash):
                             logging.error(f"Log integrity violation at line {line_num}")
                             return False
                     except ValueError:

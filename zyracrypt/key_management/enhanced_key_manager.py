@@ -66,12 +66,56 @@ class KeyMetadata:
 class SecureKeyStorage:
     """Secure storage for cryptographic keys."""
 
+    # PBKDF2 iteration counts. Keystores created before the 2026-12-12
+    # hardening round used LEGACY_PBKDF2_ITERATIONS and have no params
+    # file; they keep deriving with the legacy count so existing keys stay
+    # decryptable. New keystores persist PBKDF2_ITERATIONS (the OWASP 2023
+    # recommendation for PBKDF2-HMAC-SHA256) in master.kdf.json.
+    LEGACY_PBKDF2_ITERATIONS = 100000
+    PBKDF2_ITERATIONS = 600000
+
     def __init__(self, storage_path: str, master_password: str):
         self.storage_path = storage_path
         self.salt_file = os.path.join(storage_path, "master.salt")
+        self.kdf_params_file = os.path.join(storage_path, "master.kdf.json")
         self._ensure_storage_directory()
         self.master_key = self._derive_master_key(master_password)
         self.metadata_file = os.path.join(storage_path, "key_metadata.json")
+
+    def _resolve_iterations(self) -> int:
+        """Pick the PBKDF2 iteration count for this keystore.
+
+        A persisted ``master.kdf.json`` is authoritative: a keystore always
+        derives with the count it was created with. A salt file without a
+        params file marks a legacy keystore, which stays on the legacy
+        count so its keys remain decryptable. A fresh keystore persists the
+        hardened count before its first derivation.
+
+        Returns:
+            The PBKDF2 iteration count to derive with.
+
+        Raises:
+            ValueError: If the persisted iteration count is smaller than 1.
+        """
+        if os.path.exists(self.kdf_params_file):
+            with open(self.kdf_params_file, encoding="utf-8") as f:
+                params = json.load(f)
+            iterations = int(params["iterations"])
+            if iterations < 1:
+                raise ValueError(f"invalid PBKDF2 iteration count: {iterations}")
+            return iterations
+        if os.path.exists(self.salt_file):
+            return self.LEGACY_PBKDF2_ITERATIONS
+        with open(self.kdf_params_file, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "version": 2,
+                    "algorithm": "PBKDF2-HMAC-SHA256",
+                    "iterations": self.PBKDF2_ITERATIONS,
+                },
+                f,
+            )
+        return self.PBKDF2_ITERATIONS
 
     def _get_or_create_salt(self) -> bytes:
         """Get existing salt or create a new random salt per installation."""
@@ -86,13 +130,21 @@ class SecureKeyStorage:
             return salt
 
     def _derive_master_key(self, password: str) -> bytes:
-        """Derive master key from password using PBKDF2 with random salt."""
+        """Derive the master key from the password with PBKDF2-SHA256.
+
+        Uses the iteration count persisted for this keystore: 600000 for
+        keystores created after the hardening round, 100000 for legacy
+        keystores created before it (so their keys stay decryptable).
+        """
+        # Resolve the count before the salt so a fresh keystore is not
+        # mistaken for a legacy one (salt creation would come first).
+        iterations = self._resolve_iterations()
         salt = self._get_or_create_salt()
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
             length=32,
             salt=salt,
-            iterations=100000,  # Consider increasing to 480000+ for production
+            iterations=iterations,
             backend=default_backend()
         )
         return kdf.derive(password.encode())

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Audit-log verification is now constant-time** —
+  `SecureLogger.verify_log_integrity()` compared HMAC hexdigests with a
+  plain `!=`, allowing a timing side channel for an attacker who can
+  write log lines; it uses `hmac.compare_digest` now (behavior
+  unchanged: valid log → True, any tampering → False).
+- **Audit log files are created with `0600` permissions** —
+  `SecureLogger.log_security_event` previously opened the file with the
+  process umask (commonly 0644), so security events written to the
+  default `/tmp/security.log` were world-readable; the file is now
+  opened `0600` via `os.open` and existing files are tightened on every
+  write.
+- **PBKDF2 master-key derivation hardened from 100000 to 600000
+  iterations** for new `SecureKeyStorage` keystores (OWASP 2023
+  recommendation for PBKDF2-HMAC-SHA256). The count is persisted in a
+  new `master.kdf.json` per keystore; keystores created before this
+  release (salt file without a params file) keep deriving with 100000
+  so their stored keys remain decryptable — no data loss on upgrade.
+  Covered by `tests/test_quality_round.py` (fresh/legacy/authoritative/
+  invalid-count/re-open paths).
+- **pip-audit sweep**: cryptography 51.0.1, pynacl, argon2-cffi and
+  pillow (the runtime dependency set) show no known vulnerabilities;
+  setuptools (build-time only) was found vulnerable at < 84.1.0, so the
+  `build-system` floor is raised to `setuptools>=84.1.0`.
+- **Clean-venv consumer test executed for 2.3.1**: built sdist+wheel,
+  installed the wheel into a fresh `python -m venv`, verified
+  `import zyracrypt`, SimpleCrypt text + binary-file round trips, the
+  `zyracrypt` CLI (`version`, `encrypt-text`, `benchmark`) and all three
+  `examples/` scripts (`quickstart.py`, `file_encryption.py`,
+  `key_management_demo.py`) — all green.
+
 ### Added
 - **`zyracrypt benchmark` CLI command** — measures real AES-256-GCM vs
   ChaCha20-Poly1305 throughput on the host machine: encrypt/decrypt of a
@@ -23,6 +54,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ruff on the package + black on the two gated modules), `make build`
   (sdist + wheel), plus `make check` and `make clean`; mirrors the
   AGENTS.md maintenance cycle. Covered by `make -n` plan tests.
+- **20 more tests** (`tests/test_quality_round.py`,
+  `tests/test_coverage_round3.py`): security-fix regression paths
+  (constant-time HMAC compare, 0600 log permissions, keystore KDF
+  versioning) and previously uncovered failure branches — SimpleCrypt
+  constructor/byte-container validation, unknown ZC1 version, missing
+  decrypt target, CLI interactive password prompt (success + empty),
+  `main()` KeyboardInterrupt and ValueError handlers, defensive hash
+  check. Coverage: `simple.py` 95% → 100%, `cli.py` 93% → 99% (one
+  defensive guard unreachable without corrupting a cipher);
+  `core_cryptography` fully covered — every module at 100% except the
+  six import-time-only fallback lines of `enhanced_algorithm_manager`.
 
 ## [2.3.1] — 2026-12-11
 
