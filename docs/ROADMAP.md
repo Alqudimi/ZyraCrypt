@@ -248,5 +248,26 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   335 passed + 3 justified skips (liboqs absent). ruff + black gates
   clean. CHANGELOG Unreleased updated. No PyPI release (1/3 round).
   Atomic commits: Makefile (chore), benchmark (feat), ROADMAP (docs).
+- **2026-12-12 (00:00)** — Quality & testing round (2/3). Full suite
+  green after rebuilding the recycled sandbox (pynacl/argon2 reinstall,
+  cryptography 51.0.1). Security review of the last five commits found
+  three real findings, all fixed: (1) `SecureLogger.verify_log_integrity`
+  compared HMACs with `!=` → now `hmac.compare_digest` (constant time);
+  (2) audit log files inherited the umask (0644 in `/tmp`) → now opened
+  `0600` via `os.open` + `fchmod`; (3) keystore PBKDF2 hardcoded at
+  100000 iterations → new keystores persist 600000 (OWASP 2023) in
+  `master.kdf.json` while legacy keystores (salt without params file)
+  keep deriving with 100000, so no stored key breaks on upgrade.
+  pip-audit: the runtime dependency set (cryptography/pynacl/
+  argon2-cffi/pillow) is clean; setuptools vulnerable below 84.1.0 →
+  build-system floor raised, env upgraded to 84.2.1. Consumer test:
+  wheel built and installed into a fresh venv — import, SimpleCrypt
+  text+file round trips, CLI (version/encrypt-text/benchmark) and all
+  three `examples/` scripts green. Coverage: 20 new tests
+  (`tests/test_quality_round.py` + `tests/test_coverage_round3.py`);
+  simple.py 95% → 100%, cli.py 93% → 99%, core_cryptography fully
+  covered. Suite: 355 passed + 3 justified skips. No PyPI release
+  (2/3 round; 3/3 bumps and publishes). Atomic commits: security fixes
+  (fix), coverage tests (test), ROADMAP log (docs).
 
 *(append one line per completed session — date, what, version if released)*
