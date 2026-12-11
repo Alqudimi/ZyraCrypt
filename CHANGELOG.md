@@ -5,6 +5,30 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Chunked streaming encryption (`StreamingEncryption`)** — encrypt or
+  decrypt unbounded files and streams with constant memory (default 1 MiB
+  chunks, 1 byte to 64 MiB selectable) in a new self-describing `ZCS v1`
+  wire format. Every chunk is an independent AES-256-GCM or
+  ChaCha20-Poly1305 envelope: its 12-byte nonce is derived per chunk via
+  HKDF-SHA256 under a fresh random 16-byte seed, and its AAD binds the
+  full header, the chunk index and the final-chunk flag — so tampering,
+  reordering, substitution and truncation (even down to the bare header)
+  fail with the new `StreamAuthenticationError` / `StreamFormatError`
+  instead of yielding partial plaintext. Two key modes: raw 256-bit key,
+  or `from_password` (scrypt n=2**14/r=8/p=1 with a fresh random salt
+  stored per message). `encrypt_stream`/`decrypt_stream` need only
+  `read`/`write` (non-seekable, short-reading streams supported);
+  `encrypt_file`/`decrypt_file` stream through fixed-size buffers and
+  remove partial output on failure. Exported from `zyracrypt` and
+  `zyracrypt.core_cryptography`. Covered by 33 new tests
+  (`tests/test_streaming_round.py`): round trips for both algorithms and
+  key modes, tiny/exact-multiple/empty sizes, short readers, metadata,
+  option validation, and the full tamper/reorder/remove/truncate/
+  trailing-data/cross-mode attack matrix.
+
 ## [2.4.0] — 2026-12-12
 
 ### Security

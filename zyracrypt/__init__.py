@@ -52,6 +52,7 @@ from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncrypti
 
 # Core Cryptography
 from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.core_cryptography.streaming_encryption import StreamingEncryption
 from zyracrypt.core_cryptography.symmetric_encryption import SymmetricEncryption
 
 # Data Protection
@@ -82,6 +83,7 @@ __all__ = [
     "SymmetricEncryption",
     "AsymmetricEncryption",
     "AlgorithmManager",
+    "StreamingEncryption",
 
     # Key Management
     "KeyManager",

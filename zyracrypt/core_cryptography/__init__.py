@@ -13,6 +13,7 @@ from .algorithm_manager import AlgorithmManager
 from .asymmetric_encryption import AsymmetricEncryption
 from .encryption_framework import EncryptionFramework
 from .plausible_deniability import PlausibleDeniability
+from .streaming_encryption import StreamingEncryption
 from .symmetric_encryption import SymmetricEncryption
 
 __all__ = [
@@ -21,4 +22,5 @@ __all__ = [
     "AsymmetricEncryption",
     "AlgorithmManager",
     "PlausibleDeniability",
+    "StreamingEncryption",
 ]
