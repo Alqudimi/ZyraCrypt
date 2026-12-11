@@ -199,6 +199,7 @@ Full guide (all 9 commands, exit codes, examples): **[docs/16-cli-guide.md](docs
 | Area | What you get | Where |
 |---|---|---|
 | **Core encryption** | AES-256-GCM, AES-192/128, ChaCha20-Poly1305, RSA-2048/4096, ECDSA (P-256/384/521), ECDH | core_cryptography |
+| **Streaming encryption** | Chunked AES-256-GCM / ChaCha20-Poly1305 for unbounded files (`ZCS v1` format, constant memory, per-chunk HKDF nonces, tamper/reorder/truncate-proof) | core_cryptography |
 | **Algorithm agility** | Versioned algorithm registry, self-describing envelopes, wrapped DEK (envelope encryption), deprecation warnings, automated migration | core_cryptography |
 | **Post-quantum (PQC)** | Kyber KEM, Dilithium signatures, hybrid classical+PQC (HKDF-bound) | post_quantum_cryptography, advanced_features |
 | **Key management** | Generation, Argon2id/scrypt/PBKDF2 derivation, encrypted key store, rotation, envelope encryption, KMS provider, HSM hooks | key_management |

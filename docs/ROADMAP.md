@@ -25,7 +25,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 ## Week 2 — new capabilities (user-visible features)
 
 - [x] 🔴 `zyracrypt benchmark` CLI command + `docs/15` benchmarks update (done 2026-12-11: real AES-256-GCM vs ChaCha20-Poly1305 throughput, fresh nonce per op, round-trip verified before timing; `--size`/`--iterations`/`--json`; usage errors exit 2; quick-benchmark section added to docs/15 and full command section to docs/16 EN+AR; README quickstarts updated; tests in `tests/test_benchmark_round.py`)
-- [ ] 🔴 Streaming encryption API for very large files (chunked AES-GCM / ChaCha20 — no full-file buffering)
+- [x] 🔴 Streaming encryption API for very large files (chunked AES-GCM / ChaCha20 — no full-file buffering) (done 2026-12-12: `StreamingEncryption` in `core_cryptography/streaming_encryption.py` — `ZCS v1` self-describing wire format, per-chunk HKDF-SHA256 nonces under a fresh 16-byte message seed, AAD binds header+chunk index+final flag so tampering/reordering/substitution/truncation (even to the bare header) all fail loudly; raw 256-bit key and scrypt password modes; `encrypt_stream`/`decrypt_stream` (read/write only, non-seekable OK) + `encrypt_file`/`decrypt_file` with partial-output cleanup; 33 tests in `tests/test_streaming_round.py`; docs/04 §7 guide + docs/07 API reference + README feature rows; exported from `zyracrypt`)
 - [ ] 🟠 Key rotation helper: `SecureKeyStore.rotate(...)` with re-encryption of stored keys
 - [ ] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming
 - [ ] 🟢 Fernet-compatible envelope (interoperate with `cryptography.fernet`)
@@ -294,5 +294,32 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   (guide + example + API reference → 2.4.0 features 100% documented).
   ROADMAP-ar.md progress log synced (was stale at 12-08). Atomic
   commits: docs fixes (docs), progress logs (docs).
+- **2026-12-12 (06:00)** — Development round (1/3). Implemented the
+  first open ROADMAP item: **chunked streaming encryption** for very
+  large files. New `StreamingEncryption` (`core_cryptography/
+  streaming_encryption.py`, exported from `zyracrypt`) with the `ZCS v1`
+  self-describing format: fixed header (magic/version/kdf/algo/chunk
+  size/16-byte nonce seed) + independently authenticated chunks. Chunk
+  nonces come from HKDF-SHA256(key, salt=seed, info=index) so the same
+  key never reuses nonce material across messages; each chunk's AAD
+  binds the header, its index and the final flag, and the stream always
+  ends with a final chunk (empty on exact-multiple inputs), so
+  tampering, reordering, substitution and truncation — including down
+  to the bare header and trailing-data smuggling — raise the new
+  `StreamAuthenticationError`/`StreamFormatError` instead of producing
+  partial plaintext. Raw 256-bit key and `from_password` scrypt modes
+  (fresh salt per message). `encrypt_stream`/`decrypt_stream` work on
+  any blocking reader/writer (short reads accumulated, non-seekable
+  OK); `encrypt_file`/`decrypt_file` never buffer the whole file and
+  remove partial output on failure. 33 new tests
+  (`tests/test_streaming_round.py`) cover round trips (both algorithms,
+  key modes, tiny/exact-multiple/empty sizes, 1.5 MiB file hash
+  compare), option validation, and the full attack matrix. Adversarial
+  probe: malicious 4 GiB chunk length field is rejected before any
+  allocation. Suite: 388 passed + 3 justified skips. Docs: docs/04 §7
+  guide, docs/07 API-reference section, README/README_AR feature rows,
+  CHANGELOG Unreleased entry. No PyPI release (1/3 round; 3/3 bumps
+  and publishes). Atomic commits: feature (feat), docs + ROADMAP
+  (docs).
 
 *(append one line per completed session — date, what, version if released)*

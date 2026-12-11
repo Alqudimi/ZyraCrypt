@@ -170,6 +170,74 @@ algo, iv, ciphertext, tag = framework.encrypt(
 
 ---
 
+### StreamingEncryption
+
+تشفير تدفقي مقسّم إلى مقاطع (chunks) للملفات الضخمة جدًا — صياغة سلكية ذاتية الوصف `ZCS v1` تعالج المدخل بمقاطع ثابتة الحجم (افتراضي 1 MiB، قابل للاختيار من 1 بايت إلى 64 MiB) بذاكرة ثابتة بغض النظر عن حجم الملف. كل مقطع مغلف مستقل بـ **AES-256-GCM** أو **ChaCha20-Poly1305**، يُشتق nonce الخاص به لكل مقطع عبر HKDF-SHA256 تحت بذرة عشوائية جديدة لكل رسالة، وتُربط بالـ AAD الترويسة الكاملة ومؤشر المقطع وعلامة "المقطع الأخير" — فيفشل العبث أو إعادة الترتيب أو الاقتطاع (حتى إلى الترويسة وحدها) بخطأ صريح بدل إخراج نص واضح جزئي. متاح عبر `from zyracrypt import StreamingEncryption`.
+
+#### `__init__(key)`
+
+```python
+from zyracrypt import StreamingEncryption
+import os
+
+stream = StreamingEncryption(os.urandom(32))     # مفتاح خام 256 بت
+```
+
+إنشاء مشفّر تدفقي بمفتاح خام. يرفع `ValueError` إن لم يكن المفتاح 32 بايت بالضبط.
+
+#### `from_password(password) -> StreamingEncryption` (classmethod)
+
+إنشاء نسخة قائمة على كلمة المرور: تُشتق مفتاح 256 بت لكل رسالة بـ scrypt (n=2**14، r=8، p=1) تحت ملح عشوائي 16 بايت يُخزَّن في ترويسة التدفق — فلا يتشارك تدفقان لنفس النص أي مادة مفتاحية. تُصدر `UserWarning` لكلمات المرور الأقصر من 8 أحرف، وترفع `TypeError`/`ValueError` للمدخلات غير الصالحة.
+
+#### `encrypt_stream(reader, writer, *, algorithm="aes-256-gcm", chunk_size=1024*1024) -> dict`
+
+تشفير أي تدفق ثنائي حاجِب (يحتاج `read` فقط — لا يشترط القابلية للبحث seek) إلى تدفق إخراج (يحتاج `write` فقط). ينهي التدفق دائمًا بمقطع أخير — حتى المدخل الفارغ ينتج رسالة كاملة قابلة للتحقق، والنص المضبوط على حد المقاطع ينتج مقطعًا أخيرًا فارغًا إضافيًا لجعل النهاية بلا لبس.
+
+**الوسائط:**
+- `reader` / `writer`: تدفقات ثنائية الإدخال/الإخراج.
+- `algorithm`: `"aes-256-gcm"` أو `"chacha20-poly1305"`.
+- `chunk_size`: بايتات النص الواضح لكل مقطع (1 إلى 64 MiB).
+
+**يعيد:** قاموسًا بمفاتيح `algorithm` و`kdf` (`"raw-key"` أو `"scrypt"`) و`chunk_size` و`chunks` و`plaintext_bytes`.
+
+**يرفع:** `ValueError`/`TypeError` لخيارات غير صالحة، و`StreamFormatError` إن تجاوز عدد المقاطع 2**32.
+
+**مثال كامل:**
+```python
+from zyracrypt import StreamingEncryption
+from zyracrypt.core_cryptography.streaming_encryption import (
+    StreamAuthenticationError,
+    StreamFormatError,
+)
+
+enc = StreamingEncryption(encryption_key_32_bytes)
+meta = enc.encrypt_file("movie.iso", "movie.iso.zcs")     # أو encrypt_stream(reader, writer)
+
+try:
+    dec = StreamingEncryption(encryption_key_32_bytes).decrypt_file(
+        "movie.iso.zcs", "movie.iso"
+    )
+    print(dec["plaintext_bytes"], "bytes verified chunk by chunk")
+except StreamAuthenticationError:
+    ...  # مفتاح خاطئ أو بيانات معدّلة
+except StreamFormatError:
+    ...  # تدفق تالف أو مقتطع
+```
+
+#### `decrypt_stream(reader, writer) -> dict`
+
+فك تشفير تدفق `ZCS`: يتحقق من كل مقطع (ضد الترويسة ومؤشره وعلامة النهاية) قبل كتابة نصه الواضح، فيُرفض الاقتطاع في المنتصف واقتطاع التدفق إلى الترويسة والبيانات الزائدة بعد المقطع الأخير برسائل واضحة. يرفع `StreamAuthenticationError` عند فشل مصادقة أي مقطع (مفتاح خاطئ أو بيانات معدّلة) و`StreamFormatError` للتأطير السيئ.
+
+#### `encrypt_file(src_path, dst_path, *, algorithm=..., chunk_size=...)` / `decrypt_file(src_path, dst_path)`
+
+الأداة العمليتان للملفات: تمرّان على الملف بمخازن ثابتة الحجم دون تحميله كاملًا في الذاكرة، وتحذفان ملف الإخراج الجزئي تلقائيًا عند أي فشل.
+
+#### الأخطاء (`StreamingError` و`StreamFormatError` و`StreamAuthenticationError`)
+
+`StreamingError` هو الصنف الأب؛ `StreamFormatError` للصياغة التالفة أو المقتطعة، و`StreamAuthenticationError` لفشل المصادقة. كلاهما subclass لـ `StreamingError` فيكفي التقاطه للتغطية الشاملة.
+
+---
+
 ### SymmetricEncryption
 
 تشفير متماثل باستخدام AES و ChaCha20.
