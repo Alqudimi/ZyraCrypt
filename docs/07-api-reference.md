@@ -685,6 +685,50 @@ assert store.get_key("api-key-2026") == key
 assert "api-key-2026" in store.list_keys()
 ```
 
+#### `rotate(key_id, new_key=None, *, expiration_days=None, keep_history=1) -> Dict[str, Any]`
+
+تدوير مفتاح: يستبدل مادته **ذرّيًا** (كتابة الملف بملف مؤقت ثم استبدال — لا تلف عند انقطاع العملية) ويحتفظ بسجل إصدارات محدود. المادة السابقة تبقى قابلة للاسترجاع عبر `get_key_version` خلال نافذة انتقال، فيمكن فك تشفير البيانات المشفرة بالإصدار القديم وإعادة تشفيرها بالجديد (هجرة إعادة التشفير). عند إهمال `new_key` تُولَّد بايتات عشوائية بنفس طول المادة الحالية (يُحفظ مستوى القوة)، وعند إهمال `expiration_days` تُحفظ سياسة الصلاحية الحالية.
+
+**الوسائط:**
+- `key_id`: معرف المفتاح المطلوب تدويره.
+- `new_key`: مادة جديدة اختيارية (bytes)؛ `TypeError` إن لم تكن bytes، و`ValueError` إن كانت فارغة.
+- `expiration_days`: نافذة صلاحية جديدة تُحسب من الآن (اختياري، يجب أن تكون موجبة).
+- `keep_history`: عدد الإصدارات السابقة المحفوظة (افتراضي 1، والصفر يحذف السجل).
+
+**يعيد:** قاموس بيانات وصفية للإصدار الجديد (`key_id`، `version`، `key_length`، `created_at`، `expiration_date`، `previous_versions`) — بدون أي مادة سرية.
+
+**يرفع:** `ValueError` لمعرف غير موجود أو وسيطات غير صالحة، و`TypeError` لأنواع خاطئة.
+
+**مثال تدوير مع نافذة إعادة تشفير (قابل للتنفيذ كاملًا):**
+```python
+from zyracrypt import SecureKeyStore, SimpleCrypt, SymmetricEncryption
+
+store = SecureKeyStore("./my_keys.json")
+store.store_key("db-key", SimpleCrypt.generate_key())
+sym = SymmetricEncryption()
+
+# بيانات مشفرة بإصدار 1 قبل التدوير
+iv, ciphertext, tag = sym.encrypt_aes_gcm(store.get_key("db-key"), b"row-1")
+
+meta = store.rotate("db-key", keep_history=1)
+print(meta["version"], "previous:", meta["previous_versions"])   # 2 previous: [1]
+
+new_key = store.get_key("db-key")                        # الإصدار الحالي
+old_key = store.get_key_version("db-key", 1)             # نافذة الهجرة
+
+# هجرة إعادة التشفير: فك بالإصدار القديم ثم تشفير بالجديد
+plaintext = sym.decrypt_aes_gcm(old_key, iv, ciphertext, tag)
+iv2, ciphertext2, tag2 = sym.encrypt_aes_gcm(new_key, plaintext)
+assert sym.decrypt_aes_gcm(new_key, iv2, ciphertext2, tag2) == b"row-1"
+
+# بعد إعادة تشفير كل البيانات: أغلق نافذة الهجرة
+store.rotate("db-key", keep_history=0)
+```
+
+#### `get_key_version(key_id, version) -> bytes`
+
+استرجاع مادة إصدار محدد — الإصدار الحالي متاح دائمًا، والسابقة متاحة ما دامت داخل السجل المحدود الذي يتركه `rotate`. يرفع `TypeError` لنسخة غير رقمية و`ValueError` لمعرف غير موجود أو إصدار أُخرج من السجل (أو لم يوجد قط).
+
 ---
 
 ## advanced_features

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`SecureKeyStore.rotate(key_id, new_key=None, *, expiration_days=None, keep_history=1)`** —
+  key-rotation helper for the JSON keystore: atomically replaces a key's
+  material (temp file + `os.replace`, so an interrupted rotation cannot
+  corrupt the store), keeps a bounded history of previous versions so
+  data encrypted under the old material stays decryptable during the
+  re-encryption migration window (`keep_history`, default 1), preserves
+  the key length when generating fresh material, and can update the
+  expiration policy per rotation. Returns version metadata (no key
+  material). New `get_key_version(key_id, version)` retrieves current or
+  historical material; `list_keys()` now reports the version. Works on
+  stores written by older versions (entries without `version`/`history`
+  fields). Covered by 18 new tests in `tests/test_key_rotation_round.py`
+  (happy paths: auto/explicit rotation, bounded history, migration
+  window, persistence, legacy files; failure paths: unknown key, empty
+  or non-bytes material, invalid `keep_history`/`expiration_days`,
+  unavailable or non-int versions).
+
 ### Documentation
 - **Completed the public docstring surface** — every public module,
   class, method, function and `__init__` in the package now carries a

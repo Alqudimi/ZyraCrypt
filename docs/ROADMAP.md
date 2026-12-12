@@ -26,7 +26,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 - [x] 🔴 `zyracrypt benchmark` CLI command + `docs/15` benchmarks update (done 2026-12-11: real AES-256-GCM vs ChaCha20-Poly1305 throughput, fresh nonce per op, round-trip verified before timing; `--size`/`--iterations`/`--json`; usage errors exit 2; quick-benchmark section added to docs/15 and full command section to docs/16 EN+AR; README quickstarts updated; tests in `tests/test_benchmark_round.py`)
 - [x] 🔴 Streaming encryption API for very large files (chunked AES-GCM / ChaCha20 — no full-file buffering) (done 2026-12-12: `StreamingEncryption` in `core_cryptography/streaming_encryption.py` — `ZCS v1` self-describing wire format, per-chunk HKDF-SHA256 nonces under a fresh 16-byte message seed, AAD binds header+chunk index+final flag so tampering/reordering/substitution/truncation (even to the bare header) all fail loudly; raw 256-bit key and scrypt password modes; `encrypt_stream`/`decrypt_stream` (read/write only, non-seekable OK) + `encrypt_file`/`decrypt_file` with partial-output cleanup; 33 tests in `tests/test_streaming_round.py`; docs/04 §7 guide + docs/07 API reference + README feature rows; exported from `zyracrypt`)
-- [ ] 🟠 Key rotation helper: `SecureKeyStore.rotate(...)` with re-encryption of stored keys
+- [x] 🟠 Key rotation helper: `SecureKeyStore.rotate(...)` with re-encryption of stored keys (done 2026-12-13: `rotate(key_id, new_key=None, *, expiration_days=None, keep_history=1)` — atomic store rewrite (temp file + os.replace), bounded previous-version history for the re-encryption migration window via the new `get_key_version(key_id, version)`, key length preserved on auto-rotation, optional per-rotation expiration update, legacy store files supported; 18 tests in `tests/test_key_rotation_round.py` covering happy + failure paths; docs/03 rotation guide + docs/07 API reference updated)
 - [ ] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming
 - [ ] 🟢 Fernet-compatible envelope (interoperate with `cryptography.fernet`)
 
@@ -346,5 +346,32 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   an earlier round). CHANGELOG gained an `[Unreleased]` Documentation
   section. Atomic commits: release (chore(release)), docstrings + gate
   (docs), progress logs (docs).
+
+- **2026-12-13 (06:00)** — Development round (1/3). Implemented the
+  first open ROADMAP item: **key-rotation helper** for the JSON
+  keystore. New `SecureKeyStore.rotate(key_id, new_key=None, *,
+  expiration_days=None, keep_history=1)`: atomically replaces a key's
+  material (the store file is written to a temp file and moved with
+  `os.replace`, so an interrupted rotation cannot corrupt the
+  keystore), keeps a bounded history of previous versions
+  (`keep_history`, default 1) so data encrypted under the old material
+  stays decryptable during the re-encryption migration window, preserves
+  the key length when generating fresh material, and can update the
+  expiration policy per rotation. Companion `get_key_version(key_id,
+  version)` retrieves current or historical material; `list_keys()`
+  reports versions; stores written by older versions (entries without
+  `version`/`history`) keep working. Returns version metadata without
+  key material. Validation: unknown key, empty/non-bytes material,
+  negative/bool `keep_history`, non-positive `expiration_days`, and
+  unavailable/non-int versions all raise clear TypeError/ValueError.
+  Tests: 18 new in `tests/test_key_rotation_round.py` (happy: auto and
+  explicit rotation, bounded history, migration window, persistence
+  across reopen, no temp-file leftovers, legacy files; failure: every
+  validation branch). Suite: 406 passed + 3 justified skips. Docs:
+  docs/03 rotation guide gains the simple-store rotation subsection
+  (with the safe-migration rule), docs/07 API reference documents
+  `rotate` + `get_key_version` with a migration example,
+  CHANGELOG `[Unreleased]` Added entry. No PyPI release (1/3 round).
+  Atomic commits: feature (feat), docs + ROADMAP (docs).
 
 *(append one line per completed session — date, what, version if released)*

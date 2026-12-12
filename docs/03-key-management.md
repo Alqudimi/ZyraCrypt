@@ -225,6 +225,32 @@ new_encrypted_data = re_encrypt_data(
 )
 ```
 
+### التدوير في المخزن البسيط: `SecureKeyStore.rotate(...)`
+
+لتدوير المفاتيح في مخزن JSON البسيط (`key_management/secure_key_store.py`) استخدم `rotate`: يستبدل مادة المفتاح **ذرّيًا** (كتابة مؤقتة ثم استبدال — انقطاع العملية لا يفسد المخزن)، ويحفظ الإصدار السابق في سجل محدود (`keep_history`، افتراضي 1) بحيث تبقى البيانات المشفرة بالإصدار القديم قابلة لفك التشفير وإعادة التشفير خلال نافذة الهجرة، ويحفظ مستوى قوة المفتاح عند التوليد التلقائي (بايتات عشوائية بنفس الطول)، ويمكن تحديث الصلاحية مع كل تدوير أو الإبقاء عليها.
+
+```python
+from zyracrypt import SecureKeyStore
+
+store = SecureKeyStore("./my_keys.json")
+store.store_key("db-key", SimpleCrypt.generate_key())
+
+# تدوير تلقائي: مادة جديدة بنفس الطول + إصدار سابق محفوظ
+meta = store.rotate("db-key", keep_history=1)
+print(meta["version"], meta["previous_versions"])        # 2 [1]
+
+new_key = store.get_key("db-key")                        # المادة الحالية
+old_key = store.get_key_version("db-key", 1)             # نافذة الهجرة
+
+# تدوير بمادة محددة وبصلاحية جديدة
+store.rotate("db-key", new_key=SimpleCrypt.generate_key(), expiration_days=90)
+
+# إزالة نافذة الهجرة بعد إعادة تشفير كل البيانات
+store.rotate("db-key", keep_history=0)
+```
+
+> **قاعدة الهجرة الآمنة:** أثناء النافذة استخدم `get_key(key_id)` للبيانات الجديدة و`get_key_version(key_id, 1)` للبيانات القديمة فقط، وبعد إعادة تشفير كل شيء أعد التدوير بـ `keep_history=0` لتصفح السجل نهائيًا.
+
 ## إدارة كلمات المرور
 
 ### 1. التحقق من قوة كلمة المرور
