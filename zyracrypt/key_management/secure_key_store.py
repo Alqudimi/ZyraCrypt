@@ -3,6 +3,7 @@
 
 import json
 import os
+import tempfile
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -25,8 +26,19 @@ class SecureKeyStore:
         return {}
 
     def _save_keys(self):
-        with open(self.storage_path, "w") as f:
+        """Persist the store atomically (write to a temp file, then replace)."""
+        directory = os.path.dirname(os.path.abspath(self.storage_path))
+        fd, tmp_path = tempfile.mkstemp(
+            prefix=".key_store_", suffix=".tmp", dir=directory
+        )
+        try:
+            with os.fdopen(fd, "w") as f:
                 json.dump(self.keys, f, indent=4)
+            os.replace(tmp_path, self.storage_path)
+        except BaseException:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
 
     def store_key(self, key_id: str, key_material: bytes, expiration_days: int = None):
         """Stores a key securely with an optional expiration date."""
@@ -37,7 +49,9 @@ class SecureKeyStore:
         self.keys[key_id] = {
             "key_material": key_material.hex(), # Store as hex string
             "expiration_date": expiration_date,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
+            "version": 1,
+            "history": []
         }
         self._save_keys()
 
@@ -63,7 +77,138 @@ class SecureKeyStore:
 
     def list_keys(self) -> dict[str, Any]:
         """Lists all stored keys (excluding key material)."""
-        return {k: {"expiration_date": v["expiration_date"],
-            "created_at": v["created_at"]} for k, v in self.keys.items()}
+        return {
+            k: {
+                "expiration_date": v["expiration_date"],
+                "created_at": v["created_at"],
+                "version": v.get("version", 1),
+            }
+            for k, v in self.keys.items()
+        }
+
+    def rotate(
+        self,
+        key_id: str,
+        new_key: bytes | None = None,
+        *,
+        expiration_days: int | None = None,
+        keep_history: int = 1,
+    ) -> dict[str, Any]:
+        """Rotate a key: atomically replace its material and keep history.
+
+        The previous material stays retrievable through
+        :meth:`get_key_version` for a bounded transition window, so data
+        encrypted with the old version can be decrypted and re-encrypted
+        with the new one (re-encryption migration). The store file is
+        rewritten atomically, so an interrupted rotation cannot corrupt
+        the keystore.
+
+        Args:
+            key_id: Identifier of the key to rotate.
+            new_key: Optional new material (bytes). When omitted, random
+                bytes with the same length as the current material are
+                generated.
+            expiration_days: Optional new expiration window counted from
+                now; the current expiration policy is kept when omitted.
+            keep_history: How many previous versions to retain (0 keeps
+                none).
+
+        Returns:
+            Metadata of the new version: ``key_id``, ``version``,
+            ``key_length``, ``created_at``, ``expiration_date`` and
+            ``previous_versions`` (no key material).
+
+        Raises:
+            TypeError: If ``new_key`` is not bytes/bytearray or
+                ``keep_history`` is not an int.
+            ValueError: If the key does not exist, ``new_key`` is empty,
+                ``keep_history`` is negative, or ``expiration_days`` is
+                not positive.
+        """
+        entry = self.keys.get(key_id)
+        if entry is None:
+            raise ValueError(f"Key with ID {key_id} not found.")
+        if new_key is not None:
+            if not isinstance(new_key, (bytes, bytearray)):
+                raise TypeError("new_key must be bytes or None.")
+            if len(new_key) == 0:
+                raise ValueError("new_key must not be empty.")
+        if not isinstance(keep_history, int) or isinstance(keep_history, bool):
+            raise TypeError("keep_history must be an int.")
+        if keep_history < 0:
+            raise ValueError("keep_history must be >= 0.")
+        if expiration_days is not None and expiration_days <= 0:
+            raise ValueError("expiration_days must be positive.")
+
+        now = datetime.now()
+        old_material_hex = entry["key_material"]
+        old_version = entry.get("version", 1)
+        current_material = bytes.fromhex(old_material_hex)
+
+        if new_key is None:
+            fresh = os.urandom(len(current_material))
+        else:
+            fresh = bytes(new_key)
+
+        history = list(entry.get("history", []))
+        history.append(
+            {
+                "material": old_material_hex,
+                "version": old_version,
+                "rotated_at": now.isoformat(),
+            }
+        )
+        history = history[-keep_history:] if keep_history > 0 else []
+
+        entry["key_material"] = fresh.hex()
+        entry["version"] = old_version + 1
+        entry["history"] = history
+        entry["created_at"] = now.isoformat()
+        if expiration_days is not None:
+            entry["expiration_date"] = (
+                now + timedelta(days=expiration_days)
+            ).isoformat()
+        self._save_keys()
+
+        return {
+            "key_id": key_id,
+            "version": entry["version"],
+            "key_length": len(fresh),
+            "created_at": entry["created_at"],
+            "expiration_date": entry["expiration_date"],
+            "previous_versions": [h["version"] for h in history],
+        }
+
+    def get_key_version(self, key_id: str, version: int) -> bytes:
+        """Retrieve the material of a specific (current or historical) version.
+
+        Args:
+            key_id: Identifier of the key.
+            version: Version to retrieve; the current version is always
+                available, older ones only while inside the bounded
+                history kept by :meth:`rotate`.
+
+        Returns:
+            The key material for that version.
+
+        Raises:
+            TypeError: If ``version`` is not an int.
+            ValueError: If the key does not exist or the version has
+                aged out of the history (or never existed).
+        """
+        entry = self.keys.get(key_id)
+        if entry is None:
+            raise ValueError(f"Key with ID {key_id} not found.")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("version must be an int.")
+        if version == entry.get("version", 1):
+            return bytes.fromhex(entry["key_material"])
+        for item in entry.get("history", []):
+            if item["version"] == version:
+                return bytes.fromhex(item["material"])
+        raise ValueError(
+            f"Version {version} of key {key_id} is not available "
+            "(aged out of history or never existed)."
+        )
 
 
