@@ -1,6 +1,10 @@
+"""Best-effort memory hygiene: zeroize sensitive byte buffers after use."""
+
 
 class SecureMemoryHandling:
+    """Zeroizes bytearrays so secrets do not linger in memory."""
     def __init__(self):
+        """Initialize the memory handling helper."""
         pass
 
     def zeroize_data(self, data: bytearray):

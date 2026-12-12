@@ -1,3 +1,5 @@
+"""In-memory secure session registry with URL-safe random session identifiers."""
+
 
 import os
 import secrets
@@ -5,7 +7,9 @@ from typing import Any
 
 
 class SecureSessionManager:
+    """Creates and stores session records keyed by cryptographically random IDs."""
     def __init__(self):
+        """Initialize an empty session registry."""
         self.sessions: dict[str, dict[str, Any]] = {}
 
     def create_session(self) -> str:

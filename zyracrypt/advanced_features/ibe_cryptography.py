@@ -21,6 +21,12 @@ class IBEMasterKey:
     """Master key for IBE system."""
 
     def __init__(self, master_secret: bytes, system_params: dict[str, Any]):
+        """Initialize the master key record.
+
+        Args:
+            master_secret: IBE master secret bytes.
+            system_params: Public system parameters published to users.
+        """
         self.master_secret = master_secret
         self.system_params = system_params
         self.created_at = time.time()
@@ -47,6 +53,13 @@ class IBEPrivateKey:
 
     def __init__(self, identity: str, private_key_data: bytes,
                  system_params: dict[str, Any]):
+        """Initialize an identity-based private key record.
+
+        Args:
+            identity: Identity (email, name, ...) the key is bound to.
+            private_key_data: Raw private key material for the identity.
+            system_params: Public system parameters associated with the key.
+        """
         self.identity = identity
         self.private_key_data = private_key_data
         self.system_params = system_params
@@ -80,6 +93,7 @@ class SimplifiedIBE:
     """
 
     def __init__(self):
+        """Initialize the simplified IBE scheme with a 256-bit security parameter."""
         self.security_parameter = 256  # bits
 
     def setup(self) -> tuple[IBEMasterKey, dict[str, Any]]:
@@ -244,6 +258,11 @@ class IBEKeyManager:
     """Manager for IBE keys and operations."""
 
     def __init__(self, storage_path: str):
+        """Initialize the IBE key manager.
+
+        Args:
+            storage_path: Directory where IBE system parameters and keys are persisted.
+        """
         self.storage_path = storage_path
         self.ibe = SimplifiedIBE()
         self._ensure_storage_directory()

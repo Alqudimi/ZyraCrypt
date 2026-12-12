@@ -122,6 +122,12 @@ class SimpleCrypt:
         scrypt_r: int = _SCRYPT_R,
         scrypt_p: int = _SCRYPT_P,
     ) -> None:
+        """Validate and store the password and scrypt parameters.
+
+        Raises:
+            TypeError: If ``password`` is not str or bytes.
+            ValueError: If ``password`` is empty.
+        """
         if isinstance(password, str):
             password = password.encode("utf-8")
         if not isinstance(password, (bytes, bytearray)):

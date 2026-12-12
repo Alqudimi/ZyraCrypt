@@ -1,3 +1,5 @@
+"""Authenticated symmetric primitives: AES-GCM and ChaCha20-Poly1305 helpers."""
+
 
 
 import os
@@ -8,11 +10,26 @@ from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 
 
 class SymmetricEncryption:
+    """AES-GCM and ChaCha20-Poly1305 authenticated encryption built on ``cryptography``."""
     def __init__(self):
+        """Initialize the symmetric encryption helpers."""
         pass
 
     def encrypt_aes_gcm(self, key: bytes, plaintext: bytes,
         associated_data: bytes | None = None) -> tuple[bytes, bytes, bytes]:
+        """Encrypt with AES-GCM.
+
+        Args:
+            key: 16, 24 or 32 byte AES key.
+            plaintext: Data to encrypt.
+            associated_data: Optional additional authenticated data.
+
+        Returns:
+            Tuple ``(iv, ciphertext, tag)``.
+
+        Raises:
+            ValueError: If the key length is not 16, 24 or 32 bytes.
+        """
         if len(key) not in [16, 24, 32]:
             raise ValueError("AES key must be 128, 192, or 256 bits long (16, 24, or 32 bytes).")
 
@@ -27,6 +44,23 @@ class SymmetricEncryption:
 
     def decrypt_aes_gcm(self, key: bytes, iv: bytes, ciphertext: bytes, tag: bytes,
         associated_data: bytes | None = None) -> bytes:
+        """Decrypt AES-GCM output produced by :meth:`encrypt_aes_gcm`.
+
+        Args:
+            key: The AES key used at encryption time.
+            iv: The 12-byte nonce returned by encryption.
+            ciphertext: The encrypted payload.
+            tag: The authentication tag returned by encryption.
+            associated_data: Additional authenticated data used at encryption time.
+
+        Returns:
+            The decrypted plaintext.
+
+        Raises:
+            ValueError: If the key length is invalid.
+            InvalidTag: When authentication fails (wrong key, tampering, or
+                mismatched associated data).
+        """
         if len(key) not in [16, 24, 32]:
             raise ValueError("AES key must be 128, 192, or 256 bits long (16, 24, or 32 bytes).")
 

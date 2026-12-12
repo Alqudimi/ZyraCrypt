@@ -1,3 +1,5 @@
+"""Append-only cryptographic audit log persisted as JSON lines."""
+
 
 
 import json
@@ -6,7 +8,13 @@ from datetime import datetime
 
 
 class CryptographicAuditLog:
+    """Records audit events as JSON lines in a log file for tamper-evident review."""
     def __init__(self, log_file: str = "./audit.log"):
+        """Initialize the audit log.
+
+        Args:
+            log_file: Path of the file events are appended to.
+        """
         self.log_file = log_file
 
     def _write_log(self, entry: dict):

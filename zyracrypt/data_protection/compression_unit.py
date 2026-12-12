@@ -1,10 +1,14 @@
+"""zlib compression helpers used to shrink payloads before encryption."""
+
 
 
 import zlib
 
 
 class CompressionUnit:
+    """Compresses and decompresses payloads with zlib."""
     def __init__(self):
+        """Initialize the compression unit."""
         pass
 
     def compress_data(self, data: bytes) -> bytes:

@@ -1,3 +1,5 @@
+"""High-level data pipeline: type detection, serialization, compression and obfuscation."""
+
 
 
 from .compression_unit import CompressionUnit
@@ -7,7 +9,9 @@ from .secure_memory_handling import SecureMemoryHandling
 
 
 class DataProtectionManager:
+    """Prepares Python data for encryption (serialize, compress, obfuscate) and restores it."""
     def __init__(self):
+        """Initialize the data protection pipeline components."""
         self.data_type_manager = DataTypeManager()
         self.compression_unit = CompressionUnit()
         self.data_obfuscation_unit = DataObfuscationUnit()

@@ -19,7 +19,9 @@ except ImportError:
 
 
 class EncryptionFramework:
+    """Facade over algorithm selection, symmetric/asymmetric encryption and PQC."""
     def __init__(self):
+        """Initialize the framework components and the PQC unit when liboqs is available."""
         self.algo_manager = AlgorithmManager()
         self.symmetric_enc = SymmetricEncryption()
         self.asymmetric_enc = AsymmetricEncryption()

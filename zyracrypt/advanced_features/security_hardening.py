@@ -56,6 +56,12 @@ class BruteForceProtection:
     """Protection against brute force attacks."""
 
     def __init__(self, max_attempts: int = 5, lockout_duration: int = 300):
+        """Initialize brute-force protection.
+
+        Args:
+            max_attempts: Failed attempts allowed per IP before lockout.
+            lockout_duration: Lockout window in seconds.
+        """
         self.max_attempts = max_attempts
         self.lockout_duration = lockout_duration  # seconds
         self.attempts = defaultdict(list)  # IP -> list of attempt timestamps
@@ -134,6 +140,11 @@ class AnomalyDetector:
     """Detect anomalous behavior patterns."""
 
     def __init__(self, window_size: int = 100):
+        """Initialize the anomaly detector.
+
+        Args:
+            window_size: Number of recent operations kept for baseline analysis.
+        """
         self.window_size = window_size
         self.operation_history = deque(maxlen=window_size)
         self.baseline_metrics = {}
@@ -226,6 +237,12 @@ class SecureLogger:
     """Secure logging with integrity protection."""
 
     def __init__(self, log_file: str, integrity_key: bytes):
+        """Initialize the integrity-protected log.
+
+        Args:
+            log_file: Path of the log file entries are appended to.
+            integrity_key: HMAC key used to authenticate each log entry.
+        """
         self.log_file = log_file
         self.integrity_key = integrity_key
         self.lock = threading.Lock()
@@ -302,6 +319,11 @@ class SecurityHardeningManager:
     """Main security hardening manager."""
 
     def __init__(self, config: dict[str, Any] = None):
+        """Initialize the hardening manager and its components.
+
+        Args:
+            config: Optional dictionary overriding default component settings.
+        """
         self.config = config or {}
 
         # Initialize components

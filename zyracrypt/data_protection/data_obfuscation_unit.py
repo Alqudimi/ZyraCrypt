@@ -1,7 +1,11 @@
+"""Reversible XOR obfuscation for data at rest — explicitly not cryptographic security."""
+
 
 
 class DataObfuscationUnit:
+    """Applies reversible XOR obfuscation; a deterrent, not encryption."""
     def __init__(self):
+        """Initialize the obfuscation unit."""
         pass
 
     def obfuscate_data(self, data: bytes, key: bytes = b"default_obfuscation_key") -> bytes:

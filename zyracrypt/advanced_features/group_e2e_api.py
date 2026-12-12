@@ -21,6 +21,7 @@ class GroupE2EAPI:
     """
 
     def __init__(self):
+        """Initialize the Flask app, CORS, group encryption components and routes."""
         self.app = Flask(__name__)
         CORS(self.app)  # تمكين CORS للتطبيقات الخارجية
 

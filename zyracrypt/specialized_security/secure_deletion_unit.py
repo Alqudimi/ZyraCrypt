@@ -1,3 +1,5 @@
+"""Secure file deletion: multi-pass overwriting before unlinking."""
+
 
 import logging
 import os
@@ -5,7 +7,9 @@ import os
 logger = logging.getLogger(__name__)
 
 class SecureDeletionUnit:
+    """Overwrites files with random or patterned passes (e.g. DoD 5220.22-M) before deletion."""
     def __init__(self):
+        """Initialize the secure deletion unit."""
         pass
 
     def _overwrite_file(self, filepath: str, passes: int, block_size: int = 4096,

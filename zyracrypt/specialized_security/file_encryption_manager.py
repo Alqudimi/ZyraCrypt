@@ -1,8 +1,16 @@
+"""Whole-file encrypt/decrypt with metadata, layered on an EncryptionFramework."""
+
 
 
 
 class FileEncryptionManager:
+    """Encrypts and decrypts whole files through an EncryptionFramework instance."""
     def __init__(self, encryption_framework):
+        """Initialize the manager.
+
+        Args:
+            encryption_framework: EncryptionFramework providing the cipher operations.
+        """
         self.encryption_framework = encryption_framework
 
     def encrypt_file(self, input_filepath: str, output_filepath: str, key: bytes,

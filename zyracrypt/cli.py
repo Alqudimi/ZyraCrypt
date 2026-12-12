@@ -331,6 +331,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Entry point for the ``zyracrypt`` command.
+
+    Args:
+        argv: Argument vector; defaults to ``sys.argv[1:]``.
+
+    Returns:
+        The exit code of the executed subcommand handler (0 on success,
+        1 on operational errors such as wrong password or missing file).
+        Invalid usage exits with code 2 via argparse.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

@@ -58,6 +58,7 @@ class MultisigPolicy:
     created_at: float = 0
 
     def __post_init__(self):
+        """Apply defaults and validate the threshold/signer configuration."""
         if self.created_at == 0:
             self.created_at = time.time()
         if self.required_signers is None:
@@ -228,6 +229,11 @@ class ECDSAThresholdSigner(ThresholdSigner):
     """ECDSA-based threshold signer."""
 
     def __init__(self, curve=ec.SECP256R1()):
+        """Initialize the ECDSA threshold signer.
+
+        Args:
+            curve: Elliptic curve used for signing (default P-256).
+        """
         self.curve = curve
 
     def generate_keypair(self) -> tuple[bytes, bytes]:
@@ -289,6 +295,11 @@ class ShamirSecretSharing:
 
     def __init__(self, prime: int = None):
         # Use a large prime for the finite field
+        """Initialize Shamir secret sharing over a large finite field.
+
+        Args:
+            prime: Field prime; a 521-bit Mersenne prime is used when omitted.
+        """
         self.prime = prime or (2**521 - 1)  # Mersenne prime
 
     def _mod_inverse(self, a: int, m: int) -> int:
@@ -382,6 +393,11 @@ class MultisigManager:
     """Manager for multi-signature operations and threshold schemes."""
 
     def __init__(self, storage_path: str = "./multisig_data.json"):
+        """Initialize the multi-signature manager.
+
+        Args:
+            storage_path: JSON file used to persist policies, signers and pending signatures.
+        """
         self.storage_path = storage_path
         self.policies: dict[str, MultisigPolicy] = {}
         self.signers: dict[str, dict[str, SignerInfo]] = {}  # scheme_id -> signer_id -> info

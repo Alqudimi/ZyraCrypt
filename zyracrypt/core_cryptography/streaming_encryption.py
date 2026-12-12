@@ -107,6 +107,16 @@ class StreamingEncryption:
     SCRYPT_P = _SCRYPT_P
 
     def __init__(self, key: bytes) -> None:
+        """Initialize the streaming cipher with a raw 256-bit key.
+
+        Args:
+            key: Exactly 32 bytes of key material; see :meth:`from_password`
+                for password-based usage.
+
+        Raises:
+            TypeError: If ``key`` is not bytes.
+            ValueError: If ``key`` is not exactly 32 bytes.
+        """
         self._validate_key(key)
         self._key: bytes | None = key
         self._password: bytes | None = None

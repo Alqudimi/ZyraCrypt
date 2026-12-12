@@ -139,6 +139,7 @@ class RSABlindingProtection:
     """RSA blinding to protect against timing and fault attacks."""
 
     def __init__(self):
+        """Initialize RSA blinding helpers with the default cryptography backend."""
         self.backend = default_backend()
 
     def generate_blinding_factor(self, public_exponent: int, modulus_size: int) -> bytes:
@@ -263,6 +264,7 @@ class SecureMemoryManager:
     """Secure memory management with zeroization."""
 
     def __init__(self):
+        """Initialize an empty registry of sensitive allocations."""
         self.sensitive_allocations = set()
         self.lock = threading.Lock()
 
@@ -314,6 +316,14 @@ class SideChannelGuard:
 
     def __init__(self, protect_timing: bool = True, protect_cache: bool = True,
                  secure_memory: bool = True, random_delay: bool = False):
+        """Initialize side-channel countermeasures.
+
+        Args:
+            protect_timing: Enable timing-attack countermeasures.
+            protect_cache: Enable cache-attack countermeasures.
+            secure_memory: Enable secure memory handling for sensitive data.
+            random_delay: Add random delays to obscure timing behaviour.
+        """
         self.protect_timing = protect_timing
         self.protect_cache = protect_cache
         self.secure_memory = secure_memory

@@ -1,10 +1,14 @@
+"""Tamper-evident structures: hash chains, Merkle trees and Merkle proofs."""
+
 
 
 import hashlib
 
 
 class TamperResistantDataStructures:
+    """Builds and verifies hash chains, Merkle trees and Merkle membership proofs."""
     def __init__(self):
+        """Initialize the tamper-evident structure helpers."""
         pass
 
     def create_hash_chain(self, data_list: list[bytes]) -> list[bytes]:

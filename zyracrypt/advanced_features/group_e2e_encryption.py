@@ -22,6 +22,12 @@ class GroupE2EEncryption:
     """
 
     def __init__(self, key_manager: KeyManager, encryption_framework: EncryptionFramework):
+        """Initialize group end-to-end encryption.
+
+        Args:
+            key_manager: KeyManager used to generate and store group keys.
+            encryption_framework: EncryptionFramework used for message encryption.
+        """
         self.key_manager = key_manager
         self.encryption_framework = encryption_framework
         self.groups: dict[str, dict] = {}  # معلومات المجموعات
@@ -260,6 +266,11 @@ class GroupKeyDistribution:
     """
 
     def __init__(self, group_encryption: GroupE2EEncryption):
+        """Initialize key distribution on top of a group encryption instance.
+
+        Args:
+            group_encryption: GroupE2EEncryption used to encrypt distributed keys.
+        """
         self.group_encryption = group_encryption
 
     def distribute_group_key_to_new_member(self, group_id: str, new_member_id: str,
@@ -298,6 +309,7 @@ class GroupMessageHistory:
     """
 
     def __init__(self):
+        """Initialize an empty in-memory message history."""
         self.message_history: dict[str, list[dict]] = {}
 
     def store_encrypted_message(self, group_id: str, encrypted_message: dict):

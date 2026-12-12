@@ -1,3 +1,5 @@
+"""Algorithm agility layer: pick symmetric/asymmetric primitives by data size and security level."""
+
 
 from typing import Literal
 
@@ -6,7 +8,9 @@ from .symmetric_encryption import SymmetricEncryption
 
 
 class AlgorithmManager:
+    """Maps data size and security level to concrete cryptographic primitives."""
     def __init__(self):
+        """Initialize the registry with the built-in symmetric and asymmetric primitives."""
         self.symmetric_algorithms = {
             "AES-GCM": SymmetricEncryption().encrypt_aes_gcm,
             "ChaCha20-Poly1305": SymmetricEncryption().encrypt_chacha20_poly1305,
@@ -34,9 +38,11 @@ class AlgorithmManager:
             return "RSA"
 
     def get_symmetric_encryptor(self, algorithm_name: str):
+        """Return the symmetric encryptor for ``algorithm_name``, or ``None``."""
         return self.symmetric_algorithms.get(algorithm_name)
 
     def get_asymmetric_encryptor(self, algorithm_name: str):
+        """Return the asymmetric encryptor for ``algorithm_name``, or ``None``."""
         return self.asymmetric_algorithms.get(algorithm_name)
 
 

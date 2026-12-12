@@ -1,3 +1,5 @@
+"""Blockchain primitives: block hashing, proof of work and proof validation."""
+
 
 
 import hashlib
@@ -5,7 +7,9 @@ import time
 
 
 class BlockchainCryptographyFunctions:
+    """Collection of blockchain cryptography helpers (no per-instance state)."""
     def __init__(self):
+        """Initialize the blockchain cryptography helpers."""
         pass
 
     def calculate_block_hash(self, index: int, timestamp: float, data: str, previous_hash: str,

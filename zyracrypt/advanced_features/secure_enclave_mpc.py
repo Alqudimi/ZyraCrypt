@@ -56,6 +56,7 @@ class EnclaveCapabilities:
     supported_algorithms: list[str] = None
 
     def __post_init__(self):
+        """Apply dataclass defaults and validate threshold/signer consistency."""
         if self.supported_algorithms is None:
             self.supported_algorithms = []
 
@@ -152,6 +153,11 @@ class SoftwareEnclaveSimulator(SecureEnclaveProvider):
     """
 
     def __init__(self, enclave_id: str = None):
+        """Initialize the simulated enclave.
+
+        Args:
+            enclave_id: Optional identifier; a random simulated ID is generated when omitted.
+        """
         self.enclave_id = enclave_id or f"sim-enclave-{secrets.token_hex(8)}"
         self.keys: dict[str, dict[str, Any]] = {}
         self.sealed_data: dict[str, bytes] = {}
@@ -338,6 +344,12 @@ class MPCParticipant:
     """Participant in a multi-party computation protocol."""
 
     def __init__(self, participant_id: str, enclave_provider: SecureEnclaveProvider):
+        """Initialize an MPC participant bound to an enclave provider.
+
+        Args:
+            participant_id: Unique identifier of this participant.
+            enclave_provider: Secure enclave used for sealing and key operations.
+        """
         self.participant_id = participant_id
         self.enclave = enclave_provider
         self.shared_secrets: dict[str, Any] = {}
@@ -425,6 +437,7 @@ class SecureEnclaveManager:
     """Manager for secure enclave operations and MPC protocols."""
 
     def __init__(self):
+        """Initialize the registries of enclaves, MPC participants and active computations."""
         self.enclaves: dict[str, SecureEnclaveProvider] = {}
         self.mpc_participants: dict[str, MPCParticipant] = {}
         self.active_computations: dict[str, dict[str, Any]] = {}

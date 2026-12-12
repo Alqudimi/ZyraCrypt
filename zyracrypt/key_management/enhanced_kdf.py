@@ -122,6 +122,11 @@ class KMSPepperProvider:
     """Provider for KMS-backed pepper values for enhanced KDF security."""
 
     def __init__(self, kms_provider=None):
+        """Initialize the pepper provider.
+
+        Args:
+            kms_provider: Optional KMS provider used to store and retrieve peppers.
+        """
         self.kms_provider = kms_provider
         self._pepper_cache: dict[str, bytes] = {}
         self._cache_expiry: dict[str, float] = {}
@@ -192,6 +197,12 @@ class EnhancedKDF:
     """Enhanced Key Derivation Function with modern security practices."""
 
     def __init__(self, kms_provider=None, enable_pepper: bool = True):
+        """Initialize the enhanced KDF.
+
+        Args:
+            kms_provider: Optional KMS provider used for pepper storage.
+            enable_pepper: When True, mix a KMS-backed pepper into derived keys.
+        """
         self.kms_provider = kms_provider
         self.enable_pepper = enable_pepper
         self.pepper_provider = KMSPepperProvider(kms_provider) if enable_pepper else None
@@ -417,6 +428,11 @@ class PAKEProtocol:
     """
 
     def __init__(self, kdf: EnhancedKDF):
+        """Initialize the PAKE protocol.
+
+        Args:
+            kdf: EnhancedKDF used to derive session material from passwords.
+        """
         self.kdf = kdf
 
     def client_registration_request(self, password: str) -> tuple[bytes, bytes]:

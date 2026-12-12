@@ -5,6 +5,22 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+- **Completed the public docstring surface** — every public module,
+  class, method, function and `__init__` in the package now carries a
+  Google-style docstring (117 missing docstrings written across 38
+  modules, including Args/Raises sections for parameterised APIs);
+  `D100`–`D107` were removed from the ruff ignore list so the CI lint
+  gate now enforces docstring presence.
+- **Streaming documentation verified by execution** — all 14 documented
+  `StreamingEncryption` examples/claims in `docs/04-advanced-features.md`
+  §7 and `docs/07-api-reference.md` were executed and confirmed
+  (metadata keys, `kdf` values, final-chunk semantics for empty and
+  exact-multiple inputs, tamper/truncation errors, partial-output
+  cleanup, weak-password warning, hash-identical 1.5 MiB round trip).
+
 ## [2.5.0] — 2026-12-13
 
 ### Added

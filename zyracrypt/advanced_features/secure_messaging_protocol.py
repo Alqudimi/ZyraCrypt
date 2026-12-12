@@ -1,3 +1,5 @@
+"""Secure messaging protocol with perfect forward secrecy built on ephemeral ECDH and AES-GCM."""
+
 
 from cryptography.hazmat.primitives import serialization
 
@@ -6,7 +8,14 @@ from ..key_management.key_manager import KeyManager
 
 
 class SecureMessagingProtocol:
+    """Sends and receives messages protected by ephemeral ECDH session keys and AES-GCM."""
     def __init__(self, key_manager: KeyManager, encryption_framework: EncryptionFramework):
+        """Initialize the messaging protocol.
+
+        Args:
+            key_manager: KeyManager used to create ephemeral ECDH key pairs.
+            encryption_framework: EncryptionFramework used for message encryption.
+        """
         self.key_manager = key_manager
         self.encryption_framework = encryption_framework
 

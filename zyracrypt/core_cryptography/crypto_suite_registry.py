@@ -21,10 +21,16 @@ class CryptoVersion(Enum):
 
     @classmethod
     def latest(cls):
+        """Return the newest supported protocol version."""
         return cls.V2_0
 
     @classmethod
     def from_string(cls, version: str):
+        """Parse a version string into a :class:`CryptoVersion` member.
+
+        Raises:
+            ValueError: If the version string is not supported.
+        """
         for v in cls:
             if v.value == version:
                 return v
@@ -154,6 +160,7 @@ class CryptoSuiteRegistry:
     """Registry for managing cryptographic algorithm suites."""
 
     def __init__(self):
+        """Initialize the suite registry and load the built-in default suites."""
         self._suites: dict[str, CryptoSuite] = {}
         self._default_suites_initialized = False
         self._initialize_default_suites()

@@ -179,6 +179,11 @@ class LocalDevKMSProvider(KMSProvider):
     """
 
     def __init__(self, storage_path: str = "./dev_kms_keys.json"):
+        """Initialize the local development KMS.
+
+        Args:
+            storage_path: JSON file holding the locally stored keys and master KEK.
+        """
         self.storage_path = storage_path
         self.keys: dict[str, dict[str, Any]] = self._load_keys()
 
@@ -368,6 +373,12 @@ class EnvelopeKeyManager:
     """
 
     def __init__(self, kms_provider: KMSProvider, storage_path: str = "./envelope_keys.json"):
+        """Initialize envelope key management.
+
+        Args:
+            kms_provider: KMS provider guarding the master KEK.
+            storage_path: JSON file holding wrapped data-encryption keys.
+        """
         self.kms = kms_provider
         self.storage_path = storage_path
         self.wrapped_keys: dict[str, WrappedKey] = self._load_wrapped_keys()

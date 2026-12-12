@@ -165,11 +165,11 @@ target-version = "py310"
 [tool.ruff.lint]
 # E/F/W pycodestyle+pyflakes, I import order, N naming, UP pyupgrade,
 # D pydocstyle (Google convention) — the docstring style gate.
+# D100-D107 (missing docstrings) are NOT ignored anymore: every public
+# module, class, method, function and __init__ has a docstring since the
+# 2026-12-13 docs round, so the gate now enforces them.
 select = ["E", "F", "W", "I", "N", "UP", "D"]
 ignore = [
-    # Missing docstrings are a coverage question, not a style one —
-    # tracked as a ROADMAP follow-up item instead of failing the gate.
-    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
     # Cosmetic only: a one-sentence docstring wrapped across three lines (D200)
     # and imperative-vs-third-person summary mood (D401) are editorial choices.
     "D200", "D401",

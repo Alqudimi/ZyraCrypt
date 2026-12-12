@@ -1,10 +1,14 @@
+"""Type detection and (de)serialization for str/bytes/dict/XML payloads."""
+
 
 import json
 import xml.etree.ElementTree as ET
 
 
 class DataTypeManager:
+    """Serializes supported Python types to bytes and restores the original type afterwards."""
     def __init__(self):
+        """Initialize the type manager."""
         pass
 
     def serialize(self, data: str | bytes | dict | ET.Element) -> bytes:

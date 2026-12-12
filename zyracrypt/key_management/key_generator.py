@@ -1,3 +1,5 @@
+"""Key generation and derivation: random keys, PBKDF2, scrypt and Argon2."""
+
 
 import os
 from typing import Literal
@@ -9,7 +11,9 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 
 class KeyGenerator:
+    """Generates random keys and derives key material from passwords (PBKDF2/scrypt/Argon2)."""
     def __init__(self):
+        """Initialize the key generator with default password-hashing parameters."""
         self.ph = PasswordHasher()
 
     def generate_symmetric_key(self, bit_strength: int) -> bytes:

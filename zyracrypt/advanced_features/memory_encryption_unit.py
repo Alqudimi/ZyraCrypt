@@ -1,3 +1,5 @@
+"""Placeholder API: OS/hardware memory encryption is not feasible in pure Python."""
+
 
 
 # Placeholder for Memory Encryption
@@ -11,7 +13,9 @@ import warnings
 
 
 class MemoryEncryptionUnit:
+    """Placeholder for memory-region encryption; warns and returns data unmodified."""
     def __init__(self):
+        """Initialize the memory encryption placeholder."""
         pass
 
     def encrypt_memory_region(self, data: bytes) -> bytes:

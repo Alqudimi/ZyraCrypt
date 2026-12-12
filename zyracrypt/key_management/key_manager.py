@@ -1,3 +1,5 @@
+"""Unified key management facade: generate, store, exchange and delete keys."""
+
 
 from .key_exchange import KeyExchange
 from .key_generator import KeyGenerator
@@ -13,7 +15,13 @@ from typing import Literal
 
 
 class KeyManager:
+    """Facade over key generation, secure storage and exchange; PQC when liboqs present."""
     def __init__(self, key_store_path: str = "./key_store.json"):
+        """Initialize the key manager.
+
+        Args:
+            key_store_path: Path of the JSON keystore file.
+        """
         self.key_generator = KeyGenerator()
         self.key_store = SecureKeyStore(key_store_path)
         self.key_exchange = KeyExchange()

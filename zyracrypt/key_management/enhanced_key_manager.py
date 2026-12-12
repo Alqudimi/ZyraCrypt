@@ -22,6 +22,15 @@ class KeyMetadata:
 
     def __init__(self, key_id: str, algorithm: str, purpose: str,
                  created_at: float, expires_at: float | None = None):
+        """Initialize key metadata.
+
+        Args:
+            key_id: Unique identifier of the key.
+            algorithm: Algorithm identifier the key is used with.
+            purpose: One of "encryption", "signing" or "key_exchange".
+            created_at: Creation timestamp (UNIX epoch seconds).
+            expires_at: Optional expiry timestamp (UNIX epoch seconds).
+        """
         self.key_id = key_id
         self.algorithm = algorithm
         self.purpose = purpose  # "encryption", "signing", "key_exchange"
@@ -75,6 +84,12 @@ class SecureKeyStorage:
     PBKDF2_ITERATIONS = 600000
 
     def __init__(self, storage_path: str, master_password: str):
+        """Initialize encrypted key storage and derive the master key.
+
+        Args:
+            storage_path: Directory holding the keystore files.
+            master_password: Password the master key is derived from.
+        """
         self.storage_path = storage_path
         self.salt_file = os.path.join(storage_path, "master.salt")
         self.kdf_params_file = os.path.join(storage_path, "master.kdf.json")
@@ -252,6 +267,12 @@ class EnhancedKeyManager:
     """Enhanced key management system with lifecycle management."""
 
     def __init__(self, storage_path: str, master_password: str):
+        """Initialize the manager on top of encrypted storage.
+
+        Args:
+            storage_path: Directory holding the keystore files.
+            master_password: Password protecting the keystore.
+        """
         self.storage = SecureKeyStorage(storage_path, master_password)
         self.key_derivation = KeyDerivationManager()
 

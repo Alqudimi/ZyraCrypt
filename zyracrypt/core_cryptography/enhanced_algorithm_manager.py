@@ -62,6 +62,15 @@ class AlgorithmRecommendation:
 
     def __init__(self, algorithm: str, key_size: int, rationale: str,
                  performance_score: float, security_score: float):
+        """Initialize a recommendation record.
+
+        Args:
+            algorithm: Algorithm identifier.
+            key_size: Recommended key size in bits.
+            rationale: Human-readable justification for the recommendation.
+            performance_score: Performance score on a 0-10 scale.
+            security_score: Security score on a 0-10 scale.
+        """
         self.algorithm = algorithm
         self.key_size = key_size
         self.rationale = rationale
@@ -75,6 +84,12 @@ class EnhancedAlgorithmManager:
 
     def __init__(self, key_manager: EnhancedKeyManager | None = None,
                  ibe_manager: IBEKeyManager | None = None):
+        """Initialize the enhanced algorithm manager.
+
+        Args:
+            key_manager: Optional EnhancedKeyManager for key operations.
+            ibe_manager: Optional IBEKeyManager for identity-based operations.
+        """
         self.key_manager = key_manager
         self.ibe_manager = ibe_manager
 

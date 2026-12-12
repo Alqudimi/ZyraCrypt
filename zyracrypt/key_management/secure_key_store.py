@@ -1,3 +1,5 @@
+"""JSON-backed keystore for named symmetric keys with optional expiration."""
+
 
 import json
 import os
@@ -6,7 +8,13 @@ from typing import Any
 
 
 class SecureKeyStore:
+    """Stores named keys in a JSON file and enforces expiration on retrieval."""
     def __init__(self, storage_path: str = "./key_store.json"):
+        """Initialize the keystore.
+
+        Args:
+            storage_path: Path of the JSON keystore file.
+        """
         self.storage_path = storage_path
         self.keys: dict[str, dict[str, Any]] = self._load_keys()
 

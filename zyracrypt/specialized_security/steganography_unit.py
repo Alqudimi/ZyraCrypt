@@ -1,10 +1,14 @@
+"""LSB steganography: hide byte payloads inside images (requires pillow)."""
+
 
 
 from PIL import Image
 
 
 class SteganographyUnit:
+    """Hides/extracts byte payloads in image pixels via LSB steganography."""
     def __init__(self):
+        """Initialize the steganography unit."""
         pass
 
     def _bytes_to_binary(self, data: bytes) -> str:
