@@ -38,7 +38,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
 - [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
 - [ ] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
-- [ ] 🟢 Write the remaining public docstrings (~110 ruff D10x findings in module/class/init positions) so D10x can leave the lint ignore list
+- [x] 🟢 Write the remaining public docstrings (~110 ruff D10x findings in module/class/init positions) so D10x can leave the lint ignore list (done 2026-12-13: all 117 findings closed — 22 module, 23 class, 12 method, 1 function, 2 magic-method, 57 `__init__` docstrings written with Google-style Args/Raises sections where parameters exist; `D100`–`D107` removed from the ruff ignore list so the lint gate now *enforces* docstrings; suite 388 passed + 3 justified skips)
 
 ## Week 4 — ecosystem & release polish
 
@@ -321,5 +321,30 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   CHANGELOG Unreleased entry. No PyPI release (1/3 round; 3/3 bumps
   and publishes). Atomic commits: feature (feat), docs + ROADMAP
   (docs).
+
+- **2026-12-13 (02:00)** — Docs & release round (3/3). **Released v2.5.0
+  to PyPI** (minor bump: new streaming feature): version 2.4.0 → 2.5.0 in
+  `pyproject.toml` + `zyracrypt/__init__.py`, CHANGELOG `[Unreleased]`
+  promoted to `[2.5.0] — 2026-12-13`, suite green (388 passed + 3
+  justified skips), `python -m build` + `twine check` PASSED, uploaded
+  and verified at pypi.org/pypi/zyracrypt/json, tag `v2.5.0` pushed,
+  GitHub Release created via API (publish.yml ran automatically and
+  completed successfully — idempotent upload skipped as expected), CI
+  green on the release commit. **Docs depth per ROADMAP item "write the
+  remaining public docstrings": all 117 remaining ruff D10x findings
+  closed** (22 module / 23 class / 12 method / 1 function / 2 magic /
+  57 `__init__` docstrings, Google style with Args/Raises sections),
+  and `D100`–`D107` removed from the ruff ignore list — the lint gate
+  now enforces docstring presence (still green). **Example accuracy
+  re-verified by execution**: 14 documented StreamingEncryption
+  examples/claims from docs/04 §7 + docs/07 executed and confirmed
+  (meta keys, kdf values, empty/exact-multiple final chunk, tamper →
+  StreamAuthenticationError, truncation → explicit error, partial
+  output removed on failure, UserWarning on weak passwords, 1.5 MiB
+  hash-identical round trip); doc-import checker 216/217 (single
+  failure is the intentionally-absent flask extra, example verified in
+  an earlier round). CHANGELOG gained an `[Unreleased]` Documentation
+  section. Atomic commits: release (chore(release)), docstrings + gate
+  (docs), progress logs (docs).
 
 *(append one line per completed session — date, what, version if released)*
