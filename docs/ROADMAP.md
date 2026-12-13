@@ -403,4 +403,29 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   gates green. CHANGELOG `[Unreleased]` gained a Fixed section. No PyPI
   release (2/3 round).
 
+- **2026-12-14 (02:00)** — Docs & release round (3/3). **Released
+  v2.6.0 to PyPI** (minor bump: the `SecureKeyStore.rotate` feature).
+  Reviewed the changes since v2.5.0 (`git log v2.5.0..HEAD` +
+  pypi.org/pypi/zyracrypt/json): one feature (rotation), one security
+  fix round, docstring/docs work -> minor. Bumped the version in
+  `pyproject.toml` and `zyracrypt/__init__.py` together (2.6.0), turned
+  the CHANGELOG `[Unreleased]` into `[2.6.0] — 2026-12-14` and added a
+  Tests section (+15, streaming 100%). pytest green before building
+  (421 passed + 3 justified skips), ruff + black gates green. Built the
+  sdist + wheel, uploaded with twine, verified
+  pypi.org/pypi/zyracrypt/json shows 2.6.0 (2 files), tagged `v2.6.0`,
+  pushed main + tag, created the GitHub Release via the API (id
+  480668993); the `publish.yml` workflow ran on the release and
+  succeeded (idempotent — skipped the already-uploaded version). Docs
+  accuracy: all 14 documented `StreamingEncryption` claims re-verified
+  by execution; the doc import checker reports 218/219 (the single
+  failure is the intentionally absent flask extra, documented in
+  docs/18); the `docs/03` rotation example executed end to end and
+  every claim asserted (versions, migration window, expiration update,
+  `keep_history=0`, persistence); `docs/07` API reference updated for
+  the unified expiration enforcement of `get_key_version` and `docs/03`
+  gained the expiry/migration rule note (both folded into the release
+  commit). No code changes this round (docs + release only). Atomic
+  commits: release (chore(release)), progress logs (docs).
+
 *(append one line per completed session — date, what, version if released)*
