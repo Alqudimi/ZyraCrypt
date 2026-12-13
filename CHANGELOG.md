@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.0] — 2026-12-14
 
 ### Added
 - **`SecureKeyStore.rotate(key_id, new_key=None, *, expiration_days=None, keep_history=1)`** —
@@ -43,6 +43,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Development dependency `pytest` upgraded to 9.0.3+ (PYSEC-2026-1845);
   the runtime dependency tree (`cryptography`, `pynacl`, `argon2-cffi`,
   `pillow`) is clean under `pip-audit`.
+
+### Tests
+- **+15 tests** — 6 hardening tests for the `SecureKeyStore` fixes above
+  (expired current version rejected via `get_key_version`, historical
+  versions kept for migration while expired, failed-save rollback with
+  retry, corrupted and non-object store files) and 9 streaming guard
+  tests in `tests/test_streaming_round.py` (chunk-count ceilings on
+  encrypt/decrypt, per-chunk length-prefix tampering below the tag and
+  beyond the header `chunk_size`, unknown header kdf/algorithm ids,
+  partial-output cleanup on `encrypt_file` failure, both
+  `_remove_quietly` paths). `core_cryptography/streaming_encryption.py`
+  is now covered 100% (236/236 statements); the only uncovered core
+  lines left are the liboqs-conditional import/init. Suite: 421 passed
+  + 3 justified skips.
 
 ### Documentation
 - **Completed the public docstring surface** — every public module,
