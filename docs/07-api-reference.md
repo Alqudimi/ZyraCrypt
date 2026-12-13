@@ -50,6 +50,26 @@ secret = crypt.decrypt_text(blob)            # -> "رسالة سرية"
 
 فك تشفير ملف؛ الإخراج الافتراضي يزيل اللاحقة `.zc` (أو يضيف `.decrypted` إن لم توجد).
 
+#### `encrypt_stream(reader, writer, *, algorithm=None, chunk_size=None) -> dict`
+
+غلاف ملاءمة فوق `StreamingEncryption` يعيد استخدام كلمة مرور النسخة: يشفر أي دفق ثنائي إلى دفق `ZCS v1` بذاكرة ثابتة — مفتاح جديد مشتق بـ scrypt تحت ملح عشوائي لكل رسالة، وكل مقطع مصادق مستقلًا (ملفات كبيرة بلا تحميل كامل في الذاكرة). المعاملات اختيارية: `algorithm` (`"aes-256-gcm"` الافتراضي أو `"chacha20-poly1305"`) و`chunk_size` (1 بايت إلى 64 MiB، الافتراضي 1 MiB). يعيد بيانات وصفية: `algorithm` و`kdf` (`"scrypt"`) و`chunks` و`plaintext_bytes`. يرفع `TypeError` إن لم يملك `reader` دالة `read()` أو `writer` دالة `write()` أو لخيارات بنوع خاطئ، و`ValueError` لـ `chunk_size` خارج النطاق أو اسم خوارزمية غير معروف. ملاحظة: مسار التدفق يستخدم دائمًا معاملات scrypt الخاصة بوحدة التدفق (n=2**14, r=8, p=1) وخيارات `scrypt_n`/`scrypt_r`/`scrypt_p` الخاصة بالنسخة تنطبق على حاويات ZC1 فقط.
+
+**مثال:**
+```python
+with open("big.bin", "rb") as src, open("big.bin.zcs", "wb") as dst:
+    meta = crypt.encrypt_stream(src, dst)       # -> metadata dict
+```
+
+#### `decrypt_stream(reader, writer) -> dict`
+
+فك تشفير دفق `ZCS v1` ناتج عن `encrypt_stream` (أو `StreamingEncryption.from_password` بنفس كلمة المرور). يتحقق من كل مقطع قبل كتابة نصه، فلا ينتج عن العبث أو إعادة الترتيب أو الاقتطاع مخرج جزئي. أخطاء كلمة المرور والعبث ترفع `WrongPasswordError`، وسبل الصيغة التالفة (سحر خاطئ، اقتطاع، إصدار غير مدعوم) ترفع `CorruptedDataError` — بنفس عقد `decrypt_bytes`.
+
+**مثال:**
+```python
+with open("big.bin.zcs", "rb") as src, open("big.bin.out", "wb") as dst:
+    crypt.decrypt_stream(src, dst)
+```
+
 #### `generate_password(length=24, alphabet=None) -> str` (static)
 
 توليد كلمة مرور عشوائية آمنة تشفيريًا (افتراضيًا URL-safe).

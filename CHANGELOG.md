@@ -5,6 +5,29 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **`SimpleCrypt.encrypt_stream(reader, writer, *, algorithm=None, chunk_size=None)`**
+  and **`SimpleCrypt.decrypt_stream(reader, writer)`** — the first open
+  ROADMAP item: a beginner-friendly convenience wrapper over
+  `StreamingEncryption` that reuses the instance's password. Streams are
+  ZCS v1 messages (fresh scrypt key per stream under a random
+  per-message salt, independently authenticated chunks, constant
+  memory), so very large files no longer need to be buffered — while
+  failures surface as SimpleCrypt's usual exceptions: wrong password or
+  tampering raises `WrongPasswordError`, malformed streams raise
+  `CorruptedDataError` (mirroring `decrypt_bytes`). Optional
+  `algorithm` (`"aes-256-gcm"`/`"chacha20-poly1305"`) and `chunk_size`
+  (1 byte – 64 MiB) passthrough; non-stream arguments fail with a clear
+  `TypeError`. Covered by 17 new tests in
+  `tests/test_simplecrypt_streaming.py` (happy: BytesIO/file-handle
+  round trips, both algorithms, multi-chunk, empty input, non-seekable
+  readers, cross-compatibility with
+  `StreamingEncryption.from_password`, fresh salt per stream; failure:
+  wrong password, tampered chunk, truncated and garbage streams,
+  missing `read()`/`write()`, invalid options).
+
 ## [2.6.0] — 2026-12-14
 
 ### Added

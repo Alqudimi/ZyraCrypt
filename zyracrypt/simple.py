@@ -43,6 +43,12 @@ Typical usage::
     crypt.encrypt_file("report.pdf")            # -> report.pdf.zc
     crypt.decrypt_file("report.pdf.zc")         # -> report.pdf
 
+    # Large files (streamed, constant memory)
+    with open("big.bin", "rb") as src, open("big.bin.zcs", "wb") as dst:
+        crypt.encrypt_stream(src, dst)
+    with open("big.bin.zcs", "rb") as src, open("big.bin.out", "wb") as dst:
+        crypt.decrypt_stream(src, dst)
+
 This module is intentionally small: for key-based control (custom
 algorithms, associated data, PQC hybrid encryption) use
 :class:`zyracrypt.core_cryptography.encryption_framework.EncryptionFramework`.
@@ -57,6 +63,12 @@ from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+
+from .core_cryptography.streaming_encryption import (
+    StreamAuthenticationError,
+    StreamFormatError,
+    StreamingEncryption,
+)
 
 __all__ = [
     "SimpleCrypt",
@@ -274,8 +286,122 @@ class SimpleCrypt:
         return out
 
     # ------------------------------------------------------------------
+    # Streaming API (ZCS v1 convenience wrappers)
+    # ------------------------------------------------------------------
+    def encrypt_stream(
+        self,
+        reader,
+        writer,
+        *,
+        algorithm=None,
+        chunk_size=None,
+    ) -> dict:
+        """Stream-encrypt from ``reader`` to ``writer`` with constant memory.
+
+        A convenience wrapper over
+        :class:`zyracrypt.core_cryptography.streaming_encryption.StreamingEncryption`
+        that reuses this instance's password. Every stream is a fresh
+        `ZCS v1` message: a new 256-bit key is derived from the password
+        with scrypt under a random per-message salt, and every chunk is
+        authenticated independently, so no key or nonce material is ever
+        reused. Best suited for large files that should not be buffered
+        in memory — use :meth:`encrypt_file` for small files.
+
+        Args:
+            reader: A blocking binary input stream (anything with a
+                ``read()`` method; seekable or not).
+            writer: A binary output stream (anything with a ``write()``
+                method).
+            algorithm: Optional cipher name (``"aes-256-gcm"`` or
+                ``"chacha20-poly1305"``); the streaming module's default
+                (AES-256-GCM) is used when omitted.
+            chunk_size: Optional plaintext bytes per authenticated chunk
+                (1 to 64 MiB); the streaming module's 1 MiB default is
+                used when omitted. Note the streaming path always uses
+                the streaming module's own scrypt parameters
+                (n=2**14, r=8, p=1) and salt handling — the instance's
+                ``scrypt_n``/``scrypt_r``/``scrypt_p`` options apply to
+                the ZC1 container API only.
+
+        Returns:
+            A metadata dict with ``algorithm``, ``kdf`` (``"scrypt"``),
+            ``chunks`` and ``plaintext_bytes``.
+
+        Raises:
+            TypeError: If ``reader`` has no ``read()``, ``writer`` has no
+                ``write()``, or an option has the wrong type.
+            ValueError: If ``chunk_size`` is out of range or
+                ``algorithm`` is unknown.
+        """
+        self._validate_stream_args(reader, writer)
+        options = {}
+        if algorithm is not None:
+            options["algorithm"] = algorithm
+        if chunk_size is not None:
+            options["chunk_size"] = chunk_size
+        return self._stream_encryptor().encrypt_stream(reader, writer, **options)
+
+    def decrypt_stream(self, reader, writer) -> dict:
+        """Decrypt a ZCS stream from ``reader`` into ``writer``.
+
+        The counterpart of :meth:`encrypt_stream`. Every chunk is
+        verified before its plaintext is written, so tampering,
+        reordering and truncation are rejected instead of yielding
+        partial output. Failures surface as this class's usual
+        beginner-friendly exceptions (see Raises), mirroring
+        :meth:`decrypt_bytes`.
+
+        Args:
+            reader: A blocking binary input stream over the ZCS stream.
+            writer: A binary output stream receiving the plaintext.
+
+        Returns:
+            A metadata dict with ``algorithm``, ``kdf``, ``chunks`` and
+            ``plaintext_bytes``.
+
+        Raises:
+            TypeError: If ``reader`` has no ``read()`` or ``writer`` has
+                no ``write()``.
+            WrongPasswordError: If the password is wrong or any chunk
+                fails authentication.
+            CorruptedDataError: If the stream is malformed (bad magic,
+                truncated, unsupported version or chunk layout).
+        """
+        self._validate_stream_args(reader, writer)
+        try:
+            return self._stream_encryptor().decrypt_stream(reader, writer)
+        except StreamAuthenticationError as exc:
+            raise WrongPasswordError(
+                "Decryption failed: wrong password or data was modified."
+            ) from exc
+        except StreamFormatError as exc:
+            raise CorruptedDataError(f"Malformed ZCS stream: {exc}") from exc
+
+    # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+    @staticmethod
+    def _validate_stream_args(reader, writer) -> None:
+        """Validate that reader/writer look like blocking binary streams.
+
+        Raises:
+            TypeError: If ``reader`` lacks a callable ``read()`` or
+                ``writer`` lacks a callable ``write()``.
+        """
+        if not (hasattr(reader, "read") and callable(reader.read)):
+            raise TypeError("reader must be a binary stream with a read() method")
+        if not (hasattr(writer, "write") and callable(writer.write)):
+            raise TypeError("writer must be a binary stream with a write() method")
+
+    def _stream_encryptor(self) -> StreamingEncryption:
+        """Build the password-based streaming encryptor for this password.
+
+        Returns:
+            A password-mode :class:`StreamingEncryption` bound to the
+            same password as this instance (scrypt per message, ZCS v1).
+        """
+        return StreamingEncryption.from_password(self._password.decode("utf-8"))
+
     @staticmethod
     def generate_password(length: int = 24, alphabet: str | None = None) -> str:
         """Generate a cryptographically random password.

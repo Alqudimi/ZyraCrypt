@@ -19,13 +19,14 @@ One class, one password, and strong authenticated encryption
 2. [Text encryption](#text-encryption)
 3. [Bytes encryption](#bytes-encryption)
 4. [File encryption](#file-encryption)
-5. [Generating strong passwords and keys](#generating-strong-passwords-and-keys)
-6. [The .zc container format](#the-zc-container-format)
-7. [Error handling](#error-handling)
-8. [Security model — what is and isn't protected](#security-model)
-9. [Performance notes](#performance-notes)
-10. [SimpleCrypt vs EncryptionFramework](#simplecrypt-vs-encryptionframework)
-11. [Complete examples](#complete-examples)
+5. [Streaming large files](#streaming-large-files)
+6. [Generating strong passwords and keys](#generating-strong-passwords-and-keys)
+7. [The .zc container format](#the-zc-container-format)
+8. [Error handling](#error-handling)
+9. [Security model — what is and isn't protected](#security-model)
+10. [Performance notes](#performance-notes)
+11. [SimpleCrypt vs EncryptionFramework](#simplecrypt-vs-encryptionframework)
+12. [Complete examples](#complete-examples)
 
 ---
 
@@ -74,6 +75,37 @@ Rules of the file API:
 - Encryption never deletes or modifies the original file.
 - Decryption default output: strip `.zc`; otherwise append `.decrypted`.
 - Missing files raise `FileNotFoundError`; nothing is half-written.
+
+## Streaming large files
+
+For files too big to keep in memory, `encrypt_stream`/`decrypt_stream`
+encrypt in constant memory (ZCS v1 format: 1 MiB authenticated chunks
+by default, a fresh scrypt key per stream derived from the same
+password):
+
+```python
+with open("backup.tar", "rb") as src, open("backup.tar.zcs", "wb") as dst:
+    meta = crypt.encrypt_stream(src, dst)   # metadata: algorithm, kdf, chunks, plaintext_bytes
+
+with open("backup.tar.zcs", "rb") as src, open("backup.tar.out", "wb") as dst:
+    crypt.decrypt_stream(src, dst)
+```
+
+Notes:
+
+- Tunable options: `algorithm="chacha20-poly1305"` and `chunk_size`
+  (1 byte to 64 MiB).
+- Every chunk is authenticated before its plaintext is written —
+  tampering, reordering and truncation fail with the usual
+  `WrongPasswordError` / `CorruptedDataError`.
+- Works with any binary reader/writer (sockets, pipes, `BytesIO`),
+  seekable or not.
+- The streaming path always uses the streaming module's own scrypt
+  parameters (n=2**14, r=8, p=1); the instance's
+  `scrypt_n`/`scrypt_r`/`scrypt_p` options apply to the ZC1 container
+  API only.
+- For small files prefer `encrypt_file`/`decrypt_file` (single-shot
+  `.zc` containers).
 
 ## Generating strong passwords and keys
 

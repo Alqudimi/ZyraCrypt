@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Encrypt and decrypt any file with one password (SimpleCrypt file API).
 
+Also demonstrates the streaming API for files too big to keep in memory.
+
 Run:  python examples/file_encryption.py [file-to-encrypt]
 
 With no argument the script creates a sample file for you, so it can be
@@ -42,6 +44,18 @@ def main() -> None:
 
         assert restored.read_bytes() == src.read_bytes()
         print("round-trip verified")
+
+        # Streaming API: same password, constant memory, ZCS v1 chunks.
+        zcs = src.with_name(src.name + ".zcs")
+        streamed_back = src.with_name(src.name + ".streamed")
+        with src.open("rb") as r, zcs.open("wb") as w:
+            meta = crypt.encrypt_stream(r, w, chunk_size=64)
+        print(f"streamed -> {zcs} ({meta['chunks']} chunks, {meta['algorithm']})")
+
+        with zcs.open("rb") as r, streamed_back.open("wb") as w:
+            crypt.decrypt_stream(r, w)
+        assert streamed_back.read_bytes() == src.read_bytes()
+        print("streaming round-trip verified")
     finally:
         if demo_dir is not None:
             demo_dir.cleanup()

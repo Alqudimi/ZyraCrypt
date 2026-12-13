@@ -27,7 +27,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🔴 `zyracrypt benchmark` CLI command + `docs/15` benchmarks update (done 2026-12-11: real AES-256-GCM vs ChaCha20-Poly1305 throughput, fresh nonce per op, round-trip verified before timing; `--size`/`--iterations`/`--json`; usage errors exit 2; quick-benchmark section added to docs/15 and full command section to docs/16 EN+AR; README quickstarts updated; tests in `tests/test_benchmark_round.py`)
 - [x] 🔴 Streaming encryption API for very large files (chunked AES-GCM / ChaCha20 — no full-file buffering) (done 2026-12-12: `StreamingEncryption` in `core_cryptography/streaming_encryption.py` — `ZCS v1` self-describing wire format, per-chunk HKDF-SHA256 nonces under a fresh 16-byte message seed, AAD binds header+chunk index+final flag so tampering/reordering/substitution/truncation (even to the bare header) all fail loudly; raw 256-bit key and scrypt password modes; `encrypt_stream`/`decrypt_stream` (read/write only, non-seekable OK) + `encrypt_file`/`decrypt_file` with partial-output cleanup; 33 tests in `tests/test_streaming_round.py`; docs/04 §7 guide + docs/07 API reference + README feature rows; exported from `zyracrypt`)
 - [x] 🟠 Key rotation helper: `SecureKeyStore.rotate(...)` with re-encryption of stored keys (done 2026-12-13: `rotate(key_id, new_key=None, *, expiration_days=None, keep_history=1)` — atomic store rewrite (temp file + os.replace), bounded previous-version history for the re-encryption migration window via the new `get_key_version(key_id, version)`, key length preserved on auto-rotation, optional per-rotation expiration update, legacy store files supported; 18 tests in `tests/test_key_rotation_round.py` covering happy + failure paths; docs/03 rotation guide + docs/07 API reference updated)
-- [ ] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming
+- [x] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming (done 2026-12-14: `encrypt_stream(reader, writer, *, algorithm=None, chunk_size=None)` + `decrypt_stream(reader, writer)` on `SimpleCrypt` — delegates to `StreamingEncryption.from_password` with the instance's password, so streams are ZCS v1 messages with a fresh scrypt key per stream and independently authenticated chunks; failures surface as SimpleCrypt's usual `WrongPasswordError`/`CorruptedDataError` (mirroring `decrypt_bytes`), non-stream arguments raise a clear `TypeError`; 17 tests in `tests/test_simplecrypt_streaming.py` covering BytesIO/file-handle round trips, both algorithms, multi-chunk and empty inputs, non-seekable readers, cross-compatibility with the module API, wrong password/tamper/truncation/garbage/arg-type failures; docs/07 entries, streaming section in docs/17 EN+AR, README/README_AR Everyone-API rows, streaming demo added to examples/file_encryption.py)
 - [ ] 🟢 Fernet-compatible envelope (interoperate with `cryptography.fernet`)
 
 ## Week 3 — quality, security & docs depth
@@ -427,5 +427,33 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   gained the expiry/migration rule note (both folded into the release
   commit). No code changes this round (docs + release only). Atomic
   commits: release (chore(release)), progress logs (docs).
+
+- **2026-12-14 (06:00)** — Development round (1/3). Implemented the
+  first open ROADMAP item: **`SimpleCrypt.encrypt_stream` /
+  `decrypt_stream`** — a beginner-friendly streaming wrapper over
+  `StreamingEncryption`. `encrypt_stream(reader, writer, *,
+  algorithm=None, chunk_size=None)` delegates to
+  `StreamingEncryption.from_password` with the instance's password, so
+  every stream is a ZCS v1 message: fresh scrypt key per stream under a
+  random per-message salt, independently authenticated chunks, constant
+  memory. `decrypt_stream` translates failures into SimpleCrypt's usual
+  beginner contract — wrong password/tampering -> `WrongPasswordError`,
+  malformed stream -> `CorruptedDataError` (mirroring
+  `decrypt_bytes`); non-stream arguments raise a clear `TypeError`.
+  Optional `algorithm`/`chunk_size` passthrough (AES-256-GCM default,
+  1 byte-64 MiB chunks); the instance's ZC1 scrypt options intentionally
+  do not affect the streaming path (documented). Tests: 17 new in
+  `tests/test_simplecrypt_streaming.py` (happy: BytesIO/file-handle
+  round trips, both algorithms, multi-chunk + empty inputs,
+  non-seekable readers, cross-compatibility with the module API, fresh
+  salt per stream; failure: wrong password, tampered chunk, truncated
+  and garbage streams, missing read()/write(), invalid options). Suite:
+  438 passed + 3 justified skips; ruff + black gates green. Docs:
+  docs/07 API reference entries with examples, "Streaming large files"
+  section in docs/17 EN+AR, README/README_AR Everyone-API rows now
+  mention streams, streaming demo added to
+  `examples/file_encryption.py` (executed standalone: both round trips
+  verified). CHANGELOG `[Unreleased]` Added entry. No version bump and
+  no PyPI release (1/3 round).
 
 *(append one line per completed session — date, what, version if released)*

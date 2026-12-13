@@ -207,7 +207,7 @@ Full guide (all 9 commands, exit codes, examples): **[docs/16-cli-guide.md](docs
 | **Data protection** | Secure memory zeroing, compression, obfuscation, data type manager | data_protection |
 | **Specialized security** | File encryption, secure sessions, secure deletion, steganography (images) | specialized_security |
 | **Advanced research** | Homomorphic encryption, IBE, group E2E, white-box crypto, side-channel protection, tamper-resistant structures, audit log | advanced_features |
-| **Everyone API** | `SimpleCrypt` (password → encrypted text/bytes/files) | zyracrypt.simple |
+| **Everyone API** | `SimpleCrypt` (password → encrypted text/bytes/files/streams) | zyracrypt.simple |
 | **CLI** | `zyracrypt` command: encrypt/decrypt/keygen/hash/info | zyracrypt.cli |
 
 ## 📚 Complete documentation
