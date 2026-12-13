@@ -20,10 +20,33 @@ class SecureKeyStore:
         self.keys: dict[str, dict[str, Any]] = self._load_keys()
 
     def _load_keys(self) -> dict[str, dict[str, Any]]:
-        if os.path.exists(self.storage_path):
-            with open(self.storage_path) as f:
-                return json.load(f)
-        return {}
+        """Load the keystore file and validate its structure.
+
+        Returns:
+            The parsed keystore (an empty dict when the file does not
+            exist yet).
+
+        Raises:
+            ValueError: If the file exists but is not valid JSON or its
+                top level is not a JSON object (corrupted or tampered
+                store) — with a message naming the offending file.
+        """
+        if not os.path.exists(self.storage_path):
+            return {}
+        with open(self.storage_path) as f:
+            try:
+                data = json.load(f)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"Keystore file {self.storage_path} is corrupted "
+                    f"(invalid JSON): {exc}"
+                ) from exc
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"Keystore file {self.storage_path} is corrupted "
+                f"(expected a JSON object, got {type(data).__name__})."
+            )
+        return data
 
     def _save_keys(self):
         """Persist the store atomically (write to a temp file, then replace)."""
@@ -101,7 +124,8 @@ class SecureKeyStore:
         encrypted with the old version can be decrypted and re-encrypted
         with the new one (re-encryption migration). The store file is
         rewritten atomically, so an interrupted rotation cannot corrupt
-        the keystore.
+        the keystore; if persisting fails, the in-memory store keeps the
+        pre-rotation material as well.
 
         Args:
             key_id: Identifier of the key to rotate.
@@ -160,22 +184,33 @@ class SecureKeyStore:
         )
         history = history[-keep_history:] if keep_history > 0 else []
 
-        entry["key_material"] = fresh.hex()
-        entry["version"] = old_version + 1
-        entry["history"] = history
-        entry["created_at"] = now.isoformat()
+        new_entry = dict(entry)
+        new_entry["key_material"] = fresh.hex()
+        new_entry["version"] = old_version + 1
+        new_entry["history"] = history
+        new_entry["created_at"] = now.isoformat()
         if expiration_days is not None:
-            entry["expiration_date"] = (
+            new_entry["expiration_date"] = (
                 now + timedelta(days=expiration_days)
             ).isoformat()
-        self._save_keys()
+
+        # Persist first, then commit to memory: if the write fails the
+        # in-memory store must keep the pre-rotation material, so a failed
+        # rotation is atomic on disk *and* in memory.
+        backup = self.keys
+        self.keys = {**self.keys, key_id: new_entry}
+        try:
+            self._save_keys()
+        except BaseException:
+            self.keys = backup
+            raise
 
         return {
             "key_id": key_id,
-            "version": entry["version"],
+            "version": new_entry["version"],
             "key_length": len(fresh),
-            "created_at": entry["created_at"],
-            "expiration_date": entry["expiration_date"],
+            "created_at": new_entry["created_at"],
+            "expiration_date": new_entry["expiration_date"],
             "previous_versions": [h["version"] for h in history],
         }
 
@@ -185,8 +220,11 @@ class SecureKeyStore:
         Args:
             key_id: Identifier of the key.
             version: Version to retrieve; the current version is always
-                available, older ones only while inside the bounded
-                history kept by :meth:`rotate`.
+                available (subject to the same expiration check as
+                :meth:`get_key`), older ones only while inside the
+                bounded history kept by :meth:`rotate`. Historical
+                versions stay retrievable regardless of expiration —
+                they exist for the re-encryption migration window.
 
         Returns:
             The key material for that version.
@@ -202,7 +240,14 @@ class SecureKeyStore:
         if not isinstance(version, int) or isinstance(version, bool):
             raise TypeError("version must be an int.")
         if version == entry.get("version", 1):
+            # Same expiration enforcement as get_key: the current version
+            # of an expired key must not stay usable through this path.
+            if entry.get("expiration_date"):
+                if datetime.now() > datetime.fromisoformat(entry["expiration_date"]):
+                    raise ValueError(f"Key with ID {key_id} has expired.")
             return bytes.fromhex(entry["key_material"])
+        # Historical versions stay retrievable regardless of expiration:
+        # they exist for the bounded re-encryption migration window.
         for item in entry.get("history", []):
             if item["version"] == version:
                 return bytes.fromhex(item["material"])

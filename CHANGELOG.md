@@ -19,11 +19,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   material). New `get_key_version(key_id, version)` retrieves current or
   historical material; `list_keys()` now reports the version. Works on
   stores written by older versions (entries without `version`/`history`
-  fields). Covered by 18 new tests in `tests/test_key_rotation_round.py`
+  fields). Covered by 24 new tests in `tests/test_key_rotation_round.py`
   (happy paths: auto/explicit rotation, bounded history, migration
   window, persistence, legacy files; failure paths: unknown key, empty
   or non-bytes material, invalid `keep_history`/`expiration_days`,
   unavailable or non-int versions).
+
+### Fixed
+- **`SecureKeyStore.get_key_version` now enforces expiration on the current
+  version** (same check as `get_key`): an expired key could previously be
+  fetched through the version path, silently bypassing the expiration
+  policy. Historical versions stay retrievable regardless of expiration —
+  they exist for the bounded re-encryption migration window.
+- **`SecureKeyStore.rotate` is now atomic in memory too** — it previously
+  mutated the in-memory entry before persisting, so a failed save (disk
+  full, permissions) left memory holding the new material while the file
+  still held the old one; the rotation is now committed only after the
+  store is successfully written, and retries cleanly afterwards.
+- **`SecureKeyStore` validates the store file on load** — a corrupted or
+  tampered keystore (invalid JSON or a non-object top level) now fails
+  fast with a clear `ValueError` naming the file instead of a raw
+  `JSONDecodeError` or confusing downstream failures.
+- Development dependency `pytest` upgraded to 9.0.3+ (PYSEC-2026-1845);
+  the runtime dependency tree (`cryptography`, `pynacl`, `argon2-cffi`,
+  `pillow`) is clean under `pip-audit`.
 
 ### Documentation
 - **Completed the public docstring surface** — every public module,

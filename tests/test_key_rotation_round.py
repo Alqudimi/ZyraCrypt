@@ -175,3 +175,75 @@ def test_expired_current_key_still_rejected(store):
     s.store_key("short-lived", b"\x07" * 16, expiration_days=-1)  # already past
     with pytest.raises(ValueError, match="expired"):
         s.get_key("short-lived")
+
+
+# ------------------------------------------- security hardening (12-14) --
+def test_get_key_version_rejects_expired_current_version(store):
+    """The current version is subject to the same expiration check as get_key."""
+    s = SecureKeyStore(str(store.storage_path))
+    s.store_key("short-lived", b"\x07" * 16, expiration_days=-1)  # already past
+    with pytest.raises(ValueError, match="expired"):
+        s.get_key_version("short-lived", 1)
+
+
+def test_expired_key_history_stays_available_for_migration(store):
+    """Historical versions remain retrievable for the migration window even
+    when the current version's policy has expired."""
+    s = SecureKeyStore(str(store.storage_path))
+    s.store_key("legacy", b"\x0A" * 16, expiration_days=-1)
+    s.rotate("legacy", new_key=b"\x0B" * 16)
+    # current version: expired -> rejected
+    with pytest.raises(ValueError, match="expired"):
+        s.get_key_version("legacy", 2)
+    # history: still retrievable for re-encryption migration
+    assert s.get_key_version("legacy", 1) == b"\x0A" * 16
+
+
+def test_rotate_failure_keeps_in_memory_state(store, monkeypatch):
+    """A failed save must not leave the memory store half-rotated."""
+
+    def boom(self):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(SecureKeyStore, "_save_keys", boom)
+    old = store.get_key("db-key")
+    with pytest.raises(OSError, match="disk full"):
+        store.rotate("db-key", new_key=b"\xEE" * 32)
+    # memory still holds the pre-rotation material and version
+    assert store.get_key("db-key") == old
+    assert store.keys["db-key"]["version"] == 1
+    assert store.keys["db-key"]["history"] == []
+    # the on-disk store is untouched as well
+    reopened = SecureKeyStore(str(store.storage_path))
+    assert reopened.get_key("db-key") == old
+
+
+def test_rotate_retries_after_failed_save(store, monkeypatch):
+    """A rotation that first failed can be retried cleanly afterwards."""
+
+    def boom(self):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(SecureKeyStore, "_save_keys", boom)
+    with pytest.raises(OSError):
+        store.rotate("db-key", new_key=b"\xEE" * 32)
+    monkeypatch.undo()
+    meta = store.rotate("db-key", new_key=b"\xEE" * 32)
+    assert meta["version"] == 2
+    assert store.get_key("db-key") == b"\xEE" * 32
+
+
+def test_corrupted_keystore_file_raises_clear_error(tmp_path):
+    """A store file that is not valid JSON fails with a clear message."""
+    path = tmp_path / "broken.json"
+    path.write_text("{not valid json at all")
+    with pytest.raises(ValueError, match="corrupted"):
+        SecureKeyStore(str(path))
+
+
+def test_non_object_keystore_file_raises_clear_error(tmp_path):
+    """A store file whose top level is not a JSON object is rejected."""
+    path = tmp_path / "list.json"
+    path.write_text("[1, 2, 3]")
+    with pytest.raises(ValueError, match="corrupted"):
+        SecureKeyStore(str(path))
