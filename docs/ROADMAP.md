@@ -374,4 +374,33 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   CHANGELOG `[Unreleased]` Added entry. No PyPI release (1/3 round).
   Atomic commits: feature (feat), docs + ROADMAP (docs).
 
+- **2026-12-14 (00:00)** — Quality round (2/3). Security review of the
+  newest changes (`git log -5`) found and fixed three `SecureKeyStore`
+  weaknesses: (1) `get_key_version` bypassed the expiration policy for
+  the current version — it now applies the same check as `get_key`
+  (historical versions stay retrievable for the migration window);
+  (2) `rotate` mutated the in-memory entry before persisting — a failed
+  save left memory holding the new material while the file still held
+  the old one; the rotation is now committed only after a successful
+  write (atomic in memory too, retry-safe); (3) the store file is
+  validated on load — corrupted/tampered keystores (invalid JSON or a
+  non-object top level) fail fast with a clear `ValueError` instead of
+  a raw `JSONDecodeError`. `pip-audit`: the runtime dependency tree is
+  clean (`cryptography` 51, `pynacl` 1.6.2, `argon2-cffi` 25.1,
+  `pillow` 13); dev `pytest` upgraded to 9.0.3+ (PYSEC-2026-1845).
+  Real-user test: wheel + sdist built, installed in a clean venv —
+  import, `SimpleCrypt` round trips (text/binary/file), CLI
+  `encrypt-text`/`decrypt-text` round trip, and all three `examples/`
+  scripts pass. Coverage: 9 new streaming guard tests in
+  `tests/test_streaming_round.py` (chunk-count ceilings via a patched
+  `_MAX_INDEX`, per-chunk length-prefix tampering, header kdf/algorithm
+  id validation, partial-output cleanup on `encrypt_file` failure,
+  `_remove_quietly` both paths) push
+  `core_cryptography/streaming_encryption.py` to 100%; the only
+  uncovered core lines left are the liboqs-conditional import/init in
+  `enhanced_algorithm_manager.py` (same skip category as the PQC
+  tests). Suite: 421 passed + 3 justified skips; `ruff` and `black`
+  gates green. CHANGELOG `[Unreleased]` gained a Fixed section. No PyPI
+  release (2/3 round).
+
 *(append one line per completed session — date, what, version if released)*
