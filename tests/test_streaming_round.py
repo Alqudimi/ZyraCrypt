@@ -14,6 +14,7 @@ import struct
 
 import pytest
 
+import zyracrypt.core_cryptography.streaming_encryption as streaming_module
 from zyracrypt import StreamingEncryption as ExportedStreamingEncryption
 from zyracrypt.core_cryptography.streaming_encryption import (
     StreamAuthenticationError,
@@ -25,6 +26,14 @@ KEY = hashlib.sha256(b"streaming-round-test-key").digest()
 
 HEADER_RAW_LEN = 27
 TAG_LEN = 16
+
+
+def _three_chunk_stream() -> bytes:
+    """A valid raw-key stream carrying three 64-byte chunks."""
+    enc = StreamingEncryption(KEY)
+    sink = io.BytesIO()
+    enc.encrypt_stream(io.BytesIO(b"\x00" * 192), sink, chunk_size=64)
+    return sink.getvalue()
 
 
 class OneByteReader:
@@ -312,3 +321,95 @@ class TestStreamingValidation:
             StreamingEncryption.from_password(b"bytes password")
         with pytest.raises(ValueError):
             StreamingEncryption.from_password("")
+
+
+# ------------------------------------------------- size/length guards (2/3) --
+class TestStreamingSizeGuards:
+    """Guard branches on chunk counts and per-chunk lengths.
+
+    The 2**32 chunk ceilings and the per-chunk length checks are hard to
+    reach with real data, so the chunk-count tests monkeypatch the module
+    constant and the length tests rewrite a chunk's 4-byte length prefix.
+    """
+
+    def test_encrypt_rejects_more_than_max_chunks(self, monkeypatch) -> None:
+        monkeypatch.setattr(streaming_module, "_MAX_INDEX", 1)
+        enc = StreamingEncryption(KEY)
+        with pytest.raises(StreamFormatError, match="message too large"):
+            enc.encrypt_stream(
+                io.BytesIO(b"\x00" * 192), io.BytesIO(), chunk_size=64
+            )
+
+    def test_decrypt_rejects_more_than_max_chunks(self, monkeypatch) -> None:
+        stream = _three_chunk_stream()
+        monkeypatch.setattr(streaming_module, "_MAX_INDEX", 1)
+        with pytest.raises(StreamFormatError, match="stream too large"):
+            StreamingEncryption(KEY).decrypt_stream(
+                io.BytesIO(stream), io.BytesIO()
+            )
+
+    def test_decrypt_rejects_chunk_shorter_than_tag(self) -> None:
+        stream = _three_chunk_stream()
+        buf = bytearray(stream)
+        # rewrite the first chunk's length prefix to a value below the tag
+        buf[HEADER_RAW_LEN:HEADER_RAW_LEN + 4] = struct.pack(">I", TAG_LEN - 1)
+        with pytest.raises(StreamFormatError, match="too short to carry a tag"):
+            StreamingEncryption(KEY).decrypt_stream(
+                io.BytesIO(bytes(buf)), io.BytesIO()
+            )
+
+    def test_decrypt_rejects_chunk_longer_than_header_chunk_size(self) -> None:
+        stream = _three_chunk_stream()
+        buf = bytearray(stream)
+        # a length prefix implying more plaintext than the header chunk_size
+        buf[HEADER_RAW_LEN:HEADER_RAW_LEN + 4] = struct.pack(">I", TAG_LEN + 65)
+        with pytest.raises(StreamFormatError, match="exceeds the header chunk_size"):
+            StreamingEncryption(KEY).decrypt_stream(
+                io.BytesIO(bytes(buf)), io.BytesIO()
+            )
+
+    def test_encrypt_file_cleans_up_partial_output_on_failure(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        enc = StreamingEncryption(KEY)
+        src = tmp_path / "plain.txt"
+        src.write_bytes(b"payload that fails mid-encryption")
+        dst = tmp_path / "out.zcs"
+
+        def boom(src_io, dst_io, **kwargs):
+            dst_io.write(b"partial garbage")  # dst is open -> must be cleaned up
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(enc, "encrypt_stream", boom)
+        with pytest.raises(RuntimeError, match="boom"):
+            enc.encrypt_file(src, dst)
+        assert not dst.exists()
+
+    def test_remove_quietly_deletes_existing_file(self, tmp_path) -> None:
+        target = tmp_path / "gone.zcs"
+        target.write_bytes(b"x")
+        StreamingEncryption._remove_quietly(target)
+        assert not target.exists()
+
+    def test_remove_quietly_ignores_missing_file(self, tmp_path) -> None:
+        missing = tmp_path / "never-was.zcs"
+        StreamingEncryption._remove_quietly(missing)  # must not raise
+        assert not missing.exists()
+
+    def test_parse_header_rejects_unknown_kdf_id(self) -> None:
+        stream = _three_chunk_stream()
+        buf = bytearray(stream)
+        buf[4] = 0x7F  # kdf id byte: neither raw-key nor scrypt
+        with pytest.raises(StreamFormatError, match="unsupported kdf id"):
+            StreamingEncryption(KEY).decrypt_stream(
+                io.BytesIO(bytes(buf)), io.BytesIO()
+            )
+
+    def test_parse_header_rejects_unknown_algorithm_id(self) -> None:
+        stream = _three_chunk_stream()
+        buf = bytearray(stream)
+        buf[5] = 0x7F  # algorithm id byte: not a registered algorithm
+        with pytest.raises(StreamFormatError, match="unsupported algorithm id"):
+            StreamingEncryption(KEY).decrypt_stream(
+                io.BytesIO(bytes(buf)), io.BytesIO()
+            )
