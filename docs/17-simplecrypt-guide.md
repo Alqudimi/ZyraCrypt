@@ -97,7 +97,11 @@ Notes:
   (1 byte to 64 MiB).
 - Every chunk is authenticated before its plaintext is written —
   tampering, reordering and truncation fail with the usual
-  `WrongPasswordError` / `CorruptedDataError`.
+  `WrongPasswordError` / `CorruptedDataError`. A wrong password fails
+  on the first chunk, so nothing is written; on a mid-stream failure
+  the chunks verified before it may already be in the writer — discard
+  whatever the writer received when the call raises (e.g. decrypt to a
+  temporary file and rename it into place only on success).
 - Works with any binary reader/writer (sockets, pipes, `BytesIO`),
   seekable or not.
 - The streaming path always uses the streaming module's own scrypt

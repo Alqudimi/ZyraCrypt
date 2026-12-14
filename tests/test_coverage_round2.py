@@ -23,6 +23,7 @@ import importlib
 import json
 import os
 import sys
+import types
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -596,3 +597,85 @@ class TestDataProtectionManager:
         blob = bytearray()
         self.dpm.zeroize_sensitive_data(blob)
         assert blob == bytearray()
+
+
+# ---------------------------------------------------------------------------
+# EnhancedAlgorithmManager: the optional advanced-features import block
+# ---------------------------------------------------------------------------
+
+_MISSING = object()
+
+
+class _DummyKEM:
+    """Stand-in for PQCKeyEncapsulation (constructor only)."""
+
+    def __init__(self, algorithm=None):
+        self.algorithm = algorithm
+
+
+class _DummySig:
+    """Stand-in for PQCDigitalSignature."""
+
+
+class _DummyHybrid:
+    """Stand-in for PQCHybridEncryption."""
+
+
+class TestEnhancedAlgorithmManagerOptionalImports:
+    """The module-level try/except chooses between a fully wired manager and
+    graceful degradation. The pre-2.1.0 top-level packages are gone, so the
+    import always fails at the first line and both the rest of the import
+    block and the PQC wiring in ``__init__`` stay unexercised. This test
+    injects dummy top-level modules, reloads the module to execute the
+    import block, verifies the wiring, and finally restores the degraded
+    state. Runs last in this file because reload re-creates the module's
+    class objects (the file's own earlier imports keep the originals).
+    """
+
+    def test_advanced_features_wired_when_importable(self):
+        eam = importlib.import_module(
+            "zyracrypt.core_cryptography.enhanced_algorithm_manager"
+        )
+
+        adv_pkg = types.ModuleType("advanced_features")
+        adv_pkg.__path__ = []
+        ibe_mod = types.ModuleType("advanced_features.ibe_cryptography")
+        ibe_mod.IBEKeyManager = type("IBEKeyManager", (), {})
+        pqc_mod = types.ModuleType("advanced_features.pqc_cryptography")
+        pqc_mod.PQCKeyEncapsulation = _DummyKEM
+        pqc_mod.PQCDigitalSignature = _DummySig
+        pqc_mod.PQCHybridEncryption = _DummyHybrid
+        pqc_mod.select_pqc_algorithm = lambda level: ("Kyber768", "Dilithium3")
+        km_pkg = types.ModuleType("key_management")
+        km_pkg.__path__ = []
+        ekm_mod = types.ModuleType("key_management.enhanced_key_manager")
+        ekm_mod.EnhancedKeyManager = type("EnhancedKeyManager", (), {})
+
+        injected = {
+            "advanced_features": adv_pkg,
+            "advanced_features.ibe_cryptography": ibe_mod,
+            "advanced_features.pqc_cryptography": pqc_mod,
+            "key_management": km_pkg,
+            "key_management.enhanced_key_manager": ekm_mod,
+        }
+        saved = {name: sys.modules.get(name, _MISSING) for name in injected}
+        sys.modules.update(injected)
+        try:
+            reloaded = importlib.reload(eam)
+            assert reloaded.ADVANCED_FEATURES_AVAILABLE is True
+            mgr = reloaded.EnhancedAlgorithmManager()
+            assert isinstance(mgr.pqc_kem, _DummyKEM)
+            assert isinstance(mgr.pqc_sig, _DummySig)
+            assert isinstance(mgr.pqc_hybrid, _DummyHybrid)
+            scheme = mgr.create_hybrid_encryption_scheme(
+                reloaded.SecurityLevel.QUANTUM_RESISTANT
+            )
+            assert scheme["components"]["key_encapsulation"] == "Kyber768"
+            assert scheme["components"]["digital_signature"] == "Dilithium3"
+        finally:
+            for name, original in saved.items():
+                if original is _MISSING:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = original
+            importlib.reload(eam)  # back to the degraded (flag=False) state

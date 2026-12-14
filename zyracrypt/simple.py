@@ -346,10 +346,16 @@ class SimpleCrypt:
 
         The counterpart of :meth:`encrypt_stream`. Every chunk is
         verified before its plaintext is written, so tampering,
-        reordering and truncation are rejected instead of yielding
-        partial output. Failures surface as this class's usual
-        beginner-friendly exceptions (see Raises), mirroring
-        :meth:`decrypt_bytes`.
+        reordering and truncation are rejected with an error and no
+        unverified data is ever written. Failures surface as this
+        class's usual beginner-friendly exceptions (see Raises),
+        mirroring :meth:`decrypt_bytes`.
+
+        Decryption is streamed, so on a mid-stream failure the chunks
+        verified before the failure are already in ``writer``: discard
+        whatever the writer received whenever this method raises (a
+        wrong password always fails on the first chunk, leaving the
+        writer empty).
 
         Args:
             reader: A blocking binary input stream over the ZCS stream.

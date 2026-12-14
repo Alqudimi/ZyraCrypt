@@ -28,6 +28,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wrong password, tampered chunk, truncated and garbage streams,
   missing `read()`/`write()`, invalid options).
 
+### Fixed
+- **Streaming decryption failure boundary documented and pinned** — the
+  docstrings of `SimpleCrypt.decrypt_stream` and
+  `StreamingEncryption.decrypt_stream` (plus the streaming sections of
+  `docs/17-simplecrypt-guide.md` and `docs/17-simplecrypt-guide-ar.md`)
+  over-promised "no partial output": in reality every chunk is written
+  only *after* it authenticates, so on a mid-stream tamper/truncation
+  the writer legitimately already holds the plaintext of the chunks
+  verified before the failure, while a wrong key fails on the first
+  chunk and leaves the writer empty. The docs now state this precisely
+  (discard the writer's contents whenever the call raises; decrypt to a
+  temporary file and rename only on success) and six new contract tests
+  in `tests/test_simplecrypt_streaming.py` and
+  `tests/test_streaming_round.py` pin the boundary so it cannot drift
+  silently. Behavior itself is unchanged — only the documentation was
+  wrong. Also corrected `tests/test_simplecrypt_streaming.py`'s
+  `HEADER_LEN` constant to the real 43-byte password-mode header
+  (27 fixed + 16 scrypt salt), so its tamper/truncation fixtures hit
+  the exact bytes their names claim.
+
 ## [2.6.0] — 2026-12-14
 
 ### Added

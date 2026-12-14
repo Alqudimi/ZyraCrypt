@@ -456,4 +456,32 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   verified). CHANGELOG `[Unreleased]` Added entry. No version bump and
   no PyPI release (1/3 round).
 
+- **2026-12-15 (00:00)** — Quality round (2/3). Security review of the
+  newest changes (`git log -5`, the 1/3 streaming wrappers) caught a
+  misleading safety claim: the `decrypt_stream` docs (both
+  `StreamingEncryption` and the `SimpleCrypt` wrapper) promised "no
+  partial output", but a chunk is written *after* it authenticates, so
+  on mid-stream tampering/truncation the writer legitimately already
+  holds the plaintext of the chunks verified before the failure (a
+  wrong key still fails on chunk 0 and leaves the writer empty —
+  verified with a live probe). The docstrings and the streaming
+  sections of docs/17 EN+AR now state the real boundary (discard
+  writer contents when the call raises; decrypt to a temp file and
+  rename only on success), and 6 new contract tests in
+  `tests/test_simplecrypt_streaming.py` +
+  `tests/test_streaming_round.py` pin it (also corrected the wrapper
+  tests' `HEADER_LEN` to the real 43-byte password-mode header).
+  Coverage: the last uncovered core_cryptography lines — the optional
+  advanced-features import block and PQC wiring in
+  `enhanced_algorithm_manager.py` — are now exercised by injecting
+  dummy top-level modules and reloading the module (state restored
+  afterwards), taking `core_cryptography` to 100% across all nine of
+  its modules. `pip-audit`: `pytest` 9.0.2 → 9.2.0 (PYSEC-2026-1845);
+  the rest of the dependency tree is clean. Real-user test: wheel +
+  sdist rebuilt and installed into a clean venv — import, `SimpleCrypt`
+  round trips (text + file), CLI `encrypt-text`/`decrypt-text` round
+  trip, and all three `examples/` scripts pass. Suite: 445 passed +
+  3 justified skips; `ruff` and `black` gates green. CHANGELOG
+  `[Unreleased]` gained a Fixed section. No PyPI release (2/3 round).
+
 *(append one line per completed session — date, what, version if released)*

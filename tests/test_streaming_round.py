@@ -413,3 +413,41 @@ class TestStreamingSizeGuards:
             StreamingEncryption(KEY).decrypt_stream(
                 io.BytesIO(bytes(buf)), io.BytesIO()
             )
+
+
+# ------------------------------------------------ partial-output contract --
+class TestDecryptPartialOutputContract:
+    """Pin the decryption failure boundary documented in ``decrypt_stream``.
+
+    A chunk is written only after it authenticates, so when a mid-stream
+    failure raises, the writer holds exactly the plaintext of the chunks
+    verified before the failing one. Callers must discard that output;
+    these tests keep the boundary pinned so it cannot drift silently.
+    """
+
+    def test_wrong_key_writes_nothing(self) -> None:
+        stream = _three_chunk_stream()
+        out = io.BytesIO()
+        wrong = StreamingEncryption(hashlib.sha256(b"another-key").digest())
+        with pytest.raises(StreamAuthenticationError):
+            wrong.decrypt_stream(io.BytesIO(stream), out)
+        # Authentication fails on chunk 0, before any plaintext is written.
+        assert out.getvalue() == b""
+
+    def test_mid_stream_tamper_leaves_only_verified_chunks(self) -> None:
+        stream = bytearray(_three_chunk_stream())
+        first_chunk_framing = 4 + 64 + TAG_LEN  # prefix + ciphertext + tag
+        stream[HEADER_RAW_LEN + first_chunk_framing + 4] ^= 0xFF  # corrupt chunk 1
+        out = io.BytesIO()
+        with pytest.raises(StreamAuthenticationError, match="chunk 1"):
+            StreamingEncryption(KEY).decrypt_stream(io.BytesIO(bytes(stream)), out)
+        # Exactly chunk 0's plaintext was written before the failure.
+        assert out.getvalue() == b"\x00" * 64
+
+    def test_truncation_after_verified_chunks_keeps_them_only(self) -> None:
+        stream = _three_chunk_stream()
+        cut = HEADER_RAW_LEN + 4 + 64 + TAG_LEN  # keep header + chunk 0 only
+        out = io.BytesIO()
+        with pytest.raises(StreamFormatError, match="truncated"):
+            StreamingEncryption(KEY).decrypt_stream(io.BytesIO(stream[:cut]), out)
+        assert out.getvalue() == b"\x00" * 64

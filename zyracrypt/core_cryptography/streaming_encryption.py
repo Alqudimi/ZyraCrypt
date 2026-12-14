@@ -239,7 +239,17 @@ class StreamingEncryption:
         Verifies every chunk against the header, its index and the
         final-chunk flag before its plaintext is written, so tampering,
         reordering and truncation (down to the bare header) are all
-        rejected with a clear error instead of partial output.
+        rejected with a clear error and no unverified data is ever
+        written.
+
+        Because decryption is streamed, the chunks verified *before* a
+        failure are already in ``writer`` when the error is raised: on
+        mid-stream tampering or truncation the writer holds exactly the
+        plaintext of the chunks preceding the failing one, and nothing
+        more. Discard whatever the writer received whenever this method
+        raises (e.g. decrypt to a temporary file and rename it into
+        place only on success). A wrong key fails on the first chunk,
+        leaving the writer empty.
 
         Args:
             reader: A blocking binary input stream over a ZCS stream.

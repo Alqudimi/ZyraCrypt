@@ -8,7 +8,6 @@ stream, garbage input, non-stream arguments, invalid options).
 """
 
 import io
-import struct
 
 import pytest
 
@@ -16,7 +15,8 @@ from zyracrypt import CorruptedDataError, SimpleCrypt, WrongPasswordError
 from zyracrypt.core_cryptography.streaming_encryption import StreamingEncryption
 
 PASSWORD = "correct horse battery staple"
-HEADER_LEN = 27  # magic(3) + version(1) + kdf(1) + algo(1) + flags(1) + chunk_size(4) + seed(16)
+# Password mode: 27-byte fixed header + 16-byte scrypt salt.
+HEADER_LEN = 43
 
 
 def _plaintext(size: int) -> bytes:
@@ -100,9 +100,7 @@ class TestSimpleCryptStreamingHappy:
         sink = io.BytesIO()
         SimpleCrypt(PASSWORD).encrypt_stream(io.BytesIO(plaintext), sink, chunk_size=100)
         out = io.BytesIO()
-        StreamingEncryption.from_password(PASSWORD).decrypt_stream(
-            io.BytesIO(sink.getvalue()), out
-        )
+        StreamingEncryption.from_password(PASSWORD).decrypt_stream(io.BytesIO(sink.getvalue()), out)
         assert out.getvalue() == plaintext
 
         sink2 = io.BytesIO()
@@ -134,9 +132,7 @@ class TestSimpleCryptStreamingFailures:
 
     def test_tampered_chunk_raises_wrongpassworderror(self) -> None:
         sink = io.BytesIO()
-        SimpleCrypt(PASSWORD).encrypt_stream(
-            io.BytesIO(b"secret payload"), sink, chunk_size=64
-        )
+        SimpleCrypt(PASSWORD).encrypt_stream(io.BytesIO(b"secret payload"), sink, chunk_size=64)
         buf = bytearray(sink.getvalue())
         buf[HEADER_LEN + 4] ^= 0x01  # flip one ciphertext byte in chunk 0
         with pytest.raises(WrongPasswordError):
@@ -144,9 +140,7 @@ class TestSimpleCryptStreamingFailures:
 
     def test_truncated_stream_raises_corrupteddataerror(self) -> None:
         sink = io.BytesIO()
-        SimpleCrypt(PASSWORD).encrypt_stream(
-            io.BytesIO(b"x" * 200), sink, chunk_size=64
-        )
+        SimpleCrypt(PASSWORD).encrypt_stream(io.BytesIO(b"x" * 200), sink, chunk_size=64)
         truncated = sink.getvalue()[:HEADER_LEN]  # header only
         with pytest.raises(CorruptedDataError):
             SimpleCrypt(PASSWORD).decrypt_stream(io.BytesIO(truncated), io.BytesIO())
@@ -183,18 +177,59 @@ class TestSimpleCryptStreamingFailures:
         with pytest.raises(ValueError, match="chunk_size"):
             crypt.encrypt_stream(io.BytesIO(b"data"), io.BytesIO(), chunk_size=0)
         with pytest.raises(ValueError, match="chunk_size"):
-            crypt.encrypt_stream(
-                io.BytesIO(b"data"), io.BytesIO(), chunk_size=65 * 1024 * 1024
-            )
+            crypt.encrypt_stream(io.BytesIO(b"data"), io.BytesIO(), chunk_size=65 * 1024 * 1024)
 
     def test_non_integer_chunk_size_raises_typeerror(self) -> None:
         with pytest.raises(TypeError, match="chunk_size"):
-            SimpleCrypt(PASSWORD).encrypt_stream(
-                io.BytesIO(b"data"), io.BytesIO(), chunk_size="64"
-            )
+            SimpleCrypt(PASSWORD).encrypt_stream(io.BytesIO(b"data"), io.BytesIO(), chunk_size="64")
 
     def test_unknown_algorithm_raises_valueerror(self) -> None:
         with pytest.raises(ValueError, match="algorithm"):
             SimpleCrypt(PASSWORD).encrypt_stream(
                 io.BytesIO(b"data"), io.BytesIO(), algorithm="rot13"
             )
+
+
+# ------------------------------------------- partial-output contract --
+class TestPartialOutputContract:
+    """Pin the decryption failure boundary documented in ``decrypt_stream``.
+
+    A chunk is written only after it authenticates, so when a mid-stream
+    failure raises, the writer holds exactly the plaintext of the chunks
+    verified before the failing one. Callers must discard that output;
+    these tests keep the boundary pinned so it cannot drift silently.
+    """
+
+    CHUNK = 16
+
+    def _three_chunk_stream(self) -> bytes:
+        plaintext = b"A" * (2 * self.CHUNK) + b"B" * 5
+        sink = io.BytesIO()
+        SimpleCrypt(PASSWORD).encrypt_stream(io.BytesIO(plaintext), sink, chunk_size=self.CHUNK)
+        return sink.getvalue()
+
+    def test_wrong_password_writes_nothing(self) -> None:
+        stream = self._three_chunk_stream()
+        out = io.BytesIO()
+        with pytest.raises(WrongPasswordError):
+            SimpleCrypt("not the password").decrypt_stream(io.BytesIO(stream), out)
+        # Authentication fails on chunk 0, before any plaintext is written.
+        assert out.getvalue() == b""
+
+    def test_mid_stream_tamper_leaves_only_verified_chunks(self) -> None:
+        stream = bytearray(self._three_chunk_stream())
+        first_chunk_framing = 4 + self.CHUNK + 16  # prefix + ciphertext + tag
+        stream[HEADER_LEN + first_chunk_framing + 4] ^= 0xFF  # corrupt chunk 1
+        out = io.BytesIO()
+        with pytest.raises(WrongPasswordError):
+            SimpleCrypt(PASSWORD).decrypt_stream(io.BytesIO(bytes(stream)), out)
+        # Exactly chunk 0's plaintext was written before the failure.
+        assert out.getvalue() == b"A" * self.CHUNK
+
+    def test_truncated_after_first_chunk_leaves_only_that_chunk(self) -> None:
+        stream = self._three_chunk_stream()
+        cut = HEADER_LEN + 4 + self.CHUNK + 16  # keep header + chunk 0 only
+        out = io.BytesIO()
+        with pytest.raises(CorruptedDataError):
+            SimpleCrypt(PASSWORD).decrypt_stream(io.BytesIO(stream[:cut]), out)
+        assert out.getvalue() == b"A" * self.CHUNK
