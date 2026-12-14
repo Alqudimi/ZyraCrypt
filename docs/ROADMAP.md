@@ -484,4 +484,28 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   3 justified skips; `ruff` and `black` gates green. CHANGELOG
   `[Unreleased]` gained a Fixed section. No PyPI release (2/3 round).
 
+- **2026-12-15 (02:00)** — Docs & release round (3/3). **Released
+  v2.7.0 to PyPI** (minor bump: the `SimpleCrypt.encrypt_stream`/
+  `decrypt_stream` streaming wrappers from the 1/3 round). Reviewed
+  `git log v2.6.0..HEAD` and the PyPI JSON (latest was 2.6.0) before
+  deciding. Documentation: the docs accuracy pass caught the last
+  remaining "no partial output" claim — the `SimpleCrypt.decrypt_stream`
+  entry in `docs/07`, written in Arabic and therefore missed by the
+  previous round's Latin-script search — corrected it plus the
+  `StreamingEncryption` section intro and its `decrypt_stream` entry,
+  and added "**منذ 2.7.0**" version annotations to both `SimpleCrypt`
+  streaming entries (matching the file's "since X.Y.Z" convention).
+  Full release verification: 20/20 executable doc examples pass (with
+  `flask` temporarily installed for the `group_e2e_api` example, then
+  removed again), streaming + rotation doc claims re-verified against
+  live code, 218/219 doc imports resolve (the one failure is the
+  intentionally-absent flask extra). Suite: 445 passed + 3 justified
+  skips; ruff + black gates green; version consistency verified
+  (pyproject == `__init__` == 2.7.0). Built sdist+wheel, twine-uploaded,
+  PyPI shows 2.7.0; tag `v2.7.0` pushed; GitHub Release created
+  (id 482079351); publish.yml triggered by the release runs green
+  (idempotent skip for the pre-uploaded version). CHANGELOG
+  `[Unreleased]` folded into `[2.7.0] — 2026-12-15` with a new
+  Documentation section.
+
 *(append one line per completed session — date, what, version if released)*
