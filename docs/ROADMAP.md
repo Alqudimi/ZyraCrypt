@@ -28,7 +28,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🔴 Streaming encryption API for very large files (chunked AES-GCM / ChaCha20 — no full-file buffering) (done 2026-12-12: `StreamingEncryption` in `core_cryptography/streaming_encryption.py` — `ZCS v1` self-describing wire format, per-chunk HKDF-SHA256 nonces under a fresh 16-byte message seed, AAD binds header+chunk index+final flag so tampering/reordering/substitution/truncation (even to the bare header) all fail loudly; raw 256-bit key and scrypt password modes; `encrypt_stream`/`decrypt_stream` (read/write only, non-seekable OK) + `encrypt_file`/`decrypt_file` with partial-output cleanup; 33 tests in `tests/test_streaming_round.py`; docs/04 §7 guide + docs/07 API reference + README feature rows; exported from `zyracrypt`)
 - [x] 🟠 Key rotation helper: `SecureKeyStore.rotate(...)` with re-encryption of stored keys (done 2026-12-13: `rotate(key_id, new_key=None, *, expiration_days=None, keep_history=1)` — atomic store rewrite (temp file + os.replace), bounded previous-version history for the re-encryption migration window via the new `get_key_version(key_id, version)`, key length preserved on auto-rotation, optional per-rotation expiration update, legacy store files supported; 18 tests in `tests/test_key_rotation_round.py` covering happy + failure paths; docs/03 rotation guide + docs/07 API reference updated)
 - [x] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming (done 2026-12-14: `encrypt_stream(reader, writer, *, algorithm=None, chunk_size=None)` + `decrypt_stream(reader, writer)` on `SimpleCrypt` — delegates to `StreamingEncryption.from_password` with the instance's password, so streams are ZCS v1 messages with a fresh scrypt key per stream and independently authenticated chunks; failures surface as SimpleCrypt's usual `WrongPasswordError`/`CorruptedDataError` (mirroring `decrypt_bytes`), non-stream arguments raise a clear `TypeError`; 17 tests in `tests/test_simplecrypt_streaming.py` covering BytesIO/file-handle round trips, both algorithms, multi-chunk and empty inputs, non-seekable readers, cross-compatibility with the module API, wrong password/tamper/truncation/garbage/arg-type failures; docs/07 entries, streaming section in docs/17 EN+AR, README/README_AR Everyone-API rows, streaming demo added to examples/file_encryption.py)
-- [ ] 🟢 Fernet-compatible envelope (interoperate with `cryptography.fernet`)
+- [x] 🟢 Fernet-compatible envelope (interoperate with `cryptography.fernet`) (done 2026-12-15: `FernetEnvelope` in `zyracrypt/fernet_compat.py`, exported as `zyracrypt.FernetEnvelope` — every operation delegated to `cryptography.fernet.Fernet` so tokens are genuine and interoperable in both directions; adds scrypt `key_from_password` returning key + salt, raw 32-byte key material acceptance, and a timezone-aware `extract_timestamp`; failure semantics intentionally identical to Fernet (`cryptography.fernet.InvalidToken`); 40 tests in `tests/test_fernet_compat.py` incl. a self-validated backdated-token TTL fixture; docs/07 section, README/README_AR rows, `examples/fernet_interop.py`)
 
 ## Week 3 — quality, security & docs depth
 
@@ -507,5 +507,22 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   (idempotent skip for the pre-uploaded version). CHANGELOG
   `[Unreleased]` folded into `[2.7.0] — 2026-12-15` with a new
   Documentation section.
+
+- **2026-12-15 (06:00)** — Development round (1/3). Implemented the
+  first open ROADMAP item: Fernet-compatible envelope
+  (`zyracrypt/fernet_compat.py`, exported as
+  `zyracrypt.FernetEnvelope`). Every crypto operation is delegated to
+  `cryptography.fernet.Fernet` (no hand-rolled primitives) — genuine
+  token interop verified in both directions against the raw engine;
+  added scrypt `key_from_password` (returns key + salt), raw 32-byte
+  key material acceptance, and an aware-UTC `extract_timestamp`.
+  Failure semantics intentionally mirror Fernet
+  (`cryptography.fernet.InvalidToken`). 40 new tests
+  (`tests/test_fernet_compat.py`) with a self-validated
+  backdated-token fixture pinning TTL expiry. Suite: 485 passed +
+  3 justified skips; ruff and black gates green. Docs: docs/07
+  FernetEnvelope section, README/README_AR feature rows, CHANGELOG
+  `[Unreleased]`, `examples/fernet_interop.py` (runs green). No PyPI
+  release (1/3 round).
 
 *(append one line per completed session — date, what, version if released)*

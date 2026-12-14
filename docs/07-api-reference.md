@@ -80,6 +80,49 @@ with open("big.bin.zcs", "rb") as src, open("big.bin.out", "wb") as dst:
 
 ---
 
+### FernetEnvelope (التوافق مع Fernet)
+
+**منذ 2.8.0 (غير مُصدَر بعد).** غلاف متوافق تمامًا مع `cryptography.fernet` — البند المفتوح الأول في خارطة الطريق: يُنتج ويستهلك رموز Fernet حقيقية يمكن لأي تنفيذ Fernet آخر التحقق منها وفكها والعكس صحيح (التفويض الداخلي لـ `cryptography.fernet.Fernet` يضمن مطابقة المواصفة في الاتجاهين: AES-128-CBC مع HMAC-SHA256 وتحقق قبل التشفير). يضيف ما لا يقدمه Fernet الخام: اشتقاق مفتاح من كلمة مرور بـ scrypt عبر `key_from_password` (يعيد المفتاح والملح معًا — إعادة الاشتقاق مستحيلة بلا الملح)، و`extract_timestamp` يعيد `datetime` واعيًا بتوقيت UTC بدل عدد الثواني الخام. دلالات الفشل مطابقة عمدًا لـ `cryptography.fernet`: أي فشل تحقق — مفتاح خاطئ، عبث، انتهاء TTL، رمز تالف — يرفع `cryptography.fernet.InvalidToken` فتعمل معالجات الاستثناء القائمة لدى المستهلك دون تغيير. ملاحظة أمنية: هذه الصيغة للتعامل مع أنظمة Fernet الخارجية، ولا تُغني عن حاويات AES-256-GCM الخاصة بالمكتبة.
+
+#### `__init__(key)`
+
+يبني الغلاف من مفتاح Fernet: نص base64url (ما تعيده `generate_key`/`key_from_password`) أو بايتات بطول 32 بالضبط فتُعامل كمادة مفتاح خام (أول 16 بايت للتوقيع HMAC وآخر 16 للتشفير AES) وتُرمَّز تلقائيًا إلى صيغة base64url التي يتوقعها `Fernet`. يرفع `ValueError` لمادة مفتاح غير صالحة.
+
+#### `generate_key() -> str` (static)
+
+مفتاح Fernet عشوائي جديد بصيغة base64url — بنفس مخرجات `cryptography.fernet.Fernet.generate_key()`.
+
+#### `key_from_password(password, *, salt=None, scrypt_n=2**14, scrypt_r=8, scrypt_p=1) -> tuple[str, bytes]` (static)
+
+اشتقاق حتمي لمفتاح Fernet من كلمة مرور عبر scrypt (ذاكرة صعبة). بلا `salt` يولَّد ملح عشوائي 16-بايت لكل استدعاء فتختلف المفاتيح المتحصلة من كلمة المرور نفسها؛ مرر الملح المحفوظ لإعادة اشتقاق المفتاح ذاته. خفض `scrypt_n` يضعف مقاومة القوة الغاشمة. يرفع `TypeError` لأنواع خاطئة و`ValueError` لملح فارغ أو معاملات غير صالحة.
+
+#### `encrypt(data) -> bytes`
+
+يشفر بايتات النص إلى رمز Fernet حقيقي: IV جديد وطابع زمني UTC في كل رمز، فالنص نفسه يعطي رموزًا مختلفة. يرفع `TypeError` إن لم تكن `data` بايتات (رمّز `str` أولًا).
+
+#### `decrypt(token, *, ttl=None) -> bytes`
+
+يتحقق من الرمز (HMAC-SHA256 بمقارنة زمنية ثابتة) قبل لمس أي نص مشفر ثم يفك التشفير. `ttl` (بالثواني، اختياري) يفشل الرموز الأقدم منه. أي فشل — مفتاح خاطئ أو عبث أو رمز تالف أو انتهاء صلاحية — يرفع `cryptography.fernet.InvalidToken`.
+
+#### `extract_timestamp(token) -> datetime`
+
+زمن إصدار الرمز كـ `datetime` واعٍ بتوقيت UTC (بينما يعيد Fernet الخام عدد الثواني الخام في الإصدارات الحديثة). يرفع `InvalidToken` لرمز تالف.
+
+**مثال:**
+```python
+from zyracrypt import FernetEnvelope
+from cryptography.fernet import Fernet as RawFernet
+
+key, salt = FernetEnvelope.key_from_password("passw0rd")    # scrypt + ملح طازج
+env = FernetEnvelope(key)
+token = env.encrypt(b"payload")
+assert env.decrypt(token) == b"payload"
+assert RawFernet(key).decrypt(token) == b"payload"          # ← يفكه Fernet القياسي
+assert FernetEnvelope(key).decrypt(RawFernet(key).encrypt(b"x")) == b"x"  # → يفك رموز Fernet القياسية
+```
+
+---
+
 ### الأخطاء (Exceptions)
 
 منذ الإصدار **2.2.0** يمكن استيراد خطأي SimpleCrypt من المستوى الأعلى مباشرة (سابقًا كانا متاحين فقط من `zyracrypt.simple`):

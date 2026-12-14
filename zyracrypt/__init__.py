@@ -12,6 +12,7 @@ A comprehensive cryptographic library providing advanced encryption services inc
 - Steganography and Data Obfuscation
 - Blockchain Cryptography Functions
 - SimpleCrypt: the easiest way to encrypt anything with a password
+- FernetEnvelope: genuine Fernet-token interop (``cryptography.fernet``)
 - Command-line interface: ``zyracrypt`` (installed automatically)
 
 Example usage (the easy way - one password, one call):
@@ -58,6 +59,9 @@ from zyracrypt.core_cryptography.symmetric_encryption import SymmetricEncryption
 # Data Protection
 from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
 from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandling
+
+# Fernet interop
+from zyracrypt.fernet_compat import FernetEnvelope
 from zyracrypt.key_management.key_generator import KeyGenerator
 
 # Key Management
@@ -77,6 +81,9 @@ __all__ = [
     "SimpleCrypt",
     "WrongPasswordError",
     "CorruptedDataError",
+
+    # Fernet interop
+    "FernetEnvelope",
 
     # Core Cryptography
     "EncryptionFramework",

@@ -5,6 +5,37 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **`FernetEnvelope` (`zyracrypt.fernet_compat`) — Fernet-compatible
+  envelope, the first open ROADMAP item: produce and consume genuine
+  `cryptography.fernet` tokens.** Every cryptographic operation is
+  delegated to `cryptography.fernet.Fernet` itself, so tokens are
+  spec-exact and interoperable in both directions (AES-128-CBC with
+  PKCS7 padding + HMAC-SHA256, encrypt-then-MAC, fresh IV and UTC
+  timestamp per token). On top of the raw Fernet surface the envelope
+  adds `key_from_password(password, *, salt=None, scrypt_n=2**14,
+  scrypt_r=8, scrypt_p=1)` — deterministic memory-hard scrypt
+  derivation returning the base64url key *and* the salt (a fresh
+  random salt per call unless one is passed) — plus `extract_timestamp
+  (token)`, which returns a timezone-aware UTC `datetime` instead of
+  the raw integer seconds recent `cryptography` releases expose, and
+  raw 32-byte key material acceptance in `__init__` (encoded to the
+  base64url form automatically). Failure semantics are deliberately
+  identical to `cryptography.fernet`: wrong key, tampering, malformed
+  tokens and expired/negative TTLs all raise
+  `cryptography.fernet.InvalidToken`, so existing Fernet error
+  handling keeps working unchanged. Covered by 40 new tests in
+  `tests/test_fernet_compat.py` (happy: str/raw-key round trips,
+  empty/unicode/1 MiB payloads, fresh-token uniqueness, both interop
+  directions, timestamp extraction; failure: wrong key, tampering,
+  truncation, garbage and empty tokens, expired and negative TTL via a
+  self-validated backdated-token fixture, bad key lengths, bad
+  salt/password/argument types, weak scrypt cost). Documented in
+  `docs/07-api-reference.md`, the README/README_AR feature tables, and
+  `examples/fernet_interop.py`.
+
 ## [2.7.0] — 2026-12-15
 
 ### Added

@@ -295,3 +295,16 @@
   وGitHub Release أُنشئ (المعرف 482079351)؛ وpublish.yml الذي أطلقه
   الإصدار انتهى أخضر (تخطٍ آمن للنسخة المرفوعة مسبقًا). طُوِي CHANGELOG
   `[Unreleased]` إلى `[2.7.0] — 2026-12-15` مع قسم Documentation جديد.
+- **2026-12-15 (06:00)** — جولة تطوير (1/3). نُفّذ أول بند مفتوح في خارطة
+  الطريق: الغلاف المتوافق مع Fernet (`zyracrypt/fernet_compat.py`، مُصدَّر
+  كـ `zyracrypt.FernetEnvelope`). كل العمليات التشفيرية مفوضة إلى
+  `cryptography.fernet.Fernet` (بلا بدائل يدوية) — توافق حقيقي للرموز
+  مُتحقق في الاتجاهين مقابل المحرك الخام؛ أُضيف اشتقاق scrypt من كلمة
+  المرور (يعيد المفتاح والملح معًا)، وقبول مادة المفتاح الخام 32-بايت،
+  و`extract_timestamp` واعٍ بتوقيت UTC. دلالات الفشل مطابقة عمدًا لـ
+  Fernet (`cryptography.fernet.InvalidToken`). 40 اختبارًا جديدًا
+  (tests/test_fernet_compat.py) مع fixture لرمز مؤرَّخ للخلف مُتحقق
+  ذاتيًا يثبّت سلوك انتهاء TTL. الحزمة: 485 ناجحًا + 3 تخطيات مبررة؛
+  بوابتا ruff وblack خضراوان. التوثيق: قسم FernetEnvelope في docs/07،
+  صفوف README/README_AR، سجل CHANGELOG `[Unreleased]`، ومثال
+  examples/fernet_interop.py (يعمل أخضر). لا نشر على PyPI (جولة 1/3).
