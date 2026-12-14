@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.7.0] — 2026-12-15
 
 ### Added
 - **`SimpleCrypt.encrypt_stream(reader, writer, *, algorithm=None, chunk_size=None)`**
@@ -47,6 +47,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `HEADER_LEN` constant to the real 43-byte password-mode header
   (27 fixed + 16 scrypt salt), so its tamper/truncation fixtures hit
   the exact bytes their names claim.
+
+### Documentation
+- **docs/07 API reference accuracy pass (release round)** — the
+  `SimpleCrypt.decrypt_stream` entry still carried the old "no partial
+  output" wording (in Arabic, which the previous round's Latin-script
+  search missed); it now states the real boundary (unverified plaintext
+  is never written; chunks verified before a mid-stream failure are
+  already in the writer — discard writer output when the call raises)
+  and the `StreamingEncryption` section intro/`decrypt_stream` entry
+  were sharpened the same way. Both `SimpleCrypt` streaming entries now
+  carry "**منذ 2.7.0**" version annotations, matching the file's
+  existing "since X.Y.Z" convention.
+- Full docs verification for the release: all 20 executable doc
+  examples pass (`verify_doc_examples.py`), streaming + rotation claims
+  re-verified against live code, 218/219 doc imports resolve (the one
+  known failure is the intentionally-absent `flask` extra, which was
+  installed temporarily to confirm the `group_e2e_api` example and then
+  removed again).
 
 ## [2.6.0] — 2026-12-14
 
