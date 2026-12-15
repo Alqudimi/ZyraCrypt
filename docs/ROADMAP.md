@@ -525,4 +525,25 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   `[Unreleased]`, `examples/fernet_interop.py` (runs green). No PyPI
   release (1/3 round).
 
+- **2026-12-16 (00:00)** — Quality round (2/3). Full suite green on
+  arrival (485 passed + 3 justified skips). Security review of the
+  new `FernetEnvelope` surface: `key_from_password` aligned with
+  SimpleCrypt's password policy (empty → `ValueError`, <8 chars →
+  `UserWarning`, 3 pinning tests); pip-audit found PYSEC-2026-1845 in
+  pytest 9.0.x → dev floor raised to `>=9.0.3` (upgraded to 9.2.0),
+  whole tree re-audits clean. Found and fixed a real latent bug:
+  `FileEncryptionManager`'s newline-delimited container corrupted
+  ~12% of round trips (random IVs/tags contain 0x0A) — replaced with
+  4-byte length-prefixed fields + malformed-container `ValueError`,
+  pinned by a 20-random-key regression loop. Coverage: 35 new tests
+  for the biggest gaps outside core_cryptography — `KeyGenerator`
+  47%→100%, `KeyManager` 60%→98%, `FileEncryptionManager` 17%→100%,
+  `SecureSessionManager` 43%→100% (package total 68%→70%).
+  Real-user acceptance: fresh 2.7.0 wheel installed in a clean venv —
+  import, SimpleCrypt text/binary/file round trips, CLI round trip
+  and the three classic examples pass; a second venv from the current
+  source tree runs all four examples (incl. `fernet_interop.py`).
+  Suite: 523 passed + 3 justified skips; ruff and black gates green.
+  No PyPI release (2/3 round).
+
 *(append one line per completed session — date, what, version if released)*
