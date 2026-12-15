@@ -28,7 +28,7 @@
 - [ ] 🔴 واجهة تشفير تدفقية للملفات الكبيرة جدًا (AES-GCM / ChaCha20 مقسمة إلى أجزاء — دون تحميل الملف كاملًا في الذاكرة)
 - [ ] 🟠 مساعد تدوير المفاتيح: `SecureKeyStore.rotate(...)` مع إعادة تشفير المفاتيح المخزنة
 - [ ] 🟠 غلاف ملائم `SimpleCrypt.encrypt_stream(reader, writer)` فوق واجهة التدفق
-- [ ] 🟢 مغلف متوافق مع Fernet (تشغيل متبادل مع `cryptography.fernet`)
+- [x] 🟢 مغلف متوافق مع Fernet (تشغيل متبادل مع `cryptography.fernet`) (منجز 2026-12-15 ونُشر مع v2.8.0: `FernetEnvelope` في `zyracrypt/fernet_compat.py`، مُصدَّر كـ `zyracrypt.FernetEnvelope` — كل العمليات مفوّضة لـ `cryptography.fernet.Fernet` فالرموز حقيقية ومتبادلة بالاتجاهين؛ يضيف `key_from_password` بـ scrypt يعيد المفتاح والملح، وقبول مادة مفتاح خام 32-بايت، و`extract_timestamp` واعيًا بتوقيت UTC؛ دلالات الفشل مطابقة لـ Fernet (`cryptography.fernet.InvalidToken`)؛ 40 اختبارًا في `tests/test_fernet_compat.py`؛ موثق في docs/07 وفصل دليل docs/04 §8 وصفّي README و`examples/fernet_interop.py`)
 
 ## الأسبوع 3 — الجودة والأمان وعمق الوثائق
 
@@ -328,3 +328,31 @@
   تنجح؛ وvenv ثانٍ من شجرة المصدر الحالية يشغل الأمثلة الأربعة كلها
   (بما فيها `fernet_interop.py`). الامتثال: 523 ناجحًا + 3 تخطيات
   مبررة؛ بوابتا ruff وblack خضراوان. لا نشر على PyPI (جولة 2/3).
+
+- **2026-12-16 (02:00)** — جولة التوثيق والنشر (3/3). نُشر الإصدار
+  **2.8.0**: رفع الإصدار في pyproject.toml و`__init__` معًا، وطيّ
+  `[Unreleased]` في CHANGELOG إلى `[2.8.0] — 2026-12-16`؛ الاختبارات
+  523 ناجحًا + 3 تخطيات مبررة (بعد إعادة تثبيت بيئة التطوير إثر تدوير
+  بيئة التنفيذ: `pip install -e ".[dev]"` + build + twine)؛ بُنيت
+  sdist+wheel ورُفعت بـ twine وPyPI يعرض 2.8.0 (wheel + sdist)؛ وسم
+  `v2.8.0` مرفوع؛ GitHub Release أنشئ عبر API (المعرّف 483667670)؛
+  وpublish.yml على الالتزام المرفوع أخضر (تخطٍ آمن للنسخة المرفوعة
+  مسبقًا). جولة دقة التوثيق: أُعيد تشغيل كل الأمثلة الموثقة على الـ
+  API المنشور (كتلة Fernet في docs/07 و`examples/fernet_interop.py`
+  وتدفق تشفير الملفات في docs/10 بما يشمل `InvalidTag` لبيانات
+  إضافية خاطئة و`ValueError` لحاوية تالفة وquickstart الخاص بـ
+  README) — ووُجد وأُصلح مثال `docs/06` المكسور (`SecureFileSystem`
+  كان يستدعي `KeyGenerator.derive_key_from_password` غير الموجودة
+  ويفترض إرجاع قاموس؛ أُعيدت كتابته على
+  `KeyManager.derive_key_from_password(password, salt, "Argon2")`
+  الفعلية مع حفظ الملح لدى المستدعي، وتم التحقق بما يشمل إعادة
+  الاشتقاق إلى المفتاح نفسه). التعميق: قسم FileEncryptionManager في
+  `docs/07` أعيدت كتابته بالتواقيع الحقيقية
+  (`input_filepath`/`output_filepath`) مع قسم جديد لصيغة الحاوية
+  المسبوقة الطول (منذ 2.8.0) ودلالات `ValueError`/`InvalidTag`؛ وبند
+  `key_from_password` يوثق الآن سياسة كلمات المرور؛ فصل دليل جديد
+  `docs/04` §8 عن التوافق مع Fernet (التشغيل المتبادل بالاتجاهين،
+  المفاتيح الخام وTTL، جدول متى لا تستخدمه)؛ وملاحظة صيغة الحاوية في
+  `docs/10`؛ وقسم Documentation تحت `[Unreleased]` في CHANGELOG؛
+  وشطب بند Fernet في خارطة الطريق العربية. كل مجموعات الأمثلة الست
+  تنجح؛ بوابتا ruff وblack في CI خضراوان.

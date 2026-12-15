@@ -546,4 +546,30 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   Suite: 523 passed + 3 justified skips; ruff and black gates green.
   No PyPI release (2/3 round).
 
+- **2026-12-16 (02:00)** — Docs & release round (3/3). Released
+  **2.8.0**: version bump in pyproject.toml and `__init__` together,
+  CHANGELOG `[Unreleased]` folded into `[2.8.0] — 2026-12-16`; suite
+  523 passed + 3 justified skips on arrival (dev env reinstalled after
+  a sandbox recycle: `pip install -e ".[dev]"` + build + twine);
+  sdist+wheel built, twine-uploaded, PyPI shows 2.8.0 (wheel + sdist);
+  tag `v2.8.0` pushed; GitHub Release created via API (id 483667670);
+  publish.yml on the pushed commit runs green (idempotent skip).
+  Docs accuracy round: every documented example re-executed against
+  the shipped API (docs/07 Fernet block, `examples/fernet_interop.py`,
+  docs/10 file-encryption flow incl. wrong-AAD `InvalidTag` and
+  malformed-container `ValueError`, README quickstart) — found and
+  fixed a broken `docs/06` example (`SecureFileSystem` called a
+  nonexistent `KeyGenerator.derive_key_from_password` with dict-return
+  semantics; rewritten to the real `KeyManager.derive_key_from_password
+  (password, salt, "Argon2")` with a caller-held salt, verified incl.
+  same-key re-derivation). Depth: `docs/07` FileEncryptionManager
+  rewritten to the real signatures (`input_filepath`/`output_filepath`)
+  with a container-format subsection (length-prefixed since 2.8.0) and
+  `ValueError`/`InvalidTag` semantics; `key_from_password` now documents
+  the password policy; new guide chapter `docs/04` §8 Fernet compat
+  (both-direction interop, raw keys + TTL, when-not-to-use table);
+  `docs/10` container-format callout; CHANGELOG gains an `[Unreleased]`
+  Documentation section; ROADMAP-ar Fernet item checked off. All 6
+  verified example groups pass; ruff + black CI gates green.
+
 *(append one line per completed session — date, what, version if released)*
