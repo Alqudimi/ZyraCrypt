@@ -42,6 +42,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `UserWarning` is emitted for passwords shorter than 8 characters
   (previously accepted silently). Pinned by three new tests in
   `tests/test_fernet_compat.py`.
+- **`FileEncryptionManager` containers are now length-prefixed instead
+  of newline-delimited** — the old framing corrupted roughly 12% of
+  round trips, because random IVs and GCM tags legitimately contain
+  `0x0A` bytes that the `readline()`-based parser treated as field
+  separators. The new container packs the algorithm name, IV and tag as
+  4-byte big-endian length-prefixed fields and raises a clear
+  `ValueError` on malformed or truncated containers. Old newline
+  containers were already unrecoverable in the corrupted cases, so no
+  migration path is needed. Covered by 10 tests in
+  `tests/test_file_container_round.py`, including a 20-random-key
+  regression loop that fails against the old framing.
 
 ## [2.7.0] — 2026-12-15
 
