@@ -9,6 +9,7 @@ import hmac
 import json
 import logging
 import os
+import tempfile
 import threading
 import time
 from collections import defaultdict, deque
@@ -337,7 +338,10 @@ class SecurityHardeningManager:
         )
 
         # Initialize secure logger
-        log_file = self.config.get('security_log_file', '/tmp/security.log')
+        log_file = self.config.get(
+            'security_log_file',
+            os.path.join(tempfile.gettempdir(), 'zyracrypt-security.log')
+        )
         integrity_key = self.config.get('log_integrity_key', os.urandom(32))
         self.secure_logger = SecureLogger(log_file, integrity_key)
 

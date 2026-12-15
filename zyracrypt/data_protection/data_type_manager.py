@@ -2,7 +2,9 @@
 
 
 import json
-import xml.etree.ElementTree as ET
+from xml.etree.ElementTree import Element  # nosec B405 — type/isinstance only; parsing uses defusedxml
+
+import defusedxml.ElementTree as DefusedET  # hardened parsing — all XML parsing goes through it
 
 
 class DataTypeManager:
@@ -11,7 +13,7 @@ class DataTypeManager:
         """Initialize the type manager."""
         pass
 
-    def serialize(self, data: str | bytes | dict | ET.Element) -> bytes:
+    def serialize(self, data: str | bytes | dict | Element) -> bytes:
         """Serializes various data types into bytes for encryption."""
         if isinstance(data, str):
             return data.encode("utf-8")
@@ -19,12 +21,12 @@ class DataTypeManager:
             return data
         elif isinstance(data, dict):
             return json.dumps(data).encode("utf-8")
-        elif isinstance(data, ET.Element):
-            return ET.tostring(data, encoding="utf-8")
+        elif isinstance(data, Element):
+            return DefusedET.tostring(data, encoding="utf-8")
         else:
             raise TypeError(f"Unsupported data type for serialization: {type(data)}")
 
-    def deserialize(self, data_bytes: bytes, original_type: str) -> str | bytes | dict | ET.Element:
+    def deserialize(self, data_bytes: bytes, original_type: str) -> str | bytes | dict | Element:
         """Deserializes bytes back to their original data type."""
         if original_type == "str":
             return data_bytes.decode("utf-8")
@@ -33,11 +35,11 @@ class DataTypeManager:
         elif original_type == "dict":
             return json.loads(data_bytes.decode("utf-8"))
         elif original_type == "xml":
-            return ET.fromstring(data_bytes.decode("utf-8"))
+            return DefusedET.fromstring(data_bytes.decode("utf-8"))
         else:
             raise ValueError(f"Unsupported original_type for deserialization: {original_type}")
 
-    def get_type_name(self, data: str | bytes | dict | ET.Element) -> str:
+    def get_type_name(self, data: str | bytes | dict | Element) -> str:
         """Returns a string representation of the data type."""
         if isinstance(data, str):
             return "str"
@@ -45,7 +47,7 @@ class DataTypeManager:
             return "bytes"
         elif isinstance(data, dict):
             return "dict"
-        elif isinstance(data, ET.Element):
+        elif isinstance(data, Element):
             return "xml"
         else:
             raise TypeError(f"Unsupported data type: {type(data)}")
@@ -62,9 +64,9 @@ class DataTypeManager:
             pass
 
         try:
-            ET.fromstring(data_bytes.decode("utf-8"))
+            DefusedET.fromstring(data_bytes.decode("utf-8"))
             return "XML"
-        except (ET.ParseError, UnicodeDecodeError):
+        except (DefusedET.ParseError, UnicodeDecodeError):
             pass
 
         # Heuristic for text vs binary

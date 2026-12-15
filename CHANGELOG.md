@@ -5,6 +5,42 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- **Weekly automated security audits in CI (`pip-audit` + `bandit`)** —
+  new `.github/workflows/security.yml`: Mondays 03:00 UTC plus
+  on-demand dispatch and on changes to the workflow, `pyproject.toml`
+  or `zyracrypt/**`. `pip-audit` scans the full installed dependency
+  tree (runtime + dev — currently clean: cryptography 51.0.1, pynacl
+  1.6.2, argon2-cffi 25.1.0, defusedxml 0.7.1, pillow 13.0.0, pytest
+  floor 9.0.3); `bandit` runs SAST over `zyracrypt/` using the new
+  `[tool.bandit]` config in `pyproject.toml`, with the report uploaded
+  as a workflow artifact. Pinned by `tests/test_security_gate.py`
+  (gate clean, detector still fires, workflow wiring intact).
+- **All 17 bandit findings fixed, not suppressed** (1 high, 6 medium,
+  9 low): the Group E2E demo API no longer runs Flask with
+  `debug=True` (the Werkzeug debugger allows arbitrary code execution)
+  and defaults to `127.0.0.1` instead of binding all interfaces;
+  `DataTypeManager` XML parsing now goes through `defusedxml`
+  (XXE-safe — new runtime dependency `defusedxml>=0.7.1`);
+  `SideChannelProtection` dummy and power-masking AES operations use
+  AES-GCM with fresh nonces instead of ECB (the power-masking call
+  now returns `(nonce, ciphertext, tag)`); `SecurityHardeningManager`
+  builds its default log path via `tempfile.gettempdir()` instead of
+  a hardcoded `/tmp/security.log`; three silent `try/except/pass`
+  blocks became explicit `contextlib.suppress` (best-effort chmod,
+  fsync and quantcrypt probing); an `assert` in the PSI flow became
+  an explicit `ValueError` (asserts vanish under `python -O`); the
+  four B105 hits on algorithm-identifier enums
+  (`"shamir_secret_sharing"` and friends) carry justified inline
+  `# nosec B105` comments. `bandit` and `pip-audit` join the `dev`
+  extra so local runs match CI exactly.
+
+### Documentation
+- Security guide (`docs/08`) gains an automated-audits section:
+  what the weekly CI job runs and the equivalent local commands.
+
 ## [2.8.0] — 2026-12-16
 
 ### Added

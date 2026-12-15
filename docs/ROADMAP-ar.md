@@ -32,7 +32,7 @@
 
 ## الأسبوع 3 — الجودة والأمان وعمق الوثائق
 
-- [ ] 🔴 تشغيل `pip-audit` + `bandit` في CI (مهمة أسبوعية مجدولة) وإصلاح المكتشفات
+- [x] 🔴 تشغيل `pip-audit` + `bandit` في CI (مهمة أسبوعية مجدولة) وإصلاح المكتشفات (منجز 2026-12-16: سير `.github/workflows/security.yml` — cron أسبوعي كل اثنين 03:00 UTC + تشغيل يدوي + عند تعديل الكود/التبعيات؛ `pip-audit` على شجرة `.[dev]` الكاملة (نظيفة) و`bandit` على `zyracrypt/` بإعدادات `[tool.bandit]` الجديدة مع رفع التقرير كأرتيفاكت؛ الـ 17 مكتشفًا أُصلحت كلها دون تخطٍ عام — عالٍ واحد: `debug=True` في مثال Flask؛ 6 متوسطة: ربط `0.0.0.0` → `127.0.0.1`، مسار `/tmp` ثابت → `tempfile.gettempdir()`، 2× ECB → AES-GCM بـ nonce طازج، 2× تحليل XML قياسي → `defusedxml` (تبعية زمنية جديدة)؛ 9 منخفضة: 3× try/except/pass → `contextlib.suppress`، 1× assert → `ValueError`، 4× تعليقات `# nosec B105` مبررة على معرفات الخوارزميات؛ مثبتة بـ `tests/test_security_gate.py`)
 - [ ] 🔴 اختبارات قائمة على الخصائص بـ `hypothesis` لجولات SimpleCrypt الذهاب-والعودة
 - [ ] 🟠 توثيق Sphinx API يُبنى في CI ويُنشر على GitHub Pages (موقع `docs/`)
 - [x] 🟠 الترجمات العربية للأدلة الثلاثة الجديدة: [16-cli-guide-ar.md](16-cli-guide-ar.md)، [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md)، وهذا الملف
@@ -356,3 +356,29 @@
   `docs/10`؛ وقسم Documentation تحت `[Unreleased]` في CHANGELOG؛
   وشطب بند Fernet في خارطة الطريق العربية. كل مجموعات الأمثلة الست
   تنجح؛ بوابتا ruff وblack في CI خضراوان.
+
+- **2026-12-16 (06:00)** — جولة تطوير (1/3). تنفيذ أول بند مفتوح في
+  خارطة الطريق: مهمة `pip-audit` + `bandit` أسبوعية في CI وإصلاح
+  المكتشفات. سير جديد `.github/workflows/security.yml` (cron كل
+  اثنين 03:00 UTC + تشغيل يدوي + عند تعديل الكود/التبعيات): pip-audit
+  يفحص شجرة `.[dev]` المثبتة كاملة، وbandit يشغل تحليلًا ساكنًا على
+  `zyracrypt/` بقسم `[tool.bandit]` جديد في pyproject (لا تخطٍ عام —
+  تعليقات nosec مبررة سطريًا فقط) مع رفع التقرير كأرتيفاكت. التدقيق
+  المحلي أولًا: bandit وجد 17 مكتشفًا (1 عالي، 6 متوسط، 9 منخفض) —
+  أُصلحت كلها فعليًا: إزالة `debug=True` من مثال Flask (مصحح
+  Werkzeug يسمح بتنفيذ تعسفي عن بُعد) وتغيير الربط الافتراضي
+  `0.0.0.0`→`127.0.0.1`؛ تحليل XML في `DataTypeManager` انتقل إلى
+  `defusedxml` (تبعية زمنية جديدة `defusedxml>=0.7.1`، آمن ضد XXE)؛
+  عمليات AES-ECB الوهمية/المقنعة في وحدة القنوات الجانبية → AES-GCM
+  بـ nonce طازج (تعيد الآن `(nonce, ciphertext, tag)`)؛ مسار
+  `/tmp/security.log` الثابت → `tempfile.gettempdir()`؛ 3 كتل
+  try/except/pass صامتة → `contextlib.suppress` صريحة؛ assert في
+  تدفق PSI → `ValueError` صريح (asserts تختفي مع `python -O`)؛
+  4 معرفات خوارزميات حصلت على تعليقات `# nosec B105` مبررة.
+  `bandit`/`pip-audit` انضما للـ dev extra لتطابق التشغيل المحلي مع
+  CI. ملف اختبارات جديد `tests/test_security_gate.py` يثبت البوابة
+  (تشغيل نظيف + الكاشف ما زال يكشف + تماسك السير). الامتثال: 526
+  ناجحًا + 3 تخطيات مبررة؛ بوابتا ruff وblack خضراوان؛ pip-audit في
+  venv نظيفة: لا ثغرات معروفة. التوثيق: قسم Security في CHANGELOG
+  تحت `[Unreleased]`، قسم التدقيق الآلي في docs/08، شطب البند من
+  الخارطة (EN+AR). لا نشر على PyPI (جولة 1/3).

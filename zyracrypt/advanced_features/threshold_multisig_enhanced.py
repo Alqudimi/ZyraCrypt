@@ -27,7 +27,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 class ThresholdScheme(Enum):
     """Supported threshold cryptography schemes."""
 
-    SHAMIR_SECRET_SHARING = "shamir_secret_sharing"
+    SHAMIR_SECRET_SHARING = "shamir_secret_sharing"  # nosec B105 — algorithm identifier, not a credential
     DISTRIBUTED_RSA = "distributed_rsa"
     THRESHOLD_ECDSA = "threshold_ecdsa"
     MULTISIG_SCHNORR = "multisig_schnorr"

@@ -387,7 +387,7 @@ class PowerAnalysisProtection:
 
         cipher = Cipher(
             algorithms.AES(dummy_key),
-            modes.ECB(),
+            modes.GCM(os.urandom(12)),
             backend=default_backend()
         )
 
@@ -404,33 +404,36 @@ class PowerAnalysisProtection:
             _ = secrets.token_bytes(1)
 
     @staticmethod
-    def power_masking_aes_operation(key: bytes, plaintext: bytes) -> bytes:
-        """AES operation with power consumption masking.
+    def power_masking_aes_operation(key: bytes, plaintext: bytes) -> tuple[bytes, bytes, bytes]:
+        """AES-GCM operation with power consumption masking.
 
         Args:
             key: AES key
             plaintext: Plaintext to encrypt
 
         Returns:
-            Ciphertext
+            Tuple of (nonce, ciphertext, tag) — GCM keeps the operation
+            authenticated; store all three together for decryption.
 
         """
         # Perform dummy operations before real operation
         PowerAnalysisProtection.dummy_operations(2)
 
-        # Real AES operation
+        # Real AES-GCM operation (fresh nonce per call — never reuse)
+        nonce = os.urandom(12)
         cipher = Cipher(
             algorithms.AES(key),
-            modes.ECB(),
+            modes.GCM(nonce),
             backend=default_backend()
         )
         encryptor = cipher.encryptor()
         ciphertext = encryptor.update(plaintext) + encryptor.finalize()
+        tag = encryptor.tag
 
         # Perform dummy operations after real operation
         PowerAnalysisProtection.dummy_operations(2)
 
-        return ciphertext
+        return nonce, ciphertext, tag
 
 
 # Global secure memory manager instance

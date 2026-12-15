@@ -4,6 +4,7 @@ Never stores final encryption keys in plaintext
 Implements secure key wrapping and hierarchical key management
 """
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -508,11 +509,9 @@ class SecureKeyStore:
         with open(key_file, 'w') as f:
             f.write(exported_key)
 
-        # Set restrictive file permissions (Unix-like systems)
-        try:
-            os.chmod(key_file, 0o600)  # Owner read/write only
-        except Exception:
-            pass  # Windows doesn't support chmod
+        # Set restrictive file permissions (best-effort: unsupported on some platforms)
+        with contextlib.suppress(Exception):
+            os.chmod(key_file, 0o600)  # Owner read/write only (Windows ignores mode)
 
     def load_key(self, key_id: str) -> WrappedKey:
         """Load a wrapped key."""
@@ -531,16 +530,14 @@ class SecureKeyStore:
         key_file = os.path.join(self.storage_path, f"{key_id}.key")
 
         if os.path.exists(key_file):
-            # Attempt secure deletion by overwriting
-            try:
+            # Attempt secure deletion by overwriting (best-effort)
+            with contextlib.suppress(Exception):
                 with open(key_file, 'r+b') as f:
                     length = f.seek(0, 2)  # Get file size
                     f.seek(0)
                     f.write(os.urandom(length))  # Overwrite with random data
                     f.flush()
                     os.fsync(f.fileno())
-            except Exception:
-                pass
 
             # Remove the file
             os.remove(key_file)

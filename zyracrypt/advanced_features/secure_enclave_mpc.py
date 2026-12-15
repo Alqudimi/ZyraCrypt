@@ -32,7 +32,7 @@ class EnclaveType(Enum):
 class MPCProtocol(Enum):
     """Multi-party computation protocols."""
 
-    SECRET_SHARING = "secret_sharing"           # Shamir's Secret Sharing
+    SECRET_SHARING = "secret_sharing"  # nosec B105 — Shamir's algorithm identifier, not a credential
     GARBLED_CIRCUITS = "garbled_circuits"       # Yao's Garbled Circuits
     GMW_PROTOCOL = "gmw_protocol"              # Goldreich-Micali-Wigderson
     BGW_PROTOCOL = "bgw_protocol"              # Ben-Or-Goldwasser-Wigderson

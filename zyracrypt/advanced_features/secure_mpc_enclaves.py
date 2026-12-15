@@ -28,7 +28,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 class MPCProtocol(Enum):
     """Supported MPC protocols."""
 
-    SECRET_SHARING = "secret_sharing"
+    SECRET_SHARING = "secret_sharing"  # nosec B105 — algorithm identifier, not a credential
     GARBLED_CIRCUITS = "garbled_circuits"
     HOMOMORPHIC_ENCRYPTION = "homomorphic_encryption"
     OBLIVIOUS_TRANSFER = "oblivious_transfer"

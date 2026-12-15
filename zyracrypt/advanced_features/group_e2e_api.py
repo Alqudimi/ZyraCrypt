@@ -298,8 +298,8 @@ class GroupE2EAPI:
 
         return decoded_data
 
-    def run(self, host='0.0.0.0', port=5000, debug=False):
-        """تشغيل خادم API."""
+    def run(self, host='127.0.0.1', port=5000, debug=False):
+        """تشغيل خادم API (الافتراضي localhost — لا تربط بكل الواجهات في الإنتاج)."""
         self.app.run(host=host, port=port, debug=debug)
 
 
@@ -311,5 +311,5 @@ if __name__ == '__main__':
     logger.info("تشغيل خادم Group E2E Encryption API...")
     logger.info("الوصول إلى API عبر: http://localhost:5000")
     logger.info("فحص الحالة: http://localhost:5000/api/health")
-    api.run(debug=True)
+    api.run(debug=False)  # debug=True يكشف مصحح Werkzeug ويسمح بتنفيذ تعسفي عن بُعد
 

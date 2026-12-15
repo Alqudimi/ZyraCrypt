@@ -4,6 +4,7 @@ Combines classical ECDH with ML-KEM for quantum-resistant key exchange
 Implements NIST-standardized algorithms with side-channel resistance
 """
 
+import contextlib
 import hashlib
 import os
 import time
@@ -117,7 +118,9 @@ class HybridPQCEngine:
 
         # Try quantcrypt fallback
         if QUANTCRYPT_AVAILABLE:
-            try:
+            # Best-effort probing: any failure falls through to the
+            # cryptography-based fallback below.
+            with contextlib.suppress(Exception):
                 # Try to access quantcrypt KEM algorithms
                 if hasattr(kem, 'MlKem768'):
                     self.pq_kem = kem.MlKem768()
@@ -127,8 +130,6 @@ class HybridPQCEngine:
                     self.pq_kem = kem.Kyber1024()
                     self.library_used = "quantcrypt"
                     return
-            except Exception:
-                pass
 
         # Fallback: Use cryptography library for basic KEM simulation
         self.pq_kem = "fallback_kem"

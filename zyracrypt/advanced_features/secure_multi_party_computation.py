@@ -21,7 +21,7 @@ from typing import Any
 class MPCProtocolType(Enum):
     """Types of MPC protocols."""
 
-    ADDITIVE_SECRET_SHARING = "additive_secret_sharing"
+    ADDITIVE_SECRET_SHARING = "additive_secret_sharing"  # nosec B105 — algorithm identifier, not a credential
     PRIVATE_SET_INTERSECTION = "private_set_intersection"
     SECURE_COMPARISON = "secure_comparison"
     SECURE_AGGREGATION = "secure_aggregation"
@@ -473,8 +473,9 @@ class SecureMultiPartyComputation:
             hashed_intersection, set_b, hash_key
         )
 
-        # Verify both got same intersection
-        assert intersection_a == intersection_b, "Intersection mismatch"
+        # Verify both got same intersection (explicit check — asserts vanish under -O)
+        if intersection_a != intersection_b:
+            raise ValueError("Intersection mismatch between PSI parties")
 
         # Store computation
         self.active_computations[computation_id] = {

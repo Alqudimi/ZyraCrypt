@@ -32,7 +32,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 ## Week 3 — quality, security & docs depth
 
-- [ ] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings
+- [x] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings (done 2026-12-16: `.github/workflows/security.yml` — weekly cron Mondays 03:00 UTC + `workflow_dispatch` + push on workflow/pyproject/`zyracrypt/**` paths; `pip-audit` over the full `.[dev]` tree (clean) and `bandit` over `zyracrypt/` via new `[tool.bandit]` config with report artifacts; all 17 findings fixed rather than suppressed — 1 high: Flask demo `debug=True`; 6 medium: `0.0.0.0` bind → `127.0.0.1`, hardcoded `/tmp` log path → `tempfile.gettempdir()`, 2× ECB → AES-GCM with fresh nonces, 2× stdlib-XML parsing → `defusedxml` (new runtime dep); 9 low: 3× try/except/pass → `contextlib.suppress`, 1× assert → `ValueError`, 4× justified inline `# nosec B105` on algorithm-identifier enums; pinned by `tests/test_security_gate.py`)
 - [ ] 🔴 Property-based tests with `hypothesis` for SimpleCrypt round-trips
 - [ ] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site)
 - [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
@@ -571,5 +571,30 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   `docs/10` container-format callout; CHANGELOG gains an `[Unreleased]`
   Documentation section; ROADMAP-ar Fernet item checked off. All 6
   verified example groups pass; ruff + black CI gates green.
+
+- **2026-12-16 (06:00)** — Development round (1/3). Implemented the
+  first open ROADMAP item: weekly `pip-audit` + `bandit` CI job and
+  fix findings. New `.github/workflows/security.yml` (Mondays 03:00
+  UTC cron + dispatch + push on workflow/pyproject/`zyracrypt/**`
+  paths): pip-audit audits the full installed `.[dev]` tree, bandit
+  runs SAST over `zyracrypt/` with a new `[tool.bandit]` section in
+  pyproject (no global skips — inline justified `# nosec` only) and
+  uploads the report as an artifact. Local audit first: bandit found
+  17 issues (1 high, 6 medium, 9 low) — all fixed for real: Flask
+  demo `debug=True` removed (Werkzeug debugger RCE) + bind default
+  `0.0.0.0`→`127.0.0.1`; `DataTypeManager` XML parsing switched to
+  `defusedxml` (new runtime dep `defusedxml>=0.7.1`, XXE-safe);
+  side-channel dummy/power-masking AES-ECB → AES-GCM with fresh
+  nonces (power-masking now returns `(nonce, ciphertext, tag)`);
+  hardcoded `/tmp/security.log` → `tempfile.gettempdir()`; 3 silent
+  try/except/pass → `contextlib.suppress`; PSI `assert` → explicit
+  `ValueError`; 4 algorithm-identifier enums got justified inline
+  `# nosec B105`. `bandit`/`pip-audit` join the dev extra. New
+  `tests/test_security_gate.py` pins the gate (clean run + detector
+  still fires + workflow wiring). Suite: 526 passed + 3 justified
+  skips; ruff + black CI gates green; pip-audit in a fresh venv:
+  no known vulnerabilities. Docs: CHANGELOG `[Unreleased]` Security
+  section, docs/08 automated-audits section, ROADMAP item checked
+  (EN+AR). No PyPI release (1/3 round).
 
 *(append one line per completed session — date, what, version if released)*

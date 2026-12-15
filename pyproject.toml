@@ -67,6 +67,7 @@ dependencies = [
     "argon2-cffi>=23.1.0",
     "pillow>=13.0.0; python_version >= '3.11'",
     "pillow>=12.3.0; python_version < '3.11'",
+    "defusedxml>=0.7.1",
 ]
 
 [project.scripts]
@@ -106,6 +107,9 @@ dev = [
     "mypy>=1.0.0",
     "build>=1.0.0",
     "twine>=4.0.0",
+    # Security tooling enforced by .github/workflows/security.yml
+    "bandit>=1.9.0",
+    "pip-audit>=2.10.0",
 ]
 
 # Documentation dependencies
@@ -203,3 +207,9 @@ exclude_lines = [
     "raise NotImplementedError",
     "if __name__ == .__main__.:",
 ]
+
+[tool.bandit]
+# Security SAST gate (run as: bandit -c pyproject.toml -r zyracrypt).
+# False positives are handled inline with justified `# nosec BXXX` comments
+# (currently only B105 algorithm-identifier enums), so no global skips here.
+exclude_dirs = ["tests", "examples"]
