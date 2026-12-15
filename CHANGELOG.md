@@ -54,6 +54,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/test_file_container_round.py`, including a 20-random-key
   regression loop that fails against the old framing.
 
+### Security
+- **Dependency audit clean; pytest floor raised to `>=9.0.3`** —
+  pip-audit flagged PYSEC-2026-1845 against pytest 9.0.x (fixed in
+  9.0.3), so the dev extra now prevents installing the vulnerable
+  range. The full zyracrypt dependency tree re-audits clean
+  (cryptography 51.0.1, pynacl 1.6.2, argon2-cffi 25.1.0,
+  pillow 13.0.0).
+
 ## [2.7.0] — 2026-12-15
 
 ### Added
