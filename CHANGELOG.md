@@ -36,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/07-api-reference.md`, the README/README_AR feature tables, and
   `examples/fernet_interop.py`.
 
+### Fixed
+- **`FernetEnvelope.key_from_password` now enforces SimpleCrypt's
+  password policy** — an empty password raises `ValueError` and a
+  `UserWarning` is emitted for passwords shorter than 8 characters
+  (previously accepted silently). Pinned by three new tests in
+  `tests/test_fernet_compat.py`.
+
 ## [2.7.0] — 2026-12-15
 
 ### Added

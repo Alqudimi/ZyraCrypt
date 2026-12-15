@@ -12,6 +12,7 @@ import base64
 import datetime
 import os
 import time
+import warnings
 
 import pytest
 from cryptography.fernet import Fernet, InvalidToken
@@ -145,6 +146,23 @@ class TestKeyFromPassword:
         key2, _ = FernetEnvelope.key_from_password("pw", salt=b"s", scrypt_n=1024, scrypt_r=8, scrypt_p=1)
         assert key1 == key2
         assert len(base64.urlsafe_b64decode(key1)) == 32
+
+    def test_rejects_empty_password(self):
+        with pytest.raises(ValueError):
+            FernetEnvelope.key_from_password("")
+        with pytest.raises(ValueError):
+            FernetEnvelope.key_from_password(b"")
+
+    def test_short_password_warns_but_still_derives(self):
+        with pytest.warns(UserWarning, match="use at least 12 random characters"):
+            key, _ = FernetEnvelope.key_from_password("ab")
+        assert len(base64.urlsafe_b64decode(key)) == 32
+
+    def test_adequate_password_does_not_warn(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            key, _ = FernetEnvelope.key_from_password("correct horse")
+        assert len(base64.urlsafe_b64decode(key)) == 32
 
     def test_derived_key_full_roundtrip(self):
         key, _ = FernetEnvelope.key_from_password("correct horse battery staple")

@@ -64,11 +64,14 @@ from __future__ import annotations
 import base64
 import datetime
 import secrets
+import warnings
 
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 __all__ = ["FernetEnvelope"]
+
+_MIN_PASSWORD_LEN = 8
 
 
 class FernetEnvelope:
@@ -126,7 +129,9 @@ class FernetEnvelope:
         secret) and re-derive with the same salt to recover the key. Each
         call without an explicit ``salt`` mints a fresh random one, so two
         envelopes derived from the same password still hold different keys
-        unless the caller reuses the salt deliberately.
+        unless the caller reuses the salt deliberately. As in
+        ``SimpleCrypt``, an empty password is rejected and a warning is
+        emitted for passwords shorter than 8 characters.
 
         Args:
             password: The password (str or bytes) to derive from.
@@ -145,8 +150,9 @@ class FernetEnvelope:
         Raises:
             TypeError: If ``password`` is not str/bytes or ``salt`` is not
                 bytes/None.
-            ValueError: If ``salt`` is empty or the scrypt parameters are
-                invalid (for example ``scrypt_n < 2``).
+            ValueError: If ``password`` is empty, ``salt`` is empty, or the
+                scrypt parameters are invalid (for example
+                ``scrypt_n < 2``).
         """
         if isinstance(password, str):
             password_bytes = password.encode("utf-8")
@@ -154,6 +160,14 @@ class FernetEnvelope:
             password_bytes = bytes(password)
         else:
             raise TypeError("password must be str or bytes, not " + type(password).__name__)
+        if len(password_bytes) == 0:
+            raise ValueError("password must not be empty")
+        if len(password) < _MIN_PASSWORD_LEN:
+            warnings.warn(
+                f"Password is only {len(password)} characters long; "
+                "use at least 12 random characters.",
+                stacklevel=2,
+            )
         if salt is None:
             salt_bytes = secrets.token_bytes(16)
         elif isinstance(salt, (bytes, bytearray)):
