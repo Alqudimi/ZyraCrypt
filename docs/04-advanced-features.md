@@ -556,6 +556,76 @@ meta = enc.encrypt_stream(socket_fileobj, upload_stream, chunk_size=1024 * 1024)
 - حجم المقطع صغير يعني مقاطع أكثر وبطء أعلى قليلًا (مصادقة لكل مقطع)؛ الافتراضي 1 MiB مناسب لمعظم الحالات.
 - فشل فك التشفير (`StreamAuthenticationError`/`StreamFormatError`) يعني بيانات معدّلة أو تالفة أو مفتاحًا خاطئًا. لا تثق بأي مخرج جزئي: المقاطع التي أُصِدقت قبل نقطة الفشل تكون قد كُتبت بالفعل، ولذلك يحذف `decrypt_file` ملف الإخراج الجزئي تلقائيًا عند أي فشل — وإن استخدمت `decrypt_stream` مباشرة فابدأ الكتابة في ملف مؤقت وانتقل إليه النهائي بعد نجاح كامل التدفق.
 
+## 8. التوافق مع Fernet (FernetEnvelope)
+
+**منذ 2.8.0.** عندما تحتاج أن يقرأ نظام آخر بياناتك المشفرة — أو أن يقرأ أنت بيانات نظامٍ آخر — ومكوّن ذلك النظام يتكلم Fernet، استخدم `FernetEnvelope`. الغلاف يفوّض كل عملية تشفيرية لـ `cryptography.fernet.Fernet` نفسها، فالرموز الناتجة مواصفاتٌ قياسية بالضبط: AES-128-CBC مع حشو PKCS7 و HMAC-SHA256 (تحقق قبل التشفير)، IV جديد وطابع زمني UTC في كل رمز. لا بنية خاصة ولا اختصارات — رمزٌ ينتجه الغلاف يفكه أي Fernet قياسي، ورمزٌ ينتجه Fernet القياسي يفكه الغلاف.
+
+### لماذا لا يكفي Fernet الخام؟
+
+`cryptography.fernet` ممتاز، لكنه يتطلب مفتاحًا جاهزًا بصيغة base64url ولا يقدم شيئًا لاشتقاق ذلك المفتاح من كلمة مرور، ويعيد الطابع الزمني عددَ ثوانٍ خامًا. `FernetEnvelope` يسد هاتين الفجوتين مع الحفاظ على التوافق الكامل:
+
+```python
+from zyracrypt import FernetEnvelope
+from cryptography.fernet import Fernet as RawFernet
+
+# 1) مفتاح من كلمة مرور عبر scrypt — يعيد المفتاح والملح معًا
+key, salt = FernetEnvelope.key_from_password("correct horse battery staple")
+# احفظ الملح بجانب الرمز: إعادة الاشتقاق مستحيلة بلا الملح
+
+env = FernetEnvelope(key)
+token = env.encrypt(b"invoice #42: total = 199.99 USD")
+
+# 2) الطرف الآخر — أي تنفيذ Fernet قياسي — يفك الرمز عاديًا
+assert RawFernet(key).decrypt(token) == b"invoice #42: total = 199.99 USD"
+
+# 3) والعكس: الغلاف يفك رموزًا أُنتجت بـ Fernet القياسي على المفتاح المشترك نفسه
+peer_token = RawFernet(key).encrypt(b"reply from the standard side")
+assert env.decrypt(peer_token) == b"reply from the standard side"
+```
+
+في السيناريو الواقعي يأتي المفتاح المشترك من الطرف الآخر، والاستهلاك يتم بنفس الصيغة:
+
+```python
+# استيراد رمزٍ أُنتج خارج ZyraCrypt — المرر هو مفتاح Fernet المشترك نفسه
+shared_key = RawFernet.generate_key()          # في الواقع يأتي من الطرف الآخر
+peer_token = RawFernet(shared_key).encrypt(b"hello from the outside world")
+
+mine = FernetEnvelope(shared_key)
+assert mine.decrypt(peer_token) == b"hello from the outside world"
+
+# الطابع الزمني كتاريخ واعٍ بتوقيت UTC بدل عدد الثواني الخام
+ts = mine.extract_timestamp(peer_token)
+assert ts.tzinfo is not None
+```
+
+### المفاتيح الخام والمدة الزمنية (TTL)
+
+`__init__` يقبل — إلى جانب نص base64url — مادة مفتاح خام بطول 32 بايت بالضبط (أول 16 بايت للتوقيع وآخر 16 للتشفير) ويشفرها إلى الصيغة المتوقعة تلقائيًا. دلالات الفشل مطابقة لـ `cryptography.fernet` عمدًا: مفتاح خاطئ، عبث، رمز تالف، أو انتهاء `ttl` — كلها ترفع `cryptography.fernet.InvalidToken`، فتعمل شيفرة معالجة الأخطاء القائمة لديك دون تعديل:
+
+```python
+from cryptography.fernet import InvalidToken
+
+key, _ = FernetEnvelope.key_from_password("correct horse battery staple")
+env = FernetEnvelope(key)
+token = env.encrypt(b"session payload")
+
+try:
+    env.decrypt(token, ttl=60)        # يقبل رموزًا أحدث من دقيقة
+except InvalidToken:
+    pass                              # انتهت الصلاحية → عالجها كجلسة منتهية
+```
+
+### متى تستخدمه ومتى لا؟
+
+| الحالة | الخيار الأنسب |
+|---|---|
+| تبادل رموز مع أنظمة Fernet قائمة | `FernetEnvelope` |
+| اشتقاق مفتاح Fernet من كلمة مرور | `FernetEnvelope.key_from_password` |
+| بيانات جديدة داخل منظومة ZyraCrypt وحدها | حاويات المكتبة (`SimpleCrypt` / AES-256-GCM) — مفاتيح أطول وسياسة كلمات مرور موحدة |
+| ملفات ضخمة | `StreamingEncryption` / `encrypt_stream` — Fernet يحمّل الرسالة كاملة في الذاكرة |
+
+ملاحظة أمنية: AES-128 في Fernet معيارٌ راسخ وبقي صالحًا حتى اليوم، لكن إن لم تكن مضطرًا للتوافق فحاويات AES-256-GCM في المكتبة تمنحك هوامش أوسع وربط بيانات إضافية (AAD) بلا تكلفة توافق.
+
 ## أفضل الممارسات
 
 ### 1. استخدام التوقيعات العتبية

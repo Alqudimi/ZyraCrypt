@@ -130,18 +130,17 @@ import os
 import json
 
 class SecureFileSystem:
-    def __init__(self, master_password: str):
+    def __init__(self, master_password: str, salt: bytes | None = None):
         self.key_manager = KeyManager()
         self.framework = EncryptionFramework()
-        
-        # اشتقاق مفتاح رئيسي من كلمة المرور
-        key_data = self.key_manager.key_generator.derive_key_from_password(
-            password=master_password,
-            algorithm="argon2"
+
+        # اشتقاق مفتاح رئيسي من كلمة المرور عبر Argon2.
+        # الملح عشوائي يُولَّد مرة واحدة ويُحفظ مع البيانات المشفرة —
+        # مرر الملح ذاته عند إعادة بناء الكائن ليعود المفتاح نفسه.
+        self.salt = salt if salt is not None else os.urandom(16)
+        self.master_key = self.key_manager.derive_key_from_password(
+            master_password, self.salt, "Argon2"
         )
-        
-        self.master_key = key_data['key']
-        self.salt = key_data['salt']
     
     def encrypt_file(self, input_path: str, output_path: str) -> dict:
         """تشفير ملف"""

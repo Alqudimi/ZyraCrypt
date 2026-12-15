@@ -62,6 +62,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (cryptography 51.0.1, pynacl 1.6.2, argon2-cffi 25.1.0,
   pillow 13.0.0).
 
+### Documentation
+- **Every documented example re-executed against the shipped 2.8.0
+  API; one broken example fixed.** `docs/06-examples.md`'s
+  `SecureFileSystem` called a nonexistent
+  `KeyGenerator.derive_key_from_password` and assumed a dict return —
+  rewritten to the real `KeyManager.derive_key_from_password(password,
+  salt, "Argon2")` with a caller-held salt. `docs/07-api-reference.md`:
+  the `FileEncryptionManager` section now uses the real signatures
+  (`input_filepath`/`output_filepath`), documents the length-prefixed
+  container format and its `ValueError`/`InvalidTag` failure
+  semantics, and `key_from_password` documents the password policy;
+  `docs/10` gains a container-format callout. New guide chapter:
+  `docs/04-advanced-features.md` §8 on `FernetEnvelope` (interop in
+  both directions, raw keys and TTL, when-not-to-use table).
+
 ## [2.7.0] — 2026-12-15
 
 ### Added
