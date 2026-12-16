@@ -597,4 +597,35 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   section, docs/08 automated-audits section, ROADMAP item checked
   (EN+AR). No PyPI release (1/3 round).
 
+- **2026-12-17 (00:00)** — Quality round (2/3). Full pytest green
+  (576 passed, 4 justified skips — bandit gate now runs locally too).
+  pip-audit on a fresh-venv install of the built wheel: no known
+  vulnerabilities. Real-user pass: sdist+wheel built with
+  `python -m build`, wheel installed into a clean venv, then
+  `import zyracrypt`, SimpleCrypt text+file roundtrip (Arabic
+  included), FernetEnvelope deterministic re-derivation, wrong-password
+  rejection (`WrongPasswordError`/`InvalidToken`), the `zyracrypt` CLI
+  (encrypt/decrypt text+file, keygen, info, clean exit-1 on bad
+  password) and all four examples/ scripts plus `cli_demo.sh` —
+  everything passed. Adversarial review of the last 5 commits found
+  three real defects, all fixed: `BruteForceProtection.get_remaining_
+  attempts()` self-deadlocked on every call (plain `Lock` re-acquired
+  by the nested `is_locked()` — now `RLock`); the Group E2E API
+  add-member route always returned HTTP 500 because
+  `distribute_group_key_to_new_member` embeds raw `bytes` that Flask
+  `jsonify` cannot serialize (route now encodes via a `_encode_binary_
+  data` that recurses into nested dicts); `SecureLogger` crashed on
+  bare filenames (`os.makedirs('')`). Coverage 70% → 78% with 51 new
+  tests (`tests/test_security_round_2026_12_17.py`): security
+  hardening (lockout, tamper-proof logging incl. 0600 perms, input
+  validation, anomaly monitoring), side-channel primitives (GCM power
+  masking fresh-nonce/tamper/wrong-key, constant-time compare/select/
+  zeroize, cache-safe lookup), steganography, KMS + envelope DEK
+  lifecycle, all 8 EnhancedKDF algorithms, and the Group E2E HTTP
+  routes via Flask's test client (`api` extra). core_cryptography
+  remains 100%. ruff clean; CI black gate green; optional-extra
+  hygiene gate now skips when the extra is installed. Docs: CHANGELOG
+  `[Unreleased]` Fixed/Tests sections, this log (EN+AR). No PyPI
+  release (2/3 round; 3/3 handles docs & release).
+
 *(append one line per completed session — date, what, version if released)*

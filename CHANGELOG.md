@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`BruteForceProtection.get_remaining_attempts()` self-deadlock**
+  (`advanced_features/security_hardening.py`): the method acquired the
+  class's non-reentrant `threading.Lock` and then called
+  `is_locked()`, which acquires the same lock again — every call hung
+  forever, which deadlocked `SecurityHardeningManager.check_authentication`
+  on the first failed login. The lock is now a `threading.RLock`
+  (semantics unchanged for all other methods).
+- **Group E2E API `POST /api/groups/<id>/members` returned HTTP 500**
+  (`advanced_features/group_e2e_api.py`): the key-distribution payload
+  contains raw `bytes` (`encrypted_group_key`, `iv`, `tag`, `temp_key`)
+  which Flask's `jsonify` cannot serialize. The route now passes the
+  payload through `_encode_binary_data`, which also learns to recurse
+  into nested dicts. Pinned by a full API route test using Flask's
+  test client.
+- **`SecureLogger` crashed on a bare filename**
+  (`advanced_features/security_hardening.py`):
+  `os.makedirs(os.path.dirname("security.log"))` raised
+  `FileNotFoundError` because `dirname` is empty for paths without a
+  directory component. The directory is now created only when one is
+  present.
+
+### Tests
+- 51 new tests (`tests/test_security_round_2026_12_17.py`) raise total
+  coverage from 70% to 78% (`core_cryptography` stays at 100%): the
+  brute-force lockout cycle, the integrity-protected logger (0600
+  permissions, tamper detection, wrong-key rejection, bare-filename
+  regression), input validation and anomaly monitoring, the GCM-backed
+  power-masking roundtrip (fresh nonce, tamper and wrong-key
+  rejection), constant-time primitives and cache-safe table lookup,
+  secure memory zeroization, steganography embed/extract with the
+  capacity guard, the local KMS lifecycle (encrypt/decrypt with
+  context-bound AAD, wrap/unwrap, rotation semantics), the envelope
+  DEK lifecycle and KEK re-wrapping, all eight `EnhancedKDF`
+  algorithms plus password hashing and pepper rotation, and the Group
+  E2E HTTP surface (health, create/add-member/send/decrypt/history/
+  key-export/remove plus the 400/404/500 error paths). The
+  optional-extra hygiene gate now skips cleanly when the `api` extra
+  is installed instead of failing on the environment.
+
 ### Security
 - **Weekly automated security audits in CI (`pip-audit` + `bandit`)** —
   new `.github/workflows/security.yml`: Mondays 03:00 UTC plus
