@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.1] — 2026-12-17
+
 ### Fixed
 - **`BruteForceProtection.get_remaining_attempts()` self-deadlock**
   (`advanced_features/security_hardening.py`): the method acquired the
