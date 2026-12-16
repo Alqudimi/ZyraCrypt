@@ -86,12 +86,17 @@ class TestAllModulesImportable:
         assert failures == [], "modules failed to import:\n" + "\n".join(failures)
 
     def test_optional_extra_modules_fail_with_clear_reason(self):
+        # The gate is only meaningful when the extra is genuinely absent;
+        # environments that installed the extra (e.g. to cover the API
+        # routes) cannot simulate its absence and must skip instead.
+        if importlib.util.find_spec("flask") is not None:
+            pytest.skip("flask installed (api extra present) — absence cannot be simulated")
         for module, extra in OPTIONAL_EXTRA_MODULES.items():
             try:
                 importlib.import_module(module)
             except ImportError as exc:
                 assert "flask" in str(exc)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - reporting, not swallowing
                 pytest.fail(f"{module} raised {type(exc).__name__}: {exc}")
             else:
                 pytest.fail(f"{module} unexpectedly imported (is the extra '{extra}' installed?)")
