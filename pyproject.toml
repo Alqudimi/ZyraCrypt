@@ -102,6 +102,9 @@ dev = [
     # 9.0.3 carries PYSEC-2026-1845.
     "pytest>=9.0.3",
     "pytest-cov>=4.1.0",
+    # Property-based testing (tests/test_simplecrypt_hypothesis.py;
+    # the file skips cleanly when hypothesis is absent, CI installs it)
+    "hypothesis>=6.100.0",
     "black>=23.0.0",
     "ruff>=0.1.0",
     "mypy>=1.0.0",

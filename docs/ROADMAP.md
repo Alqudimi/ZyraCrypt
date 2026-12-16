@@ -33,7 +33,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 ## Week 3 — quality, security & docs depth
 
 - [x] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings (done 2026-12-16: `.github/workflows/security.yml` — weekly cron Mondays 03:00 UTC + `workflow_dispatch` + push on workflow/pyproject/`zyracrypt/**` paths; `pip-audit` over the full `.[dev]` tree (clean) and `bandit` over `zyracrypt/` via new `[tool.bandit]` config with report artifacts; all 17 findings fixed rather than suppressed — 1 high: Flask demo `debug=True`; 6 medium: `0.0.0.0` bind → `127.0.0.1`, hardcoded `/tmp` log path → `tempfile.gettempdir()`, 2× ECB → AES-GCM with fresh nonces, 2× stdlib-XML parsing → `defusedxml` (new runtime dep); 9 low: 3× try/except/pass → `contextlib.suppress`, 1× assert → `ValueError`, 4× justified inline `# nosec B105` on algorithm-identifier enums; pinned by `tests/test_security_gate.py`)
-- [ ] 🔴 Property-based tests with `hypothesis` for SimpleCrypt round-trips
+- [x] 🔴 Property-based tests with `hypothesis` for SimpleCrypt round-trips (done 2026-12-17: 13 property tests in `tests/test_simplecrypt_hypothesis.py` — round-trip invariants over arbitrary binary payloads ≤4 KiB, full-unicode and Arabic-dominant text, file round-trips leaving the source untouched, streaming round-trips on both algorithms across arbitrary chunk sizes; failure-path properties pin the exact error class for every malformed input: every truncation position (CorruptedDataError below the 48-byte minimum, WrongPasswordError above), single-byte flips at every offset (CorruptedDataError for magic/version, WrongPasswordError for salt/nonce/ciphertext via GCM), every wrong password, magic-less garbage; generate_password length/alphabet contract and generate_key 256-bit freshness; fast scrypt (n=1024, r=8, p=1) keeps the suite ~7 s; hypothesis joins the dev extra and the CI test-job install; the file auto-skips without hypothesis, mirroring the PQC skip pattern)
 - [ ] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site)
 - [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
 - [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
@@ -647,5 +647,23 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   asserted as part of the accuracy pass; all four `examples/` scripts,
   `cli_demo.sh` and the README quickstart re-run green. Standing-task
   PyPI re-verification done. Progress log appended (EN+AR).
+- **2026-12-17 (06:00)** — Development round (1/3). Week-3's first open
+  item closed: **property-based tests with `hypothesis` for the SimpleCrypt
+  round trips** (`tests/test_simplecrypt_hypothesis.py`, 13 tests, suite
+  589 passed + 4 justified skips). The invariants: bytes/text/file/stream
+  round trips hold for arbitrary binary payloads, full-unicode and
+  Arabic-dominant text, both stream algorithms at arbitrary chunk sizes;
+  every truncation position of a valid envelope and every single-byte flip
+  raises the position-mapped error (`CorruptedDataError` for
+  magic/version/format, `WrongPasswordError` for anything breaking GCM
+  authentication — a malformed input can never yield wrong plaintext
+  silently); every wrong password fails; garbage without the `ZC1` magic
+  is rejected before key derivation; `generate_password` honours its
+  length/alphabet contract and `generate_key` is 256-bit fresh. Fast
+  scrypt (n=1024, r=8, p=1) keeps the property suite at ~7 s. `hypothesis`
+  added to the `dev` extra and the CI test-job install line; the test
+  file skips cleanly when the package is absent (PQC-style). Docs:
+  CHANGELOG `[Unreleased]` Tests section, this item + log (EN+AR). No
+  PyPI release (1/3 round; 3/3 handles docs & release).
 
 *(append one line per completed session — date, what, version if released)*

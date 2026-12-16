@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests
+- Property-based tests with `hypothesis` for the `SimpleCrypt` round trips
+  (`tests/test_simplecrypt_hypothesis.py`, 13 tests) — the first open Week-3
+  ROADMAP item. Happy-path properties: the bytes/text/file/stream round-trip
+  invariants hold for arbitrary binary payloads up to 4 KiB, full-unicode
+  text (plus an Arabic-dominant alphabet), file round-trips that leave the
+  source untouched, and streaming round-trips across both algorithms with
+  arbitrary chunk sizes (64/128/999 B). Failure-path properties pin the
+  exact error class for every malformed input: any truncation position of a
+  valid envelope (below the 48-byte container minimum → `CorruptedDataError`,
+  above it → `WrongPasswordError`), a single flipped byte at every offset
+  (magic/version → `CorruptedDataError`; salt/nonce/ciphertext →
+  `WrongPasswordError` through GCM authentication — a flipped byte can never
+  yield a wrong plaintext silently), every password except the correct one
+  (`WrongPasswordError`), and magic-less garbage blobs
+  (`CorruptedDataError` before any key derivation). Also covered: the
+  `generate_password` length contract and custom-alphabet containment,
+  `generate_key` 256-bit freshness. Fast scrypt parameters (n=1024, r=8,
+  p=1) keep the whole property suite at ~7 s without touching the derivation
+  code path; `hypothesis` joins the `dev` extra and the CI test-job install,
+  and the file skips cleanly when the package is absent (mirroring the PQC
+  suite's behaviour without `liboqs`).
+
 ## [2.8.1] — 2026-12-17
 
 ### Fixed
