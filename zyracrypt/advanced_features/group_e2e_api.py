@@ -103,7 +103,7 @@ class GroupE2EAPI:
                     'success': True,
                     'data': {
                         'member_addition': result,
-                        'key_distribution': key_distribution_result
+                        'key_distribution': self._encode_binary_data(key_distribution_result)
                     }
                 })
 
@@ -278,6 +278,9 @@ class GroupE2EAPI:
         for key, value in data.items():
             if isinstance(value, bytes):
                 encoded_data[key] = base64.b64encode(value).decode('utf-8')
+            elif isinstance(value, dict):
+                # البيانات المتداخلة (مثل encrypted_key_data) تحتوي أيضًا على بايتات
+                encoded_data[key] = self._encode_binary_data(value)
             else:
                 encoded_data[key] = value
 

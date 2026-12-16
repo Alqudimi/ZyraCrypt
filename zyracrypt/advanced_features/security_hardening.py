@@ -67,7 +67,9 @@ class BruteForceProtection:
         self.lockout_duration = lockout_duration  # seconds
         self.attempts = defaultdict(list)  # IP -> list of attempt timestamps
         self.locked_ips = {}  # IP -> lockout timestamp
-        self.lock = threading.Lock()
+        # RLock: get_remaining_attempts() calls is_locked() while holding the
+        # lock — a plain Lock would self-deadlock on every such call.
+        self.lock = threading.RLock()
 
     def is_locked(self, source_ip: str) -> bool:
         """Check if an IP is currently locked out."""
@@ -248,8 +250,11 @@ class SecureLogger:
         self.integrity_key = integrity_key
         self.lock = threading.Lock()
 
-        # Ensure log directory exists
-        os.makedirs(os.path.dirname(log_file), exist_ok=True)
+        # Ensure log directory exists (skip when a bare filename is given:
+        # os.path.dirname("") would make os.makedirs raise FileNotFoundError)
+        log_dir = os.path.dirname(log_file)
+        if log_dir:
+            os.makedirs(log_dir, exist_ok=True)
 
     def log_security_event(self, event: SecurityEvent):
         """Log a security event with integrity protection."""
