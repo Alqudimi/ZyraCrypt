@@ -412,3 +412,24 @@
   التوثيق: قسما Fixed/Tests في CHANGELOG تحت `[Unreleased]`، وهذا
   السجل (EN+AR). لا نشر على PyPI (جولة 2/3؛ جولة 3/3 تتولى التوثيق
   والإصدار).
+
+- **2026-12-17 (02:00)** — جولة التوثيق والإصدار (3/3). نُشر **2.8.1**
+  على PyPI (إصدار patch لإصلاحات جولة الأمن): بناء `python -m build` ثم
+  `twine upload` ثم تأكيد ظهور النسخة على PyPI، ثم دفع الوسم `v2.8.1`
+  وإنشاء إصدار GitHub بعنوان «ZyraCrypt 2.8.1 — security fixes and
+  weekly CI audits»؛ وpublish.yml سيعمل تلقائيًا على الوسم ويتخطى النشر
+  بأمان لأن النسخة موجودة مسبقًا. البوابات قبل النشر: pytest أخضر (576
+  ناجحًا، 4 تخطيات مبررة)، ruff نظيف، بوابة black في CI خضراء. تحقق
+  مستخدم حقيقي من PyPI في venv نظيفة: `pip install zyracrypt==2.8.1`،
+  الاستيراد، جولة SimpleCrypt نصًا (بأحرف عربية) وملفًا ثنائيًا، رفض
+  كلمة المرور الخاطئة (`WrongPasswordError`)، جولة FernetEnvelope،
+  و`zyracrypt --version` → 2.8.1. توسيع التوثيق: أُكملت في docs/07
+  واجهة advanced_features الناقصة — `BruteForceProtection` (جدول طرق
+  ومثال وملاحظة RLock)، `SecureLogger` (سجل 0600 مختوم HMAC وقبول أسماء
+  الملفات المجردة منذ 2.8.1)، `SecurityHardeningManager` (مفاتيح config
+  وجدول الطرق ومثال)، و`PowerAnalysisProtection.power_masking_aes_operation`
+  بإرجاعها الجديد الثلاثي GCM `(nonce, ciphertext, tag)` مع مثال فك
+  تشفير — كل مقتطف مضاف نُفّذ وحُقّق فعليًا ضمن مراجعة الدقة، وأُعيد
+  تشغيل سكربتات examples/ الأربعة و`cli_demo.sh` ومثال README الرئيسي
+  — كلها خضراء. تحقق PyPI الدوري (مهمة دائمة) منجز. سجل التقدم أُلحق
+  (EN+AR).

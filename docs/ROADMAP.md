@@ -627,5 +627,25 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   hygiene gate now skips when the extra is installed. Docs: CHANGELOG
   `[Unreleased]` Fixed/Tests sections, this log (EN+AR). No PyPI
   release (2/3 round; 3/3 handles docs & release).
+- **2026-12-17 (02:00)** — Release & docs round (3/3). Published **2.8.1**
+  to PyPI (patch release for the 2/3 security round): `python -m build` →
+  `twine upload` → confirmed 2.8.1 on PyPI → tag `v2.8.1` pushed → GitHub
+  Release created («ZyraCrypt 2.8.1 — security fixes and weekly CI
+  audits»); publish.yml runs on the tag and skips the already-uploaded
+  version safely. Gates before release: pytest 576 passed + 4 justified
+  skips, ruff clean, CI black gate green. Real-user verification from
+  PyPI in a clean venv: `pip install zyracrypt==2.8.1`, import, SimpleCrypt
+  text (Arabic unicode) + binary-file round trips, `WrongPasswordError`
+  on a wrong key, FernetEnvelope round trip, `zyracrypt --version` → 2.8.1.
+  Docs depth: `docs/07-api-reference.md` gains the missing
+  `advanced_features` surface — `BruteForceProtection` (method table +
+  example + RLock note), `SecureLogger` (HMAC-sealed 0600 log, bare
+  filename accepted since 2.8.1), `SecurityHardeningManager` (config
+  keys, method table, example), and `PowerAnalysisProtection
+  .power_masking_aes_operation` with its new GCM `(nonce, ciphertext,
+  tag)` return and a decrypt example — every added snippet executed and
+  asserted as part of the accuracy pass; all four `examples/` scripts,
+  `cli_demo.sh` and the README quickstart re-run green. Standing-task
+  PyPI re-verification done. Progress log appended (EN+AR).
 
 *(append one line per completed session — date, what, version if released)*

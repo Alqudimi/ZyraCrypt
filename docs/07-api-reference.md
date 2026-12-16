@@ -1035,6 +1035,126 @@ random_bytes = SideChannelGuard.secure_random(32)
 SideChannelGuard.secure_zero_memory(sensitive_data)
 ```
 
+#### `PowerAnalysisProtection.power_masking_aes_operation(key, plaintext)` (static)
+
+عملية AES-GCM مقنّعة استهلاك القدرة للحماية من تحليل الاستهلاك الكهربائي.
+منذ **2.8.1** تعتمد العملية GCM بـ nonce عشوائي جديد في كل استدعاء بدل ECB،
+وتعيد ثلاثية `(nonce, ciphertext, tag)` — خزّنها معًا لأن فك التشفير لا يتم
+بدونها (العملية مصادقة الآن، وليست تشفيرًا خامًا).
+
+```python
+from zyracrypt.advanced_features.side_channel_protection import PowerAnalysisProtection
+
+key = b"your-32-byte-key-here-for-aes256"
+nonce, ciphertext, tag = PowerAnalysisProtection.power_masking_aes_operation(key, b"payload")
+
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+
+decryptor = Cipher(algorithms.AES(key), modes.GCM(nonce, tag), backend=default_backend()).decryptor()
+plaintext = decryptor.update(ciphertext) + decryptor.finalize()
+```
+
+> ملاحظة: منذ 2.8.1 تُبنى العمليات الوهمية أيضًا على GCM (كانت ECB سابقًا)،
+> ولا تُعاد أي قيمة ثابتة بين الاستدعاءات لأن nonce يُولَّد من جديد كل مرة.
+
+---
+
+### الحماية من القوة الغاشمة والتسجيل الآمن (`security_hardening`)
+
+وحدة التحصين الدفاعي: حماية من هجمات القوة الغاشمة على تسجيل الدخول، كشف الشذوذ،
+وسجل أمني محمي بالتكاملية. جميع الفئات خيطية الآمنة — منذ **2.8.1** يستخدم
+`BruteForceProtection` قفلًا عوديًا (`RLock`) لأن `get_remaining_attempts`
+يستدعي `is_locked` وهو حائز على القفل (في الإصدارات الأقدم كان هذا يتسبب
+بتعليق دائم لكل استدعاء).
+
+```python
+from zyracrypt.advanced_features.security_hardening import (
+    SecurityHardeningManager,
+    SecureLogger,
+    BruteForceProtection,
+    ThreatLevel,
+    SecurityEventType,
+)
+```
+
+#### `BruteForceProtection(max_attempts=5, lockout_duration=300)`
+
+حماية من هجمات القوة الغاشمة على مستوى عنوان IP: يتتبع محاولات الفشل خلال نافذة زمنية
+مساوية لمدة الحصر، ويحصر العنوان عند بلوغ الحد.
+
+| الطريقة | الوصف |
+|---|---|
+| `record_attempt(source_ip, success)` | تسجيل محاولة؛ النجاح يمسح السجل. تعيد `True` إذا حُصر العنوان الآن |
+| `is_locked(source_ip)` | `True` إذا كان العنوان محصورًا (الحصر المنتهي يُحذف تلقائيًا) |
+| `get_remaining_attempts(source_ip)` | المحاولات المتبقية قبل الحصر (0 أثناء الحصور) |
+| `get_lockout_remaining(source_ip)` | الثواني المتبقية من الحصر الحالي (0 إن لم يوجد) |
+
+```python
+bfp = BruteForceProtection(max_attempts=5, lockout_duration=300)
+
+for _ in range(5):
+    bfp.record_attempt("203.0.113.9", success=False)
+
+assert bfp.is_locked("203.0.113.9")
+assert bfp.get_remaining_attempts("203.0.113.9") == 0   # يعمل الآن — كان يعلق قبل 2.8.1
+assert bfp.get_lockout_remaining("203.0.113.9") <= 300
+```
+
+#### `SecureLogger(log_file, integrity_key)`
+
+سجل أمني مُصادق سطرًا بسطر: كل سطر JSON يُلحق به `HMAC-SHA256` بمفتاح
+التكامل، والملف يُنشأ وصلاحياته `0600` (فحص التلاعب يفشل عند تعديل أي سطر
+أو إعادة ترتيبه). منذ **2.8.1** يقبل اسم ملف مجردًا مثل `"security.log"`
+دون مجلد، ولا يفشل بعد الآن مع `FileNotFoundError`.
+
+```python
+from zyracrypt.advanced_features.security_hardening import (
+    SecureLogger, SecurityEvent, SecurityEventType, ThreatLevel,
+)
+import time
+
+logger = SecureLogger("security.log", integrity_key=b"0123456789abcdef0123456789abcdef")
+event = SecurityEvent(
+    event_type=SecurityEventType.AUTHENTICATION_FAILURE,
+    threat_level=ThreatLevel.LOW,
+    timestamp=time.time(),
+    source_ip="203.0.113.9",
+    user_id=None,
+    description="Three failed logins",
+    metadata={},
+)
+logger.log_security_event(event)
+assert logger.verify_log_integrity()   # True ما لم يُعدل الملف
+```
+
+#### `SecurityHardeningManager(config=None)`
+
+المدير الجامع: يجمع حماية القوة الغاشمة وكاشف الشذوذ والسجل الآمن ويصدر الأحداث.
+مفاتيح `config` المدعومة: `max_auth_attempts`، `lockout_duration`،
+`anomaly_window_size`، `security_log_file` (الافتراضي
+`<tempdir>/zyracrypt-security.log`)، `log_integrity_key` (إن لم يُعط
+يُولَّد عشوائيًا — خزّنه إذا أردت التحقق من السجل لاحقًا).
+
+| الطريقة | الوصف |
+|---|---|
+| `check_authentication(source_ip, success, user_id=None)` | يحكم على محاولة دخول عبر حماية القسري ويصدر الأحداث المناسبة؛ تعيد `False` إذا كان العنوان محصورًا |
+| `monitor_operation(operation_type, duration, success, metadata=None)` | يراقب العمليات التشفيرية ويكشف الشذوذ عن سلوك الخط الأساس |
+| `report_security_event(event_type, threat_level, description, source_ip=None, user_id=None, metadata=None)` | تسجيل حدث يدوي: يُكتب في السجل، يحدّث المقاييس، ويستدعي المعالجات المسجلة؛ مستويات CRITICAL تحصر المصدر تلقائيًا |
+| `register_event_handler(event_type, handler)` | معالج مخصص لنوع حدث معين |
+| `get_security_status()` | قاموس مقاييس: عدد الأحداث، العناوين المحصورة، صلاحية السجل، عمر الخط الأساس |
+| `validate_input(input_data, expected_type, max_length=None)` | تحقق من النوع والطول مع تسجيل الإدخال غير الصالح كحدث أمني |
+
+```python
+manager = SecurityHardeningManager(config={"max_auth_attempts": 3, "lockout_duration": 600})
+
+allowed = manager.check_authentication("203.0.113.9", success=False, user_id="alice")
+status = manager.get_security_status()
+print(status["total_security_events"], status["log_integrity_valid"])
+
+manager.monitor_operation("encrypt", duration=0.42, success=True)
+```
+
 ---
 
 ## post_quantum_cryptography
