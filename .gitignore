@@ -159,3 +159,6 @@ test_keystore/
 *.key
 *.pem
 *.crt
+
+# Sphinx build output
+docs/sphinx/_build/

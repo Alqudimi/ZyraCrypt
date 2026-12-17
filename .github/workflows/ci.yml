@@ -70,3 +70,26 @@ jobs:
         run: ruff check zyracrypt
       - name: Black
         run: black --check --line-length 100 zyracrypt/simple.py zyracrypt/cli.py
+
+  docs:
+    name: Docs (sphinx build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install package + sphinx
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install sphinx furo
+      - name: Build API documentation
+        run: sphinx-build -b html docs/sphinx docs/sphinx/_build/html
+      - name: Upload docs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-docs-html
+          path: docs/sphinx/_build/html/
+          retention-days: 7

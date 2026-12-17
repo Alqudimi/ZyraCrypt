@@ -220,7 +220,7 @@ humans **and** parseable by AI models. Start at the index:
 | # | Guide | What it covers |
 |---|---|---|
 | 00 | [Index](docs/00-index.md) | Map of all documentation |
-| 01 | [Getting started](docs/01-getting-start.md) | Install, first encryption, troubleshooting install issues |
+| 01 | [Getting started](docs/01-getting-started.md) | Install, first encryption, troubleshooting install issues |
 | 02 | [Basic encryption](docs/02-basic-encryption.md) | SimpleCrypt + framework basics, keys, IVs, tags |
 | 03 | [Key management](docs/03-key-management.md) | Generate, derive, store, rotate, envelope encryption, KMS |
 | 04 | [Advanced features](docs/04-advanced-features.md) | Threshold, MPC, enclaves, homomorphic |
