@@ -1,0 +1,960 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="canonical" href="https://alqudimi.github.io/ZyraCrypt/_modules/zyracrypt/advanced_features/white_box_cryptography.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>zyracrypt.advanced_features.white_box_cryptography - ZyraCrypt 2.8.2 — documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #7C3AED;
+  --color-brand-content: #6D28D9;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">ZyraCrypt 2.8.2 — documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  
+  <span class="sidebar-brand-text">ZyraCrypt 2.8.2 — documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">ZyraCrypt API reference</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for zyracrypt.advanced_features.white_box_cryptography</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;White-Box Cryptography Implementation.</span>
+
+<span class="sd">White-box cryptography protects cryptographic keys even when attackers have</span>
+<span class="sd">full access to the software implementation. This is achieved through:</span>
+<span class="sd">- Key obfuscation using lookup tables</span>
+<span class="sd">- Mixing bijections and encodings</span>
+<span class="sd">- Code obfuscation techniques</span>
+
+<span class="sd">Use cases:</span>
+<span class="sd">- Mobile app security</span>
+<span class="sd">- DRM (Digital Rights Management)</span>
+<span class="sd">- Software protection</span>
+<span class="sd">- Embedded systems</span>
+
+<span class="sd">Note: True white-box cryptography is extremely complex. This provides</span>
+<span class="sd">practical key hiding and obfuscation techniques suitable for real-world use.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+
+
+<div class="viewcode-block" id="WhiteBoxKey">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxKey">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WhiteBoxKey</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;White-box protected key.&quot;&quot;&quot;</span>
+
+    <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">table_data</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">encoding_data</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">key_size</span><span class="p">:</span> <span class="nb">int</span></div>
+
+
+
+<div class="viewcode-block" id="LookupTableGenerator">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.LookupTableGenerator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LookupTableGenerator</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Generates lookup tables for white-box implementations.</span>
+
+<span class="sd">    Lookup tables hide key material by pre-computing operations.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize lookup table generator.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="LookupTableGenerator.generate_sbox_table">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.LookupTableGenerator.generate_sbox_table">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_sbox_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_byte</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">transform</span><span class="p">:</span> <span class="n">Callable</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate S-box lookup table that includes key material.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            key_byte: Byte of the key to embed</span>
+<span class="sd">            transform: Optional transformation function</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            256-entry lookup table</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">input_val</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">256</span><span class="p">):</span>
+            <span class="c1"># XOR with key byte</span>
+            <span class="n">output</span> <span class="o">=</span> <span class="n">input_val</span> <span class="o">^</span> <span class="n">key_byte</span>
+
+            <span class="c1"># Apply optional transformation (e.g., AES S-box)</span>
+            <span class="k">if</span> <span class="n">transform</span><span class="p">:</span>
+                <span class="n">output</span> <span class="o">=</span> <span class="n">transform</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
+
+            <span class="n">table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">table</span></div>
+
+
+<div class="viewcode-block" id="LookupTableGenerator.generate_mixing_bijection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.LookupTableGenerator.generate_mixing_bijection">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_mixing_bijection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate mixing bijection (permutation) for encodings.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            seed: Random seed</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Permutation table</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Generate random permutation</span>
+        <span class="n">perm</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">256</span><span class="p">))</span>
+
+        <span class="c1"># Fisher-Yates shuffle using seed-based randomness</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+        <span class="n">rng_pos</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">255</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+            <span class="c1"># Get random index</span>
+            <span class="k">if</span> <span class="n">rng_pos</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rng</span><span class="p">):</span>
+                <span class="n">rng</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">rng</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+                <span class="n">rng_pos</span> <span class="o">=</span> <span class="mi">0</span>
+
+            <span class="n">j</span> <span class="o">=</span> <span class="n">rng</span><span class="p">[</span><span class="n">rng_pos</span><span class="p">]</span> <span class="o">%</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">rng_pos</span> <span class="o">+=</span> <span class="mi">1</span>
+
+            <span class="c1"># Swap</span>
+            <span class="n">perm</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">perm</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">perm</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">perm</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+
+        <span class="k">return</span> <span class="n">perm</span></div>
+
+
+<div class="viewcode-block" id="LookupTableGenerator.generate_inverse_bijection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.LookupTableGenerator.generate_inverse_bijection">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_inverse_bijection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bijection</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate inverse of a bijection.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            bijection: Forward bijection</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Inverse bijection</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">inverse</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">256</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">bijection</span><span class="p">):</span>
+            <span class="n">inverse</span><span class="p">[</span><span class="n">val</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="k">return</span> <span class="n">inverse</span></div>
+
+
+<div class="viewcode-block" id="LookupTableGenerator.apply_input_encoding">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.LookupTableGenerator.apply_input_encoding">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">apply_input_encoding</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">encoding</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply input encoding transformation.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            data: Input byte</span>
+<span class="sd">            encoding: Encoding table</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Encoded byte</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">encoding</span><span class="p">[</span><span class="n">data</span> <span class="o">&amp;</span> <span class="mh">0xFF</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0xFF</span></div>
+
+
+<div class="viewcode-block" id="LookupTableGenerator.apply_output_encoding">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.LookupTableGenerator.apply_output_encoding">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">apply_output_encoding</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">encoding</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply output encoding transformation.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            data: Output byte</span>
+<span class="sd">            encoding: Encoding table</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Encoded byte</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">encoding</span><span class="p">[</span><span class="n">data</span> <span class="o">&amp;</span> <span class="mh">0xFF</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0xFF</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="WhiteBoxAES">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxAES">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">WhiteBoxAES</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;White-box AES implementation using lookup tables.</span>
+
+<span class="sd">    Note: This is a simplified version. Production white-box AES</span>
+<span class="sd">    requires much more complex table networks.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize white-box AES.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span> <span class="o">=</span> <span class="n">LookupTableGenerator</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">encodings</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="WhiteBoxAES.create_white_box_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxAES.create_white_box_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_white_box_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WhiteBoxKey</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create white-box protected key from regular key.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            key: Original key (16, 24, or 32 bytes)</span>
+<span class="sd">            key_id: Optional key identifier</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            White-box protected key</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">16</span><span class="p">,</span> <span class="mi">24</span><span class="p">,</span> <span class="mi">32</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Key must be 16, 24, or 32 bytes&quot;</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">key_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">key_id</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+
+        <span class="c1"># Generate lookup tables for each key byte</span>
+        <span class="n">key_tables</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">key_byte</span> <span class="ow">in</span> <span class="n">key</span><span class="p">:</span>
+            <span class="c1"># Create table that XORs input with key byte</span>
+            <span class="n">table</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">generate_sbox_table</span><span class="p">(</span><span class="n">key_byte</span><span class="p">)</span>
+            <span class="n">key_tables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+
+        <span class="c1"># Generate input/output encodings for obfuscation</span>
+        <span class="n">encodings</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)):</span>
+            <span class="n">seed</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">key</span> <span class="o">+</span> <span class="n">i</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span><span class="p">))</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+            <span class="n">encoding</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">generate_mixing_bijection</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+            <span class="n">encodings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">encoding</span><span class="p">)</span>
+
+        <span class="c1"># Store tables</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">key_tables</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">encodings</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">encodings</span>
+
+        <span class="c1"># Serialize tables and encodings</span>
+        <span class="n">table_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">key_tables</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+        <span class="n">encoding_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">encodings</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">WhiteBoxKey</span><span class="p">(</span>
+            <span class="n">key_id</span><span class="o">=</span><span class="n">key_id</span><span class="p">,</span>
+            <span class="n">table_data</span><span class="o">=</span><span class="n">table_data</span><span class="p">,</span>
+            <span class="n">encoding_data</span><span class="o">=</span><span class="n">encoding_data</span><span class="p">,</span>
+            <span class="n">algorithm</span><span class="o">=</span><span class="s1">&#39;white_box_aes&#39;</span><span class="p">,</span>
+            <span class="n">key_size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxAES.encrypt_with_tables">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxAES.encrypt_with_tables">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_with_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">plaintext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">wb_key</span><span class="p">:</span> <span class="n">WhiteBoxKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt using white-box tables.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            plaintext: Data to encrypt</span>
+<span class="sd">            wb_key: White-box protected key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Ciphertext</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Load tables if not in memory</span>
+        <span class="k">if</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">:</span>
+            <span class="n">tables</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">wb_key</span><span class="o">.</span><span class="n">table_data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span>
+            <span class="n">encodings</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">wb_key</span><span class="o">.</span><span class="n">encoding_data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">tables</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">encodings</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">encodings</span>
+
+        <span class="n">tables</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span>
+        <span class="n">encodings</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">encodings</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span>
+
+        <span class="c1"># Simple table-based encryption (simplified white-box concept)</span>
+        <span class="n">ciphertext</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">byte</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">plaintext</span><span class="p">):</span>
+            <span class="c1"># Apply input encoding</span>
+            <span class="n">encoded_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">apply_input_encoding</span><span class="p">(</span>
+                <span class="n">byte</span><span class="p">,</span> <span class="n">encodings</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">encodings</span><span class="p">)]</span>
+            <span class="p">)</span>
+
+            <span class="c1"># Lookup in key table (performs key XOR internally)</span>
+            <span class="n">table_output</span> <span class="o">=</span> <span class="n">tables</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">tables</span><span class="p">)][</span><span class="n">encoded_input</span><span class="p">]</span>
+
+            <span class="c1"># Apply output encoding</span>
+            <span class="n">final_output</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">apply_output_encoding</span><span class="p">(</span>
+                <span class="n">table_output</span><span class="p">,</span> <span class="n">encodings</span><span class="p">[(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">encodings</span><span class="p">)]</span>
+            <span class="p">)</span>
+
+            <span class="n">ciphertext</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">final_output</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">ciphertext</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxAES.decrypt_with_tables">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxAES.decrypt_with_tables">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_with_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">wb_key</span><span class="p">:</span> <span class="n">WhiteBoxKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt using white-box tables.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ciphertext: Encrypted data</span>
+<span class="sd">            wb_key: White-box protected key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Plaintext</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Load tables if not in memory</span>
+        <span class="k">if</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">:</span>
+            <span class="n">tables</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">wb_key</span><span class="o">.</span><span class="n">table_data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span>
+            <span class="n">encodings</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">wb_key</span><span class="o">.</span><span class="n">encoding_data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">tables</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">encodings</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">encodings</span>
+
+        <span class="n">tables</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span>
+        <span class="n">encodings</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">encodings</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span>
+
+        <span class="c1"># Generate inverse encodings</span>
+        <span class="n">inverse_encodings</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">generate_inverse_bijection</span><span class="p">(</span><span class="n">enc</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">enc</span> <span class="ow">in</span> <span class="n">encodings</span>
+        <span class="p">]</span>
+
+        <span class="c1"># Decrypt using inverse operations</span>
+        <span class="n">plaintext</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">byte</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ciphertext</span><span class="p">):</span>
+            <span class="c1"># Reverse output encoding</span>
+            <span class="n">decoded</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">apply_output_encoding</span><span class="p">(</span>
+                <span class="n">byte</span><span class="p">,</span> <span class="n">inverse_encodings</span><span class="p">[(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">inverse_encodings</span><span class="p">)]</span>
+            <span class="p">)</span>
+
+            <span class="c1"># Reverse table lookup</span>
+            <span class="n">table</span> <span class="o">=</span> <span class="n">tables</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">tables</span><span class="p">)]</span>
+            <span class="k">for</span> <span class="n">input_val</span><span class="p">,</span> <span class="n">output_val</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">table</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">output_val</span> <span class="o">==</span> <span class="n">decoded</span><span class="p">:</span>
+                    <span class="n">original</span> <span class="o">=</span> <span class="n">input_val</span>
+                    <span class="k">break</span>
+
+            <span class="c1"># Reverse input encoding</span>
+            <span class="n">final</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_gen</span><span class="o">.</span><span class="n">apply_input_encoding</span><span class="p">(</span>
+                <span class="n">original</span><span class="p">,</span> <span class="n">inverse_encodings</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">inverse_encodings</span><span class="p">)]</span>
+            <span class="p">)</span>
+
+            <span class="n">plaintext</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">final</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">plaintext</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="KeyObfuscator">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.KeyObfuscator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">KeyObfuscator</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Obfuscates cryptographic keys to make extraction difficult.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize key obfuscator.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">obfuscation_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="KeyObfuscator.obfuscate_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.KeyObfuscator.obfuscate_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">obfuscate_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">complexity</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Obfuscate a key using multiple layers of encoding.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            key: Original key</span>
+<span class="sd">            complexity: Number of obfuscation layers</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Tuple of (obfuscated_key, deobfuscation_data)</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="n">transformations</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">complexity</span><span class="p">):</span>
+            <span class="c1"># Generate random transformation for this layer</span>
+            <span class="n">transform_type</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">randbelow</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">transform_type</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="c1"># XOR with random mask</span>
+                <span class="n">mask</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_bytes</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">))</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">a</span> <span class="o">^</span> <span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">mask</span><span class="p">))</span>
+                <span class="n">transformations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;xor&#39;</span><span class="p">,</span> <span class="n">mask</span><span class="p">))</span>
+
+            <span class="k">elif</span> <span class="n">transform_type</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="c1"># Byte permutation</span>
+                <span class="n">perm</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">)))</span>
+                <span class="n">secrets</span><span class="o">.</span><span class="n">SystemRandom</span><span class="p">()</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">perm</span><span class="p">)</span>
+                <span class="n">temp</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">perm</span><span class="p">):</span>
+                    <span class="n">temp</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">current</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">temp</span><span class="p">)</span>
+                <span class="n">transformations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;perm&#39;</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">perm</span><span class="p">)))</span>
+
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Add with random values (mod 256)</span>
+                <span class="n">add_vals</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_bytes</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">))</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">((</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span> <span class="o">%</span> <span class="mi">256</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">add_vals</span><span class="p">))</span>
+                <span class="n">transformations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;add&#39;</span><span class="p">,</span> <span class="n">add_vals</span><span class="p">))</span>
+
+        <span class="c1"># Serialize transformation data</span>
+        <span class="n">deobfuscation_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span>
+            <span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">t</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">hex</span><span class="p">())</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">transformations</span>
+        <span class="p">])</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">current</span><span class="p">),</span> <span class="n">deobfuscation_data</span></div>
+
+
+<div class="viewcode-block" id="KeyObfuscator.deobfuscate_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.KeyObfuscator.deobfuscate_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">deobfuscate_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obfuscated_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">deobfuscation_data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Recover original key from obfuscated version.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            obfuscated_key: Obfuscated key</span>
+<span class="sd">            deobfuscation_data: Data needed for deobfuscation</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Original key</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Parse transformations</span>
+        <span class="n">transformations</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">deobfuscation_data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span>
+
+        <span class="n">current</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">obfuscated_key</span><span class="p">)</span>
+
+        <span class="c1"># Reverse transformations in reverse order</span>
+        <span class="k">for</span> <span class="n">transform_type</span><span class="p">,</span> <span class="n">param_hex</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">transformations</span><span class="p">):</span>
+            <span class="n">param</span> <span class="o">=</span> <span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="n">param_hex</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">transform_type</span> <span class="o">==</span> <span class="s1">&#39;xor&#39;</span><span class="p">:</span>
+                <span class="c1"># XOR is its own inverse</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">a</span> <span class="o">^</span> <span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">param</span><span class="p">))</span>
+
+            <span class="k">elif</span> <span class="n">transform_type</span> <span class="o">==</span> <span class="s1">&#39;perm&#39;</span><span class="p">:</span>
+                <span class="c1"># Reverse permutation</span>
+                <span class="n">perm</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>
+                <span class="n">temp</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">perm</span><span class="p">):</span>
+                    <span class="n">temp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">current</span><span class="p">[</span><span class="n">p</span><span class="p">]</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">temp</span><span class="p">)</span>
+
+            <span class="k">elif</span> <span class="n">transform_type</span> <span class="o">==</span> <span class="s1">&#39;add&#39;</span><span class="p">:</span>
+                <span class="c1"># Subtract (inverse of add mod 256)</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">((</span><span class="n">a</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span> <span class="o">%</span> <span class="mi">256</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">param</span><span class="p">))</span>
+
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">current</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">WhiteBoxCryptography</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main white-box cryptography interface.</span>
+
+<span class="sd">    Provides key protection and obfuscated encryption operations.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize white-box cryptography system.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">wb_aes</span> <span class="o">=</span> <span class="n">WhiteBoxAES</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">obfuscator</span> <span class="o">=</span> <span class="n">KeyObfuscator</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">WhiteBoxKey</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="WhiteBoxCryptography.create_white_box_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.create_white_box_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_white_box_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create a white-box protected key.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            key: Original cryptographic key</span>
+<span class="sd">            key_id: Optional key identifier</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Key ID for the white-box key</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">wb_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wb_aes</span><span class="o">.</span><span class="n">create_white_box_key</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">key_id</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">wb_key</span>
+        <span class="k">return</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography.encrypt_white_box">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.encrypt_white_box">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_white_box</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">plaintext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">white_box_key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt data using white-box protected key.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            plaintext: Data to encrypt</span>
+<span class="sd">            white_box_key_id: ID of white-box protected key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Ciphertext</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">white_box_key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown white-box key: </span><span class="si">{</span><span class="n">white_box_key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">wb_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">[</span><span class="n">white_box_key_id</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wb_aes</span><span class="o">.</span><span class="n">encrypt_with_tables</span><span class="p">(</span><span class="n">plaintext</span><span class="p">,</span> <span class="n">wb_key</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography.decrypt_white_box">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.decrypt_white_box">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_white_box</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">white_box_key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt data using white-box protected key.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ciphertext: Encrypted data</span>
+<span class="sd">            white_box_key_id: ID of white-box protected key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Decrypted plaintext</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">white_box_key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown white-box key: </span><span class="si">{</span><span class="n">white_box_key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">wb_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">[</span><span class="n">white_box_key_id</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wb_aes</span><span class="o">.</span><span class="n">decrypt_with_tables</span><span class="p">(</span><span class="n">ciphertext</span><span class="p">,</span> <span class="n">wb_key</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography.obfuscate_key_storage">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.obfuscate_key_storage">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">obfuscate_key_storage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Obfuscate key for secure storage.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            key: Original key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Tuple of (obfuscated_key, deobfuscation_data)</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">obfuscator</span><span class="o">.</span><span class="n">obfuscate_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography.deobfuscate_key_storage">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.deobfuscate_key_storage">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">deobfuscate_key_storage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obfuscated_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+                               <span class="n">deobfuscation_data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Recover key from obfuscated storage.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            obfuscated_key: Obfuscated key</span>
+<span class="sd">            deobfuscation_data: Deobfuscation metadata</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Original key</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">obfuscator</span><span class="o">.</span><span class="n">deobfuscate_key</span><span class="p">(</span><span class="n">obfuscated_key</span><span class="p">,</span> <span class="n">deobfuscation_data</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography.export_white_box_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.export_white_box_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">export_white_box_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">white_box_key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Export white-box key for storage or transmission.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            white_box_key_id: Key identifier</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Serializable dictionary</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">white_box_key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown white-box key: </span><span class="si">{</span><span class="n">white_box_key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">wb_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">[</span><span class="n">white_box_key_id</span><span class="p">]</span>
+
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s1">&#39;key_id&#39;</span><span class="p">:</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">,</span>
+            <span class="s1">&#39;table_data&#39;</span><span class="p">:</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">table_data</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s1">&#39;encoding_data&#39;</span><span class="p">:</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">encoding_data</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s1">&#39;algorithm&#39;</span><span class="p">:</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span>
+            <span class="s1">&#39;key_size&#39;</span><span class="p">:</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">key_size</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="WhiteBoxCryptography.import_white_box_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.WhiteBoxCryptography.import_white_box_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">import_white_box_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Import white-box key from exported data.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            key_data: Exported key data</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Key ID</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">wb_key</span> <span class="o">=</span> <span class="n">WhiteBoxKey</span><span class="p">(</span>
+            <span class="n">key_id</span><span class="o">=</span><span class="n">key_data</span><span class="p">[</span><span class="s1">&#39;key_id&#39;</span><span class="p">],</span>
+            <span class="n">table_data</span><span class="o">=</span><span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="n">key_data</span><span class="p">[</span><span class="s1">&#39;table_data&#39;</span><span class="p">]),</span>
+            <span class="n">encoding_data</span><span class="o">=</span><span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="n">key_data</span><span class="p">[</span><span class="s1">&#39;encoding_data&#39;</span><span class="p">]),</span>
+            <span class="n">algorithm</span><span class="o">=</span><span class="n">key_data</span><span class="p">[</span><span class="s1">&#39;algorithm&#39;</span><span class="p">],</span>
+            <span class="n">key_size</span><span class="o">=</span><span class="n">key_data</span><span class="p">[</span><span class="s1">&#39;key_size&#39;</span><span class="p">]</span>
+        <span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">white_box_keys</span><span class="p">[</span><span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">wb_key</span>
+        <span class="k">return</span> <span class="n">wb_key</span><span class="o">.</span><span class="n">key_id</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="DRMProtection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.DRMProtection">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DRMProtection</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Example: Digital Rights Management using white-box cryptography.</span>
+
+<span class="sd">    Protects content encryption keys in software players.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize DRM protection system.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">wb_crypto</span> <span class="o">=</span> <span class="n">WhiteBoxCryptography</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">content_keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># content_id -&gt; wb_key_id</span>
+
+<div class="viewcode-block" id="DRMProtection.protect_content_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.DRMProtection.protect_content_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">protect_content_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Protect a content encryption key using white-box crypto.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            content_id: Content identifier</span>
+<span class="sd">            content_key: Original content key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            White-box key ID</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">wb_key_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wb_crypto</span><span class="o">.</span><span class="n">create_white_box_key</span><span class="p">(</span><span class="n">content_key</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">content_keys</span><span class="p">[</span><span class="n">content_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">wb_key_id</span>
+        <span class="k">return</span> <span class="n">wb_key_id</span></div>
+
+
+<div class="viewcode-block" id="DRMProtection.decrypt_content">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.DRMProtection.decrypt_content">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">encrypted_content</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt content using protected key.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            content_id: Content identifier</span>
+<span class="sd">            encrypted_content: Encrypted content</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Decrypted content</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">content_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">content_keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No key for content: </span><span class="si">{</span><span class="n">content_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">wb_key_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">content_keys</span><span class="p">[</span><span class="n">content_id</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wb_crypto</span><span class="o">.</span><span class="n">decrypt_white_box</span><span class="p">(</span><span class="n">encrypted_content</span><span class="p">,</span> <span class="n">wb_key_id</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="DRMProtection.encrypt_content">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.DRMProtection.encrypt_content">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plaintext_content</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt content using protected key.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            content_id: Content identifier</span>
+<span class="sd">            plaintext_content: Content to encrypt</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Encrypted content</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">content_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">content_keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No key for content: </span><span class="si">{</span><span class="n">content_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">wb_key_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">content_keys</span><span class="p">[</span><span class="n">content_id</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wb_crypto</span><span class="o">.</span><span class="n">encrypt_white_box</span><span class="p">(</span><span class="n">plaintext_content</span><span class="p">,</span> <span class="n">wb_key_id</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="c1"># Convenience functions</span>
+<div class="viewcode-block" id="create_white_box_system">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.create_white_box_system">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_white_box_system</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">WhiteBoxCryptography</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create a white-box cryptography system.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Initialized WhiteBoxCryptography instance</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">WhiteBoxCryptography</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="protect_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.white_box_cryptography.protect_key">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">protect_key</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Quickly protect a key with obfuscation.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        key: Original key</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Tuple of (obfuscated_key, recovery_data)</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">obfuscator</span> <span class="o">=</span> <span class="n">KeyObfuscator</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">obfuscator</span><span class="o">.</span><span class="n">obfuscate_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Abdulaziz Mohammed Alqudimi
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=fa7f208a"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

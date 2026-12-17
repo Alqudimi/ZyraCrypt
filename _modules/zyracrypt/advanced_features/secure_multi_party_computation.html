@@ -1,0 +1,965 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="canonical" href="https://alqudimi.github.io/ZyraCrypt/_modules/zyracrypt/advanced_features/secure_multi_party_computation.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>zyracrypt.advanced_features.secure_multi_party_computation - ZyraCrypt 2.8.2 — documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #7C3AED;
+  --color-brand-content: #6D28D9;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">ZyraCrypt 2.8.2 — documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  
+  <span class="sidebar-brand-text">ZyraCrypt 2.8.2 — documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">ZyraCrypt API reference</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for zyracrypt.advanced_features.secure_multi_party_computation</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Secure Multi-Party Computation (MPC) Implementation.</span>
+
+<span class="sd">This module implements practical MPC protocols for privacy-preserving computations:</span>
+<span class="sd">- Private sum computation (additive secret sharing)</span>
+<span class="sd">- Private set intersection (PSI)</span>
+<span class="sd">- Private comparison protocols</span>
+<span class="sd">- Secure aggregation</span>
+
+<span class="sd">Enables multiple parties to jointly compute functions while keeping inputs private.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+
+<div class="viewcode-block" id="MPCProtocolType">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.MPCProtocolType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MPCProtocolType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Types of MPC protocols.&quot;&quot;&quot;</span>
+
+    <span class="n">ADDITIVE_SECRET_SHARING</span> <span class="o">=</span> <span class="s2">&quot;additive_secret_sharing&quot;</span>  <span class="c1"># nosec B105 — algorithm identifier, not a credential</span>
+    <span class="n">PRIVATE_SET_INTERSECTION</span> <span class="o">=</span> <span class="s2">&quot;private_set_intersection&quot;</span>
+    <span class="n">SECURE_COMPARISON</span> <span class="o">=</span> <span class="s2">&quot;secure_comparison&quot;</span>
+    <span class="n">SECURE_AGGREGATION</span> <span class="o">=</span> <span class="s2">&quot;secure_aggregation&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="MPCShare">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.MPCShare">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MPCShare</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;A share in multi-party computation.&quot;&quot;&quot;</span>
+
+    <span class="n">party_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">share_value</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">protocol</span><span class="p">:</span> <span class="n">MPCProtocolType</span>
+    <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span></div>
+
+
+
+<div class="viewcode-block" id="MPCResult">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.MPCResult">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MPCResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Result of MPC computation.&quot;&quot;&quot;</span>
+
+    <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">result</span><span class="p">:</span> <span class="n">Any</span>
+    <span class="n">protocol</span><span class="p">:</span> <span class="n">MPCProtocolType</span>
+    <span class="n">participants</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">verified</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="AdditiveSecretSharing">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.AdditiveSecretSharing">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">AdditiveSecretSharing</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Additive Secret Sharing for secure sum computation.</span>
+
+<span class="sd">    Allows multiple parties to compute sum of their private inputs</span>
+<span class="sd">    without revealing individual values.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">64</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize with a modulus for finite field operations.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">modulus</span> <span class="o">=</span> <span class="n">modulus</span>
+
+<div class="viewcode-block" id="AdditiveSecretSharing.share_secret">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.AdditiveSecretSharing.share_secret">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">share_secret</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">num_parties</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Split a secret into additive shares.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            secret: The secret integer to share</span>
+<span class="sd">            num_parties: Number of parties to split among</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            List of shares (one per party)</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">num_parties</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Need at least 2 parties for MPC&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Generate random shares for n-1 parties</span>
+        <span class="n">shares</span> <span class="o">=</span> <span class="p">[</span><span class="n">secrets</span><span class="o">.</span><span class="n">randbelow</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">modulus</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_parties</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)]</span>
+
+        <span class="c1"># Last share is computed to maintain sum property</span>
+        <span class="n">last_share</span> <span class="o">=</span> <span class="p">(</span><span class="n">secret</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="n">shares</span><span class="p">))</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">modulus</span>
+        <span class="n">shares</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">last_share</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">shares</span></div>
+
+
+<div class="viewcode-block" id="AdditiveSecretSharing.reconstruct_secret">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.AdditiveSecretSharing.reconstruct_secret">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reconstruct_secret</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">shares</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Reconstruct secret from additive shares.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            shares: List of additive shares</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Reconstructed secret</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">shares</span><span class="p">)</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">modulus</span></div>
+
+
+<div class="viewcode-block" id="AdditiveSecretSharing.add_shares">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.AdditiveSecretSharing.add_shares">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_shares</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">share1</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">share2</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Add two shares locally (used for secure aggregation).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            share1: First share</span>
+<span class="sd">            share2: Second share</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Sum of shares</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">share1</span> <span class="o">+</span> <span class="n">share2</span><span class="p">)</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">modulus</span></div>
+
+
+<div class="viewcode-block" id="AdditiveSecretSharing.multiply_share_by_constant">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.AdditiveSecretSharing.multiply_share_by_constant">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">multiply_share_by_constant</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">share</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">constant</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Multiply a share by a public constant.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            share: The share</span>
+<span class="sd">            constant: Public constant</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Scaled share</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">share</span> <span class="o">*</span> <span class="n">constant</span><span class="p">)</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">modulus</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="PrivateSetIntersection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.PrivateSetIntersection">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PrivateSetIntersection</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Private Set Intersection (PSI) using cryptographic hashing.</span>
+
+<span class="sd">    Allows two parties to find common elements in their sets</span>
+<span class="sd">    without revealing non-intersecting elements.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize PSI protocol.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hash_key</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="PrivateSetIntersection.setup_protocol">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.PrivateSetIntersection.setup_protocol">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup_protocol</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Setup PSI protocol with a random key.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The hash key (to be shared with other party)</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hash_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">hash_key</span></div>
+
+
+<div class="viewcode-block" id="PrivateSetIntersection.hash_set">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.PrivateSetIntersection.hash_set">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hash_set</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_set</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">hash_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Hash elements of a set using keyed hash.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            input_set: Input set of elements</span>
+<span class="sd">            hash_key: Shared hash key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Set of hashed elements</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">hashed_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="n">input_set</span><span class="p">:</span>
+            <span class="c1"># Convert element to bytes if needed</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="n">element</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">element</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="n">element</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">element</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+
+            <span class="c1"># Use HMAC for keyed hashing</span>
+            <span class="n">hashed</span> <span class="o">=</span> <span class="n">hmac</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="n">hash_key</span><span class="p">,</span> <span class="n">element_bytes</span><span class="p">,</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+            <span class="n">hashed_set</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">hashed</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">hashed_set</span></div>
+
+
+<div class="viewcode-block" id="PrivateSetIntersection.compute_intersection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.PrivateSetIntersection.compute_intersection">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_intersection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hashed_set1</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">],</span>
+                           <span class="n">hashed_set2</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute intersection of two hashed sets.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            hashed_set1: First hashed set</span>
+<span class="sd">            hashed_set2: Second hashed set</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Intersection of hashed sets</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">hashed_set1</span> <span class="o">&amp;</span> <span class="n">hashed_set2</span></div>
+
+
+<div class="viewcode-block" id="PrivateSetIntersection.psi_protocol">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.PrivateSetIntersection.psi_protocol">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">psi_protocol</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">my_set</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">other_hashed_set</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">],</span>
+                     <span class="n">hash_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Complete PSI protocol from one party&#39;s perspective.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            my_set: This party&#39;s input set</span>
+<span class="sd">            other_hashed_set: Other party&#39;s hashed set</span>
+<span class="sd">            hash_key: Shared hash key</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Hashed intersection</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">my_hashed_set</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hash_set</span><span class="p">(</span><span class="n">my_set</span><span class="p">,</span> <span class="n">hash_key</span><span class="p">)</span>
+        <span class="n">intersection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_intersection</span><span class="p">(</span><span class="n">my_hashed_set</span><span class="p">,</span> <span class="n">other_hashed_set</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">intersection</span></div>
+
+
+<div class="viewcode-block" id="PrivateSetIntersection.map_intersection_to_original">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.PrivateSetIntersection.map_intersection_to_original">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">map_intersection_to_original</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">intersection</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bytes</span><span class="p">],</span>
+                                    <span class="n">original_set</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span>
+                                    <span class="n">hash_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Map hashed intersection back to original elements.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            intersection: Hashed intersection</span>
+<span class="sd">            original_set: Original input set</span>
+<span class="sd">            hash_key: Hash key used</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Original elements that were in intersection</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="n">original_set</span><span class="p">:</span>
+            <span class="c1"># Hash element</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="n">element</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">element</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="n">element</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">element_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">element</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+
+            <span class="n">hashed</span> <span class="o">=</span> <span class="n">hmac</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="n">hash_key</span><span class="p">,</span> <span class="n">element_bytes</span><span class="p">,</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+            <span class="k">if</span> <span class="n">hashed</span> <span class="ow">in</span> <span class="n">intersection</span><span class="p">:</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">element</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">result</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SecureComparison">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureComparison">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SecureComparison</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Secure comparison protocols for MPC.</span>
+
+<span class="sd">    Allows parties to compare values without revealing them.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize secure comparison protocol.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sharing</span> <span class="o">=</span> <span class="n">AdditiveSecretSharing</span><span class="p">()</span>
+
+<div class="viewcode-block" id="SecureComparison.compare_greater_than">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureComparison.compare_greater_than">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compare_greater_than</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">share_a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">share_b</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                            <span class="n">threshold</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Securely compare if reconstructed value is greater than threshold.</span>
+
+<span class="sd">        Note: In real MPC, this would involve interaction between parties.</span>
+<span class="sd">        This is a simplified version for demonstration.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            share_a: Share of value A</span>
+<span class="sd">            share_b: Share of value B (from another party)</span>
+<span class="sd">            threshold: Public threshold</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            True if A &gt; threshold</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">reconstructed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sharing</span><span class="o">.</span><span class="n">reconstruct_secret</span><span class="p">([</span><span class="n">share_a</span><span class="p">,</span> <span class="n">share_b</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">reconstructed</span> <span class="o">&gt;</span> <span class="n">threshold</span></div>
+
+
+<div class="viewcode-block" id="SecureComparison.millionaires_problem">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureComparison.millionaires_problem">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">millionaires_problem</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">my_wealth</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">num_parties</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                            <span class="n">party_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Yao&#39;s Millionaires&#39; Problem: compare wealth without revealing amounts.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            my_wealth: This party&#39;s wealth</span>
+<span class="sd">            num_parties: Total number of parties</span>
+<span class="sd">            party_id: This party&#39;s ID (0-indexed)</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Tuple of (shares, computation_id)</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">computation_id</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+        <span class="n">shares</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sharing</span><span class="o">.</span><span class="n">share_secret</span><span class="p">(</span><span class="n">my_wealth</span><span class="p">,</span> <span class="n">num_parties</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">shares</span><span class="p">,</span> <span class="n">computation_id</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SecureAggregation">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureAggregation">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SecureAggregation</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Secure aggregation for federated learning and privacy-preserving analytics.</span>
+
+<span class="sd">    Allows multiple parties to compute aggregate statistics (sum, mean, count)</span>
+<span class="sd">    without revealing individual contributions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize secure aggregation protocol.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sharing</span> <span class="o">=</span> <span class="n">AdditiveSecretSharing</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">participants</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="SecureAggregation.register_participant">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureAggregation.register_participant">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_participant</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">participant_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">public_key</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Register a participant for aggregation.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            participant_id: Unique participant identifier</span>
+<span class="sd">            public_key: Optional public key for the participant</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">participants</span><span class="p">[</span><span class="n">participant_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;id&#39;</span><span class="p">:</span> <span class="n">participant_id</span><span class="p">,</span>
+            <span class="s1">&#39;public_key&#39;</span><span class="p">:</span> <span class="n">public_key</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">),</span>
+            <span class="s1">&#39;shares&#39;</span><span class="p">:</span> <span class="p">{}</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="SecureAggregation.contribute_value">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureAggregation.contribute_value">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">contribute_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">participant_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                        <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Participant contributes a private value to aggregation.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            participant_id: Participant&#39;s ID</span>
+<span class="sd">            value: Private value to contribute</span>
+<span class="sd">            computation_id: Computation session ID</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            List of shares (to be distributed to all participants)</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">participant_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">participants</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown participant: </span><span class="si">{</span><span class="n">participant_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">num_parties</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">participants</span><span class="p">)</span>
+        <span class="n">shares</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sharing</span><span class="o">.</span><span class="n">share_secret</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">num_parties</span><span class="p">)</span>
+
+        <span class="c1"># Store shares for this computation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">participants</span><span class="p">[</span><span class="n">participant_id</span><span class="p">][</span><span class="s1">&#39;shares&#39;</span><span class="p">][</span><span class="n">computation_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">shares</span>
+
+        <span class="k">return</span> <span class="n">shares</span></div>
+
+
+<div class="viewcode-block" id="SecureAggregation.aggregate_shares">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureAggregation.aggregate_shares">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">aggregate_shares</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                        <span class="n">shares_from_all</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Aggregate shares from all participants.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            computation_id: Computation session ID</span>
+<span class="sd">            shares_from_all: List of share lists from all participants</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Aggregated sum</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">shares_from_all</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">0</span>
+
+        <span class="n">num_parties</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">shares_from_all</span><span class="p">)</span>
+        <span class="n">aggregated_shares</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="c1"># For each party position, sum all the shares</span>
+        <span class="k">for</span> <span class="n">party_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_parties</span><span class="p">):</span>
+            <span class="n">party_sum</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">shares</span><span class="p">[</span><span class="n">party_idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">shares</span> <span class="ow">in</span> <span class="n">shares_from_all</span><span class="p">)</span>
+            <span class="n">aggregated_shares</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">party_sum</span><span class="p">)</span>
+
+        <span class="c1"># Reconstruct the total sum</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sharing</span><span class="o">.</span><span class="n">reconstruct_secret</span><span class="p">(</span><span class="n">aggregated_shares</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SecureAggregation.compute_average">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureAggregation.compute_average">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_average</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                       <span class="n">shares_from_all</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute average from aggregated shares.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            computation_id: Computation session ID</span>
+<span class="sd">            shares_from_all: List of share lists from all participants</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Average value</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">total</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">aggregate_shares</span><span class="p">(</span><span class="n">computation_id</span><span class="p">,</span> <span class="n">shares_from_all</span><span class="p">)</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">shares_from_all</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">total</span> <span class="o">/</span> <span class="n">count</span> <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SecureMultiPartyComputation">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SecureMultiPartyComputation</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main MPC coordinator supporting multiple protocols.</span>
+
+<span class="sd">    Provides high-level interface for secure multi-party computations:</span>
+<span class="sd">    - Private sum computation</span>
+<span class="sd">    - Set intersection</span>
+<span class="sd">    - Secure comparisons</span>
+<span class="sd">    - Aggregation</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize MPC system.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">additive_sharing</span> <span class="o">=</span> <span class="n">AdditiveSecretSharing</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">psi</span> <span class="o">=</span> <span class="n">PrivateSetIntersection</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">comparison</span> <span class="o">=</span> <span class="n">SecureComparison</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">aggregation</span> <span class="o">=</span> <span class="n">SecureAggregation</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="SecureMultiPartyComputation.compute_private_sum">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation.compute_private_sum">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_private_sum</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">private_inputs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute sum of private inputs from multiple parties.</span>
+
+<span class="sd">        Each party provides their private input, and the sum is computed</span>
+<span class="sd">        without revealing individual inputs.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            private_inputs: List of private integers from each party</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Sum of all private inputs</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">private_inputs</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Need at least 2 parties for MPC&quot;</span><span class="p">)</span>
+
+        <span class="n">computation_id</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+
+        <span class="c1"># Each party creates shares of their input</span>
+        <span class="n">all_shares</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">private_input</span> <span class="ow">in</span> <span class="n">private_inputs</span><span class="p">:</span>
+            <span class="n">shares</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">additive_sharing</span><span class="o">.</span><span class="n">share_secret</span><span class="p">(</span>
+                <span class="n">private_input</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">private_inputs</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">all_shares</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">shares</span><span class="p">)</span>
+
+        <span class="c1"># Aggregate all shares at each party position</span>
+        <span class="n">aggregated_shares</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">party_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">private_inputs</span><span class="p">)):</span>
+            <span class="n">party_sum</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">shares</span><span class="p">[</span><span class="n">party_idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">shares</span> <span class="ow">in</span> <span class="n">all_shares</span><span class="p">)</span>
+            <span class="n">aggregated_shares</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">party_sum</span><span class="p">)</span>
+
+        <span class="c1"># Reconstruct the sum</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">additive_sharing</span><span class="o">.</span><span class="n">reconstruct_secret</span><span class="p">(</span><span class="n">aggregated_shares</span><span class="p">)</span>
+
+        <span class="c1"># Store computation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">[</span><span class="n">computation_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;protocol&#39;</span><span class="p">:</span> <span class="n">MPCProtocolType</span><span class="o">.</span><span class="n">ADDITIVE_SECRET_SHARING</span><span class="p">,</span>
+            <span class="s1">&#39;num_parties&#39;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">private_inputs</span><span class="p">),</span>
+            <span class="s1">&#39;result&#39;</span><span class="p">:</span> <span class="n">result</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">result</span></div>
+
+
+<div class="viewcode-block" id="SecureMultiPartyComputation.compute_private_intersection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation.compute_private_intersection">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_private_intersection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">set_a</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">set_b</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute intersection of two private sets.</span>
+
+<span class="sd">        Finds common elements between two sets without revealing</span>
+<span class="sd">        non-intersecting elements to either party.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            set_a: First party&#39;s private set</span>
+<span class="sd">            set_b: Second party&#39;s private set</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Intersection of both sets</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">computation_id</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+
+        <span class="c1"># Setup protocol</span>
+        <span class="n">hash_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="o">.</span><span class="n">setup_protocol</span><span class="p">()</span>
+
+        <span class="c1"># Both parties hash their sets</span>
+        <span class="n">hashed_set_a</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="o">.</span><span class="n">hash_set</span><span class="p">(</span><span class="n">set_a</span><span class="p">,</span> <span class="n">hash_key</span><span class="p">)</span>
+        <span class="n">hashed_set_b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="o">.</span><span class="n">hash_set</span><span class="p">(</span><span class="n">set_b</span><span class="p">,</span> <span class="n">hash_key</span><span class="p">)</span>
+
+        <span class="c1"># Compute intersection on hashed sets</span>
+        <span class="n">hashed_intersection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="o">.</span><span class="n">compute_intersection</span><span class="p">(</span><span class="n">hashed_set_a</span><span class="p">,</span> <span class="n">hashed_set_b</span><span class="p">)</span>
+
+        <span class="c1"># Map back to original elements (both parties can do this)</span>
+        <span class="n">intersection_a</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="o">.</span><span class="n">map_intersection_to_original</span><span class="p">(</span>
+            <span class="n">hashed_intersection</span><span class="p">,</span> <span class="n">set_a</span><span class="p">,</span> <span class="n">hash_key</span>
+        <span class="p">)</span>
+        <span class="n">intersection_b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="o">.</span><span class="n">map_intersection_to_original</span><span class="p">(</span>
+            <span class="n">hashed_intersection</span><span class="p">,</span> <span class="n">set_b</span><span class="p">,</span> <span class="n">hash_key</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Verify both got same intersection (explicit check — asserts vanish under -O)</span>
+        <span class="k">if</span> <span class="n">intersection_a</span> <span class="o">!=</span> <span class="n">intersection_b</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Intersection mismatch between PSI parties&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Store computation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">[</span><span class="n">computation_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;protocol&#39;</span><span class="p">:</span> <span class="n">MPCProtocolType</span><span class="o">.</span><span class="n">PRIVATE_SET_INTERSECTION</span><span class="p">,</span>
+            <span class="s1">&#39;num_parties&#39;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="s1">&#39;result&#39;</span><span class="p">:</span> <span class="n">intersection_a</span><span class="p">,</span>
+            <span class="s1">&#39;set_sizes&#39;</span><span class="p">:</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">set_a</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">set_b</span><span class="p">)]</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">intersection_a</span></div>
+
+
+<div class="viewcode-block" id="SecureMultiPartyComputation.secure_average">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation.secure_average">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">secure_average</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">private_values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute average of private values securely.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            private_values: List of private integers from each party</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Average of all values</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">total_sum</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_private_sum</span><span class="p">(</span><span class="n">private_values</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">total_sum</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">private_values</span><span class="p">)</span> <span class="k">if</span> <span class="n">private_values</span> <span class="k">else</span> <span class="mf">0.0</span></div>
+
+
+<div class="viewcode-block" id="SecureMultiPartyComputation.secure_voting">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation.secure_voting">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">secure_voting</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">votes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">candidates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Conduct secure voting where vote counts are public but individual votes are private.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            votes: List of candidate indices (one per voter)</span>
+<span class="sd">            candidates: List of candidate names</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Dictionary mapping candidate names to vote counts</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">computation_id</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+
+        <span class="c1"># Count votes for each candidate</span>
+        <span class="n">vote_counts</span> <span class="o">=</span> <span class="p">{</span><span class="n">candidate</span><span class="p">:</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">}</span>
+
+        <span class="c1"># For each candidate, compute private sum of votes</span>
+        <span class="k">for</span> <span class="n">candidate_idx</span><span class="p">,</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">candidates</span><span class="p">):</span>
+            <span class="c1"># Create binary indicators (1 if voted for this candidate, 0 otherwise)</span>
+            <span class="n">indicators</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="k">if</span> <span class="n">vote</span> <span class="o">==</span> <span class="n">candidate_idx</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">vote</span> <span class="ow">in</span> <span class="n">votes</span><span class="p">]</span>
+
+            <span class="c1"># Compute private sum</span>
+            <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_private_sum</span><span class="p">(</span><span class="n">indicators</span><span class="p">)</span>
+            <span class="n">vote_counts</span><span class="p">[</span><span class="n">candidate</span><span class="p">]</span> <span class="o">=</span> <span class="n">count</span>
+
+        <span class="c1"># Store computation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">[</span><span class="n">computation_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;protocol&#39;</span><span class="p">:</span> <span class="n">MPCProtocolType</span><span class="o">.</span><span class="n">SECURE_AGGREGATION</span><span class="p">,</span>
+            <span class="s1">&#39;num_parties&#39;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">votes</span><span class="p">),</span>
+            <span class="s1">&#39;result&#39;</span><span class="p">:</span> <span class="n">vote_counts</span><span class="p">,</span>
+            <span class="s1">&#39;candidates&#39;</span><span class="p">:</span> <span class="n">candidates</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">vote_counts</span></div>
+
+
+<div class="viewcode-block" id="SecureMultiPartyComputation.get_computation_info">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation.get_computation_info">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_computation_info</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get information about a computation.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            computation_id: Computation identifier</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Computation information or None if not found</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">computation_id</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SecureMultiPartyComputation.list_computations">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.SecureMultiPartyComputation.list_computations">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">list_computations</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;List all active computation IDs.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            List of computation IDs</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span></div>
+</div>
+
+
+
+<span class="c1"># Convenience functions for common use cases</span>
+<div class="viewcode-block" id="private_sum">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.private_sum">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">private_sum</span><span class="p">(</span><span class="o">*</span><span class="n">values</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute private sum of values.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        *values: Variable number of integer values</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Sum of all values</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">mpc</span> <span class="o">=</span> <span class="n">SecureMultiPartyComputation</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">mpc</span><span class="o">.</span><span class="n">compute_private_sum</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">values</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="private_intersection">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.private_intersection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">private_intersection</span><span class="p">(</span><span class="n">set_a</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">set_b</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute private set intersection.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        set_a: First set</span>
+<span class="sd">        set_b: Second set</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Intersection of sets</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">mpc</span> <span class="o">=</span> <span class="n">SecureMultiPartyComputation</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">mpc</span><span class="o">.</span><span class="n">compute_private_intersection</span><span class="p">(</span><span class="n">set_a</span><span class="p">,</span> <span class="n">set_b</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="private_average">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_multi_party_computation.private_average">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">private_average</span><span class="p">(</span><span class="o">*</span><span class="n">values</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute private average of values.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        *values: Variable number of integer values</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Average of all values</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">mpc</span> <span class="o">=</span> <span class="n">SecureMultiPartyComputation</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">mpc</span><span class="o">.</span><span class="n">secure_average</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">values</span><span class="p">))</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Abdulaziz Mohammed Alqudimi
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=fa7f208a"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

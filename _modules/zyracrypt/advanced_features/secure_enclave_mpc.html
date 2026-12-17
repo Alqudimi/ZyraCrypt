@@ -1,0 +1,924 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="canonical" href="https://alqudimi.github.io/ZyraCrypt/_modules/zyracrypt/advanced_features/secure_enclave_mpc.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>zyracrypt.advanced_features.secure_enclave_mpc - ZyraCrypt 2.8.2 — documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #7C3AED;
+  --color-brand-content: #6D28D9;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">ZyraCrypt 2.8.2 — documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  
+  <span class="sidebar-brand-text">ZyraCrypt 2.8.2 — documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">ZyraCrypt API reference</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for zyracrypt.advanced_features.secure_enclave_mpc</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Secure Enclave and Multi-Party Computation (MPC) Abstraction.</span>
+
+<span class="sd">This module provides abstractions for secure enclaves (HSMs, TPMs, Secure Elements)</span>
+<span class="sd">and multi-party computation protocols for sensitive cryptographic operations.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="c1"># Side-channel protection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.side_channel_protection</span><span class="w"> </span><span class="kn">import</span> <span class="n">SideChannelGuard</span>
+
+
+<div class="viewcode-block" id="EnclaveType">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.EnclaveType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">EnclaveType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Types of secure enclaves.&quot;&quot;&quot;</span>
+
+    <span class="n">SOFTWARE_SIMULATION</span> <span class="o">=</span> <span class="s2">&quot;software_simulation&quot;</span>  <span class="c1"># Development only</span>
+    <span class="n">PKCS11_HSM</span> <span class="o">=</span> <span class="s2">&quot;pkcs11_hsm&quot;</span>                   <span class="c1"># PKCS#11 Hardware Security Module</span>
+    <span class="n">TPM_2_0</span> <span class="o">=</span> <span class="s2">&quot;tpm_2_0&quot;</span>                         <span class="c1"># Trusted Platform Module 2.0</span>
+    <span class="n">INTEL_SGX</span> <span class="o">=</span> <span class="s2">&quot;intel_sgx&quot;</span>                     <span class="c1"># Intel Software Guard Extensions</span>
+    <span class="n">ARM_TRUSTZONE</span> <span class="o">=</span> <span class="s2">&quot;arm_trustzone&quot;</span>             <span class="c1"># ARM TrustZone</span>
+    <span class="n">AWS_NITRO</span> <span class="o">=</span> <span class="s2">&quot;aws_nitro&quot;</span>                     <span class="c1"># AWS Nitro Enclaves</span>
+    <span class="n">AZURE_CONFIDENTIAL</span> <span class="o">=</span> <span class="s2">&quot;azure_confidential&quot;</span>   <span class="c1"># Azure Confidential Computing</span>
+    <span class="n">GCP_CONFIDENTIAL</span> <span class="o">=</span> <span class="s2">&quot;gcp_confidential&quot;</span>       <span class="c1"># Google Cloud Confidential Computing</span></div>
+
+
+
+<div class="viewcode-block" id="MPCProtocol">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.MPCProtocol">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MPCProtocol</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Multi-party computation protocols.&quot;&quot;&quot;</span>
+
+    <span class="n">SECRET_SHARING</span> <span class="o">=</span> <span class="s2">&quot;secret_sharing&quot;</span>  <span class="c1"># nosec B105 — Shamir&#39;s algorithm identifier, not a credential</span>
+    <span class="n">GARBLED_CIRCUITS</span> <span class="o">=</span> <span class="s2">&quot;garbled_circuits&quot;</span>       <span class="c1"># Yao&#39;s Garbled Circuits</span>
+    <span class="n">GMW_PROTOCOL</span> <span class="o">=</span> <span class="s2">&quot;gmw_protocol&quot;</span>              <span class="c1"># Goldreich-Micali-Wigderson</span>
+    <span class="n">BGW_PROTOCOL</span> <span class="o">=</span> <span class="s2">&quot;bgw_protocol&quot;</span>              <span class="c1"># Ben-Or-Goldwasser-Wigderson</span>
+    <span class="n">SPDZ</span> <span class="o">=</span> <span class="s2">&quot;spdz&quot;</span>                              <span class="c1"># SPDZ protocol</span>
+    <span class="n">ABY3</span> <span class="o">=</span> <span class="s2">&quot;aby3&quot;</span>                              <span class="c1"># ABY3 three-party protocol</span></div>
+
+
+
+<div class="viewcode-block" id="EnclaveCapabilities">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.EnclaveCapabilities">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EnclaveCapabilities</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Capabilities of a secure enclave.&quot;&quot;&quot;</span>
+
+    <span class="n">can_generate_keys</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">can_sign</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">can_encrypt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">can_decrypt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">can_derive_keys</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">can_attest</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">can_seal_unseal</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">supports_remote_attestation</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">max_key_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">supported_algorithms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply dataclass defaults and validate threshold/signer consistency.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">supported_algorithms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">supported_algorithms</span> <span class="o">=</span> <span class="p">[]</span></div>
+
+
+
+<div class="viewcode-block" id="AttestationReport">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.AttestationReport">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AttestationReport</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Attestation report from secure enclave.&quot;&quot;&quot;</span>
+
+    <span class="n">enclave_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">enclave_type</span><span class="p">:</span> <span class="n">EnclaveType</span>
+    <span class="n">report_data</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">signature</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">timestamp</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">nonce</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">platform_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+    <span class="n">verified</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+
+<div class="viewcode-block" id="AttestationReport.to_dict">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.AttestationReport.to_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Convert to dictionary for serialization.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s1">&#39;enclave_id&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">enclave_id</span><span class="p">,</span>
+            <span class="s1">&#39;enclave_type&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">enclave_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+            <span class="s1">&#39;report_data&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">report_data</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s1">&#39;signature&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">signature</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s1">&#39;timestamp&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">timestamp</span><span class="p">,</span>
+            <span class="s1">&#39;nonce&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">nonce</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s1">&#39;platform_info&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">platform_info</span><span class="p">,</span>
+            <span class="s1">&#39;verified&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">verified</span>
+        <span class="p">}</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SecureEnclaveProvider</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Abstract base class for secure enclave providers.&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="SecureEnclaveProvider.get_capabilities">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.get_capabilities">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EnclaveCapabilities</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get enclave capabilities.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.generate_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.generate_key">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                    <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate a key inside the enclave.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.sign">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.sign">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;ECDSA&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Sign data using enclave-protected key.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.encrypt">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.encrypt">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plaintext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+               <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;AES-GCM&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt data using enclave-protected key.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.decrypt">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.decrypt">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+               <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;AES-GCM&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt data using enclave-protected key.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.derive_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.derive_key">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">derive_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">master_key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">derivation_data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+                  <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;HKDF&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Derive a new key from a master key.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.attest">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.attest">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">attest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nonce</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">user_data</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AttestationReport</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate attestation report.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.seal_data">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.seal_data">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">seal_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Seal data to this enclave instance.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.unseal_data">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.unseal_data">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unseal_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sealed_data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Unseal data sealed to this enclave.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveProvider.delete_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveProvider.delete_key">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Delete a key from the enclave.&quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SoftwareEnclaveSimulator</span><span class="p">(</span><span class="n">SecureEnclaveProvider</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Software simulation of secure enclave for development purposes.</span>
+
+<span class="sd">    WARNING: This is NOT secure and should only be used for development!</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enclave_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize the simulated enclave.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            enclave_id: Optional identifier; a random simulated ID is generated when omitted.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enclave_id</span> <span class="o">=</span> <span class="n">enclave_id</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">&quot;sim-enclave-</span><span class="si">{</span><span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sealed_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">capabilities</span> <span class="o">=</span> <span class="n">EnclaveCapabilities</span><span class="p">(</span>
+            <span class="n">can_generate_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">can_sign</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">can_encrypt</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">can_decrypt</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">can_derive_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">can_attest</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">can_seal_unseal</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">supports_remote_attestation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">max_key_size</span><span class="o">=</span><span class="mi">4096</span><span class="p">,</span>
+            <span class="n">supported_algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;AES-256&quot;</span><span class="p">,</span> <span class="s2">&quot;RSA-2048&quot;</span><span class="p">,</span> <span class="s2">&quot;ECDSA-P256&quot;</span><span class="p">,</span> <span class="s2">&quot;Ed25519&quot;</span><span class="p">]</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.get_capabilities">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.get_capabilities">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EnclaveCapabilities</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get simulated enclave capabilities.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">capabilities</span></div>
+
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.generate_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.generate_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                    <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate a simulated key.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">key_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">key_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;key-</span><span class="si">{</span><span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+
+        <span class="c1"># Generate random key material (not cryptographically sound)</span>
+        <span class="n">key_material</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_bytes</span><span class="p">(</span><span class="n">key_size</span> <span class="o">//</span> <span class="mi">8</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;algorithm&#39;</span><span class="p">:</span> <span class="n">algorithm</span><span class="p">,</span>
+            <span class="s1">&#39;key_size&#39;</span><span class="p">:</span> <span class="n">key_size</span><span class="p">,</span>
+            <span class="s1">&#39;key_material&#39;</span><span class="p">:</span> <span class="n">key_material</span><span class="p">,</span>
+            <span class="s1">&#39;created_at&#39;</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span>
+            <span class="s1">&#39;usage_count&#39;</span><span class="p">:</span> <span class="mi">0</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">key_id</span></div>
+
+
+    <span class="nd">@SideChannelGuard</span><span class="p">(</span><span class="n">protect_timing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;ECDSA&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Simulate signing operation.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Key not found: </span><span class="si">{</span><span class="n">key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">key_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span>
+        <span class="n">key_info</span><span class="p">[</span><span class="s1">&#39;usage_count&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="c1"># Simulate signature generation (not cryptographically sound)</span>
+        <span class="n">signature_input</span> <span class="o">=</span> <span class="n">key_info</span><span class="p">[</span><span class="s1">&#39;key_material&#39;</span><span class="p">]</span> <span class="o">+</span> <span class="n">data</span> <span class="o">+</span> <span class="n">algorithm</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">signature_input</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+    <span class="nd">@SideChannelGuard</span><span class="p">(</span><span class="n">protect_timing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plaintext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+               <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;AES-GCM&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Simulate encryption operation.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Key not found: </span><span class="si">{</span><span class="n">key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">key_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span>
+        <span class="n">key_info</span><span class="p">[</span><span class="s1">&#39;usage_count&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="c1"># Simulate encryption (not cryptographically sound)</span>
+        <span class="n">nonce</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_bytes</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span>
+        <span class="c1"># Simple XOR with key hash for simulation</span>
+        <span class="n">key_hash</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">key_info</span><span class="p">[</span><span class="s1">&#39;key_material&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="n">ciphertext</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">byte</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">plaintext</span><span class="p">):</span>
+            <span class="n">ciphertext</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">byte</span> <span class="o">^</span> <span class="n">key_hash</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">key_hash</span><span class="p">)])</span>
+
+        <span class="k">return</span> <span class="n">nonce</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">ciphertext</span><span class="p">)</span>
+
+    <span class="nd">@SideChannelGuard</span><span class="p">(</span><span class="n">protect_timing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+               <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;AES-GCM&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Simulate decryption operation.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Key not found: </span><span class="si">{</span><span class="n">key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">key_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span>
+        <span class="n">key_info</span><span class="p">[</span><span class="s1">&#39;usage_count&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="c1"># Extract nonce and encrypted data (first 12 bytes are the nonce)</span>
+        <span class="n">_nonce</span> <span class="o">=</span> <span class="n">ciphertext</span><span class="p">[:</span><span class="mi">12</span><span class="p">]</span>
+        <span class="n">encrypted_data</span> <span class="o">=</span> <span class="n">ciphertext</span><span class="p">[</span><span class="mi">12</span><span class="p">:]</span>
+
+        <span class="c1"># Simulate decryption (reverse of encryption simulation)</span>
+        <span class="n">key_hash</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">key_info</span><span class="p">[</span><span class="s1">&#39;key_material&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="n">plaintext</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">byte</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">encrypted_data</span><span class="p">):</span>
+            <span class="n">plaintext</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">byte</span> <span class="o">^</span> <span class="n">key_hash</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">key_hash</span><span class="p">)])</span>
+
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">plaintext</span><span class="p">)</span>
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.derive_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.derive_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">derive_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">master_key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">derivation_data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+                  <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;HKDF&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Simulate key derivation.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">master_key_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Master key not found: </span><span class="si">{</span><span class="n">master_key_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">master_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">master_key_id</span><span class="p">]</span>
+
+        <span class="c1"># Derive new key material</span>
+        <span class="n">derived_material</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
+            <span class="n">master_key</span><span class="p">[</span><span class="s1">&#39;key_material&#39;</span><span class="p">]</span> <span class="o">+</span> <span class="n">derivation_data</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="c1"># Create new key entry</span>
+        <span class="n">new_key_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;derived-</span><span class="si">{</span><span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">new_key_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;algorithm&#39;</span><span class="p">:</span> <span class="n">algorithm</span><span class="p">,</span>
+            <span class="s1">&#39;key_size&#39;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">derived_material</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span><span class="p">,</span>
+            <span class="s1">&#39;key_material&#39;</span><span class="p">:</span> <span class="n">derived_material</span><span class="p">,</span>
+            <span class="s1">&#39;created_at&#39;</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span>
+            <span class="s1">&#39;usage_count&#39;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+            <span class="s1">&#39;derived_from&#39;</span><span class="p">:</span> <span class="n">master_key_id</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">new_key_id</span></div>
+
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.attest">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.attest">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">attest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nonce</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">user_data</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AttestationReport</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate simulated attestation report.&quot;&quot;&quot;</span>
+        <span class="n">report_data</span> <span class="o">=</span> <span class="n">nonce</span>
+        <span class="k">if</span> <span class="n">user_data</span><span class="p">:</span>
+            <span class="n">report_data</span> <span class="o">+=</span> <span class="n">user_data</span>
+
+        <span class="c1"># Simulate attestation signature</span>
+        <span class="n">attestation_key</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">enclave_id</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+        <span class="n">signature</span> <span class="o">=</span> <span class="n">hmac</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
+            <span class="n">attestation_key</span><span class="p">,</span> <span class="n">report_data</span><span class="p">,</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="n">AttestationReport</span><span class="p">(</span>
+            <span class="n">enclave_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">enclave_id</span><span class="p">,</span>
+            <span class="n">enclave_type</span><span class="o">=</span><span class="n">EnclaveType</span><span class="o">.</span><span class="n">SOFTWARE_SIMULATION</span><span class="p">,</span>
+            <span class="n">report_data</span><span class="o">=</span><span class="n">report_data</span><span class="p">,</span>
+            <span class="n">signature</span><span class="o">=</span><span class="n">signature</span><span class="p">,</span>
+            <span class="n">timestamp</span><span class="o">=</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span>
+            <span class="n">nonce</span><span class="o">=</span><span class="n">nonce</span><span class="p">,</span>
+            <span class="n">platform_info</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;simulator&#39;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">&#39;version&#39;</span><span class="p">:</span> <span class="s1">&#39;1.0&#39;</span><span class="p">},</span>
+            <span class="n">verified</span><span class="o">=</span><span class="kc">False</span>  <span class="c1"># Simulation cannot be truly verified</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.seal_data">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.seal_data">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">seal_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Simulate sealing data to enclave.&quot;&quot;&quot;</span>
+        <span class="n">seal_id</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+
+        <span class="c1"># Simulate sealing with enclave-specific key</span>
+        <span class="n">sealing_key</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">enclave_id</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">&#39;SEALING_KEY&#39;</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="c1"># Simple encryption simulation</span>
+        <span class="n">sealed</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">byte</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+            <span class="n">sealed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">byte</span> <span class="o">^</span> <span class="n">sealing_key</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">sealing_key</span><span class="p">)])</span>
+
+        <span class="n">sealed_blob</span> <span class="o">=</span> <span class="n">seal_id</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">sealed</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sealed_data</span><span class="p">[</span><span class="n">seal_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span>  <span class="c1"># Store for unsealing</span>
+
+        <span class="k">return</span> <span class="n">sealed_blob</span></div>
+
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.unseal_data">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.unseal_data">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unseal_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sealed_data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Simulate unsealing data.&quot;&quot;&quot;</span>
+        <span class="n">seal_id</span> <span class="o">=</span> <span class="n">sealed_data</span><span class="p">[:</span><span class="mi">32</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>  <span class="c1"># 16 bytes hex = 32 chars</span>
+        <span class="n">_encrypted_data</span> <span class="o">=</span> <span class="n">sealed_data</span><span class="p">[</span><span class="mi">32</span><span class="p">:]</span>  <span class="c1"># remainder is unused in this simulation</span>
+
+        <span class="k">if</span> <span class="n">seal_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sealed_data</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Cannot unseal data - not sealed by this enclave&quot;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sealed_data</span><span class="p">[</span><span class="n">seal_id</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="SoftwareEnclaveSimulator.delete_key">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SoftwareEnclaveSimulator.delete_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Delete a simulated key.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">key_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">:</span>
+            <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="MPCParticipant">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.MPCParticipant">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MPCParticipant</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Participant in a multi-party computation protocol.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">participant_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">enclave_provider</span><span class="p">:</span> <span class="n">SecureEnclaveProvider</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize an MPC participant bound to an enclave provider.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            participant_id: Unique identifier of this participant.</span>
+<span class="sd">            enclave_provider: Secure enclave used for sealing and key operations.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">participant_id</span> <span class="o">=</span> <span class="n">participant_id</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enclave</span> <span class="o">=</span> <span class="n">enclave_provider</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">computation_state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="MPCParticipant.generate_secret_share">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.MPCParticipant.generate_secret_share">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_secret_share</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">secret_value</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                            <span class="n">threshold</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">total_participants</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate secret shares for Shamir&#39;s secret sharing.&quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.threshold_multisig</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShamirSecretSharing</span>
+
+        <span class="n">shamir</span> <span class="o">=</span> <span class="n">ShamirSecretSharing</span><span class="p">()</span>
+        <span class="n">shares</span> <span class="o">=</span> <span class="n">shamir</span><span class="o">.</span><span class="n">split_secret</span><span class="p">(</span><span class="n">secret_value</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">total_participants</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">[</span><span class="n">secret_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;threshold&#39;</span><span class="p">:</span> <span class="n">threshold</span><span class="p">,</span>
+            <span class="s1">&#39;total_participants&#39;</span><span class="p">:</span> <span class="n">total_participants</span><span class="p">,</span>
+            <span class="s1">&#39;my_share&#39;</span><span class="p">:</span> <span class="n">shares</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">shares</span> <span class="k">else</span> <span class="kc">None</span>  <span class="c1"># In practice, distribute properly</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">shares</span></div>
+
+
+<div class="viewcode-block" id="MPCParticipant.receive_secret_share">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.MPCParticipant.receive_secret_share">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">receive_secret_share</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">share</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Receive a secret share from another participant.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">secret_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">[</span><span class="n">secret_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;received_shares&#39;</span><span class="p">:</span> <span class="p">[]}</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">[</span><span class="n">secret_id</span><span class="p">][</span><span class="s1">&#39;received_shares&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">[</span><span class="n">secret_id</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;received_shares&#39;</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">[</span><span class="n">secret_id</span><span class="p">][</span><span class="s1">&#39;received_shares&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">share</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MPCParticipant.compute_on_shares">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.MPCParticipant.compute_on_shares">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_on_shares</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                         <span class="n">operand_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Perform computation on secret shares.&quot;&quot;&quot;</span>
+        <span class="c1"># This is a simplified MPC computation simulation</span>
+        <span class="c1"># Real MPC protocols would be much more complex</span>
+
+        <span class="k">if</span> <span class="n">operation</span> <span class="o">==</span> <span class="s2">&quot;add&quot;</span><span class="p">:</span>
+            <span class="c1"># Addition of secret shares</span>
+            <span class="n">result_shares</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">operand_id</span> <span class="ow">in</span> <span class="n">operand_ids</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">operand_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">:</span>
+                    <span class="n">shares</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shared_secrets</span><span class="p">[</span><span class="n">operand_id</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;received_shares&#39;</span><span class="p">,</span> <span class="p">[])</span>
+                    <span class="n">result_shares</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">shares</span><span class="p">)</span>
+
+            <span class="bp">self</span><span class="o">.</span><span class="n">computation_state</span><span class="p">[</span><span class="n">computation_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s1">&#39;operation&#39;</span><span class="p">:</span> <span class="n">operation</span><span class="p">,</span>
+                <span class="s1">&#39;result_shares&#39;</span><span class="p">:</span> <span class="n">result_shares</span><span class="p">,</span>
+                <span class="s1">&#39;timestamp&#39;</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+            <span class="p">}</span>
+
+            <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">result_shares</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">operation</span> <span class="o">==</span> <span class="s2">&quot;multiply&quot;</span><span class="p">:</span>
+            <span class="c1"># Multiplication of secret shares (more complex in real MPC)</span>
+            <span class="c1"># This is just a placeholder</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_on_shares</span><span class="p">(</span><span class="n">computation_id</span><span class="p">,</span> <span class="s2">&quot;add&quot;</span><span class="p">,</span> <span class="n">operand_ids</span><span class="p">)</span>
+
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported MPC operation: </span><span class="si">{</span><span class="n">operation</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MPCParticipant.reveal_result">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.MPCParticipant.reveal_result">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reveal_result</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Reveal the result of MPC computation.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">computation_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">computation_state</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+        <span class="n">computation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">computation_state</span><span class="p">[</span><span class="n">computation_id</span><span class="p">]</span>
+        <span class="n">shares</span> <span class="o">=</span> <span class="n">computation</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;result_shares&#39;</span><span class="p">,</span> <span class="p">[])</span>
+
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">shares</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">threshold</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+        <span class="c1"># Reconstruct secret using Shamir&#39;s secret sharing</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.threshold_multisig</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShamirSecretSharing</span>
+
+        <span class="n">shamir</span> <span class="o">=</span> <span class="n">ShamirSecretSharing</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">shamir</span><span class="o">.</span><span class="n">reconstruct_secret</span><span class="p">(</span><span class="n">shares</span><span class="p">[:</span><span class="n">threshold</span><span class="p">])</span>
+            <span class="k">return</span> <span class="n">result</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SecureEnclaveManager">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SecureEnclaveManager</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Manager for secure enclave operations and MPC protocols.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize the registries of enclaves, MPC participants and active computations.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enclaves</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">SecureEnclaveProvider</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mpc_participants</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MPCParticipant</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="SecureEnclaveManager.register_enclave">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.register_enclave">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_enclave</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">provider</span><span class="p">:</span> <span class="n">SecureEnclaveProvider</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Register a secure enclave provider.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enclaves</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">provider</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.get_enclave">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.get_enclave">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_enclave</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SecureEnclaveProvider</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a registered enclave provider.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">enclaves</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.create_development_enclave">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.create_development_enclave">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_development_enclave</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;dev_enclave&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create a development enclave for testing.&quot;&quot;&quot;</span>
+        <span class="n">dev_enclave</span> <span class="o">=</span> <span class="n">SoftwareEnclaveSimulator</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enclaves</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">dev_enclave</span>
+        <span class="k">return</span> <span class="n">name</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.secure_key_generation">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.secure_key_generation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">secure_key_generation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enclave_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                            <span class="n">key_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate a key in a secure enclave.&quot;&quot;&quot;</span>
+        <span class="n">enclave</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_enclave</span><span class="p">(</span><span class="n">enclave_name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">enclave</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+        <span class="k">return</span> <span class="n">enclave</span><span class="o">.</span><span class="n">generate_key</span><span class="p">(</span><span class="n">algorithm</span><span class="p">,</span> <span class="n">key_size</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.secure_sign">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.secure_sign">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">secure_sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enclave_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+                   <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;ECDSA&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Sign data using enclave-protected key.&quot;&quot;&quot;</span>
+        <span class="n">enclave</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_enclave</span><span class="p">(</span><span class="n">enclave_name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">enclave</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+        <span class="k">return</span> <span class="n">enclave</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">key_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.verify_attestation">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.verify_attestation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">verify_attestation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">attestation_report</span><span class="p">:</span> <span class="n">AttestationReport</span><span class="p">,</span>
+                          <span class="n">expected_enclave_type</span><span class="p">:</span> <span class="n">EnclaveType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Verify an attestation report.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">attestation_report</span><span class="o">.</span><span class="n">enclave_type</span> <span class="o">!=</span> <span class="n">expected_enclave_type</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="c1"># In a real implementation, this would verify the attestation signature</span>
+        <span class="c1"># against known root certificates and check the platform information</span>
+
+        <span class="c1"># For simulation, we just check basic fields</span>
+        <span class="n">current_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">current_time</span> <span class="o">-</span> <span class="n">attestation_report</span><span class="o">.</span><span class="n">timestamp</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">300</span><span class="p">:</span>  <span class="c1"># 5 minutes</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="n">attestation_report</span><span class="o">.</span><span class="n">verified</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.start_mpc_computation">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.start_mpc_computation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">start_mpc_computation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">participants</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+                            <span class="n">threshold</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                                <span class="n">protocol</span><span class="p">:</span> <span class="n">MPCProtocol</span> <span class="o">=</span> <span class="n">MPCProtocol</span><span class="o">.</span><span class="n">SECRET_SHARING</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Start a multi-party computation.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">computation_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="p">[</span><span class="n">computation_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;participants&#39;</span><span class="p">:</span> <span class="n">participants</span><span class="p">,</span>
+            <span class="s1">&#39;threshold&#39;</span><span class="p">:</span> <span class="n">threshold</span><span class="p">,</span>
+            <span class="s1">&#39;protocol&#39;</span><span class="p">:</span> <span class="n">protocol</span><span class="p">,</span>
+            <span class="s1">&#39;started_at&#39;</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span>
+            <span class="s1">&#39;status&#39;</span><span class="p">:</span> <span class="s1">&#39;initialized&#39;</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.add_mpc_participant">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.add_mpc_participant">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_mpc_participant</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">participant_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                          <span class="n">enclave_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MPCParticipant</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Add a participant to MPC operations.&quot;&quot;&quot;</span>
+        <span class="n">enclave</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_enclave</span><span class="p">(</span><span class="n">enclave_name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">enclave</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown enclave: </span><span class="si">{</span><span class="n">enclave_name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">participant</span> <span class="o">=</span> <span class="n">MPCParticipant</span><span class="p">(</span><span class="n">participant_id</span><span class="p">,</span> <span class="n">enclave</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mpc_participants</span><span class="p">[</span><span class="n">participant_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">participant</span>
+        <span class="k">return</span> <span class="n">participant</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.list_enclaves">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.list_enclaves">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">list_enclaves</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">EnclaveCapabilities</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;List all registered enclaves and their capabilities.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">provider</span><span class="o">.</span><span class="n">get_capabilities</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">provider</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">enclaves</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="SecureEnclaveManager.get_computation_status">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.secure_enclave_mpc.SecureEnclaveManager.get_computation_status">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_computation_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">computation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the status of an MPC computation.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_computations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">computation_id</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="c1"># Global secure enclave manager instance</span>
+<span class="n">enclave_manager</span> <span class="o">=</span> <span class="n">SecureEnclaveManager</span><span class="p">()</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Abdulaziz Mohammed Alqudimi
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=fa7f208a"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

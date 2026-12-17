@@ -1,0 +1,737 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+        <link rel="canonical" href="https://alqudimi.github.io/ZyraCrypt/_modules/zyracrypt/simple.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>zyracrypt.simple - ZyraCrypt 2.8.2 — documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #7C3AED;
+  --color-brand-content: #6D28D9;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">ZyraCrypt 2.8.2 — documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">ZyraCrypt 2.8.2 — documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api.html">ZyraCrypt API reference</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for zyracrypt.simple</h1><div class="highlight"><pre>
+<span></span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;SimpleCrypt - the easiest way to encrypt anything with ZyraCrypt.</span>
+
+<span class="sd">================================================================</span>
+
+<span class="sd">SimpleCrypt gives everyday users military-grade encryption with a single</span>
+<span class="sd">password. It combines:</span>
+
+<span class="sd">* AES-256-GCM authenticated encryption (confidentiality + integrity),</span>
+<span class="sd">* scrypt memory-hard key derivation (protection against GPU brute force),</span>
+<span class="sd">* random salt and nonce for every single message (no key reuse, ever),</span>
+<span class="sd">* a self-describing, versioned container format (&quot;ZC1&quot;).</span>
+
+<span class="sd">The container format (all fields raw bytes, in this order):</span>
+
+<span class="sd">============  ========  =============================================</span>
+<span class="sd">Field         Size      Notes</span>
+<span class="sd">============  ========  =============================================</span>
+<span class="sd">magic         3 bytes   b&quot;ZC1&quot;</span>
+<span class="sd">version       1 byte    format version (currently 1)</span>
+<span class="sd">salt          16 bytes  random per message (scrypt salt)</span>
+<span class="sd">nonce         12 bytes  random per message (GCM nonce/IV)</span>
+<span class="sd">ciphertext    rest      AES-256-GCM output (tag appended)</span>
+<span class="sd">============  ========  =============================================</span>
+
+<span class="sd">Every encrypted value carries its own salt and nonce, so encrypting the</span>
+<span class="sd">same text twice produces different outputs and keys are never reused.</span>
+
+<span class="sd">Typical usage::</span>
+
+<span class="sd">    from zyracrypt import SimpleCrypt</span>
+
+<span class="sd">    crypt = SimpleCrypt(&quot;my-very-strong-password&quot;)</span>
+
+<span class="sd">    # Text</span>
+<span class="sd">    blob = crypt.encrypt_text(&quot;Top secret message&quot;)</span>
+<span class="sd">    assert crypt.decrypt_text(blob) == &quot;Top secret message&quot;</span>
+
+<span class="sd">    # Binary</span>
+<span class="sd">    data = crypt.encrypt_bytes(b&quot;\\x00\\x01\\x02&quot;)</span>
+<span class="sd">    assert crypt.decrypt_bytes(data) == b&quot;\\x00\\x01\\x02&quot;</span>
+
+<span class="sd">    # Files</span>
+<span class="sd">    crypt.encrypt_file(&quot;report.pdf&quot;)            # -&gt; report.pdf.zc</span>
+<span class="sd">    crypt.decrypt_file(&quot;report.pdf.zc&quot;)         # -&gt; report.pdf</span>
+
+<span class="sd">    # Large files (streamed, constant memory)</span>
+<span class="sd">    with open(&quot;big.bin&quot;, &quot;rb&quot;) as src, open(&quot;big.bin.zcs&quot;, &quot;wb&quot;) as dst:</span>
+<span class="sd">        crypt.encrypt_stream(src, dst)</span>
+<span class="sd">    with open(&quot;big.bin.zcs&quot;, &quot;rb&quot;) as src, open(&quot;big.bin.out&quot;, &quot;wb&quot;) as dst:</span>
+<span class="sd">        crypt.decrypt_stream(src, dst)</span>
+
+<span class="sd">This module is intentionally small: for key-based control (custom</span>
+<span class="sd">algorithms, associated data, PQC hybrid encryption) use</span>
+<span class="sd">:class:`zyracrypt.core_cryptography.encryption_framework.EncryptionFramework`.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">InvalidTag</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.ciphers.aead</span><span class="w"> </span><span class="kn">import</span> <span class="n">AESGCM</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.kdf.scrypt</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scrypt</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core_cryptography.streaming_encryption</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">StreamAuthenticationError</span><span class="p">,</span>
+    <span class="n">StreamFormatError</span><span class="p">,</span>
+    <span class="n">StreamingEncryption</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;SimpleCrypt&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;WrongPasswordError&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;CorruptedDataError&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;FILE_SUFFIX&quot;</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Container format constants</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="n">_MAGIC</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;ZC1&quot;</span>
+<span class="n">_VERSION</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="n">_SALT_LEN</span> <span class="o">=</span> <span class="mi">16</span>
+<span class="n">_NONCE_LEN</span> <span class="o">=</span> <span class="mi">12</span>
+<span class="n">_KEY_LEN</span> <span class="o">=</span> <span class="mi">32</span>  <span class="c1"># AES-256</span>
+<span class="n">_TAG_LEN</span> <span class="o">=</span> <span class="mi">16</span>  <span class="c1"># AES-GCM tag (appended to ciphertext)</span>
+
+<span class="c1"># scrypt parameters (memory-hard; ~16 MiB of RAM per derivation)</span>
+<span class="n">_SCRYPT_N</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">14</span>
+<span class="n">_SCRYPT_R</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="n">_SCRYPT_P</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="n">FILE_SUFFIX</span> <span class="o">=</span> <span class="s2">&quot;.zc&quot;</span>  <span class="c1"># suffix used by encrypt_file / decrypt_file</span>
+
+<span class="n">_MIN_PASSWORD_LEN</span> <span class="o">=</span> <span class="mi">8</span>
+
+
+<div class="viewcode-block" id="WrongPasswordError">
+<a class="viewcode-back" href="../../api.html#zyracrypt.WrongPasswordError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">WrongPasswordError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Raised when decryption fails.</span>
+
+<span class="sd">    The password is wrong or the data was tampered with.</span>
+<span class="sd">    &quot;&quot;&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="CorruptedDataError">
+<a class="viewcode-back" href="../../api.html#zyracrypt.CorruptedDataError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CorruptedDataError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Raised when the encrypted container is malformed.</span>
+
+<span class="sd">    Bad magic, wrong length, or unsupported version.</span>
+<span class="sd">    &quot;&quot;&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="SimpleCrypt">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SimpleCrypt</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Password-based authenticated encryption for everyone.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        password: The password (str or bytes). Keep it long and unique;</span>
+<span class="sd">            a warning is emitted for passwords shorter than 8 characters.</span>
+<span class="sd">        scrypt_n: scrypt CPU/memory cost factor (default 2**14 = 16 MiB).</span>
+<span class="sd">        scrypt_r: scrypt block size parameter (default 8).</span>
+<span class="sd">        scrypt_p: scrypt parallelisation parameter (default 1).</span>
+
+<span class="sd">    All parameters are safe defaults; you normally only pass ``password``.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">bytes</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">scrypt_n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_SCRYPT_N</span><span class="p">,</span>
+        <span class="n">scrypt_r</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_SCRYPT_R</span><span class="p">,</span>
+        <span class="n">scrypt_p</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_SCRYPT_P</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validate and store the password and scrypt parameters.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If ``password`` is not str or bytes.</span>
+<span class="sd">            ValueError: If ``password`` is empty.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">password</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">password</span> <span class="o">=</span> <span class="n">password</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">password</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;password must be str or bytes&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">password</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;password must not be empty&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">password</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_MIN_PASSWORD_LEN</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Password is only </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">password</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters long; &quot;</span>
+                <span class="s2">&quot;use at least 12 random characters.&quot;</span><span class="p">,</span>
+                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_password</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">password</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_scrypt_n</span> <span class="o">=</span> <span class="n">scrypt_n</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_scrypt_r</span> <span class="o">=</span> <span class="n">scrypt_r</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_scrypt_p</span> <span class="o">=</span> <span class="n">scrypt_p</span>
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># Key derivation</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_derive_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">salt</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+        <span class="n">kdf</span> <span class="o">=</span> <span class="n">Scrypt</span><span class="p">(</span>
+            <span class="n">salt</span><span class="o">=</span><span class="n">salt</span><span class="p">,</span>
+            <span class="n">length</span><span class="o">=</span><span class="n">_KEY_LEN</span><span class="p">,</span>
+            <span class="n">n</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_scrypt_n</span><span class="p">,</span>
+            <span class="n">r</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_scrypt_r</span><span class="p">,</span>
+            <span class="n">p</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_scrypt_p</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">kdf</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_password</span><span class="p">)</span>
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># Bytes API</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+<div class="viewcode-block" id="SimpleCrypt.encrypt_bytes">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.encrypt_bytes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt raw bytes and return the ZC1 container (binary).&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;data must be bytes&quot;</span><span class="p">)</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+        <span class="n">salt</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="n">_SALT_LEN</span><span class="p">)</span>
+        <span class="n">nonce</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="n">_NONCE_LEN</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_derive_key</span><span class="p">(</span><span class="n">salt</span><span class="p">)</span>
+
+        <span class="n">ciphertext</span> <span class="o">=</span> <span class="n">AESGCM</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">nonce</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">associated_data</span><span class="o">=</span><span class="n">_MAGIC</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_MAGIC</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">([</span><span class="n">_VERSION</span><span class="p">])</span> <span class="o">+</span> <span class="n">salt</span> <span class="o">+</span> <span class="n">nonce</span> <span class="o">+</span> <span class="n">ciphertext</span></div>
+
+
+<div class="viewcode-block" id="SimpleCrypt.decrypt_bytes">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.decrypt_bytes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">blob</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt a ZC1 container produced by :meth:`encrypt_bytes`.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">blob</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;blob must be bytes&quot;</span><span class="p">)</span>
+        <span class="n">blob</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">blob</span><span class="p">)</span>
+
+        <span class="n">header</span> <span class="o">=</span> <span class="n">_SALT_LEN</span> <span class="o">+</span> <span class="n">_NONCE_LEN</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">blob</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">_MAGIC</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">header</span> <span class="o">+</span> <span class="n">_TAG_LEN</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">CorruptedDataError</span><span class="p">(</span><span class="s2">&quot;Container is too short to be valid&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">blob</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">_MAGIC</span><span class="p">)]</span> <span class="o">!=</span> <span class="n">_MAGIC</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">CorruptedDataError</span><span class="p">(</span><span class="s2">&quot;Bad magic bytes: not a ZC1 container&quot;</span><span class="p">)</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="n">blob</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">_MAGIC</span><span class="p">)]</span>
+        <span class="k">if</span> <span class="n">version</span> <span class="o">!=</span> <span class="n">_VERSION</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">CorruptedDataError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Unsupported container version </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2"> (expected </span><span class="si">{</span><span class="n">_VERSION</span><span class="si">}</span><span class="s2">)&quot;</span>
+            <span class="p">)</span>
+
+        <span class="n">offset</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">_MAGIC</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">salt</span> <span class="o">=</span> <span class="n">blob</span><span class="p">[</span><span class="n">offset</span> <span class="p">:</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">_SALT_LEN</span><span class="p">]</span>
+        <span class="n">nonce</span> <span class="o">=</span> <span class="n">blob</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="n">_SALT_LEN</span> <span class="p">:</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">header</span><span class="p">]</span>
+        <span class="n">ciphertext</span> <span class="o">=</span> <span class="n">blob</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="n">header</span> <span class="p">:]</span>
+
+        <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_derive_key</span><span class="p">(</span><span class="n">salt</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">AESGCM</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">nonce</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">,</span> <span class="n">associated_data</span><span class="o">=</span><span class="n">_MAGIC</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">InvalidTag</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">WrongPasswordError</span><span class="p">(</span>
+                <span class="s2">&quot;Decryption failed: wrong password or data was modified.&quot;</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
+
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># Text API</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+<div class="viewcode-block" id="SimpleCrypt.encrypt_text">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.encrypt_text">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt a string; return a base64 (armored) string.</span>
+
+<span class="sd">        Safe to store in config files, databases, or transmit as text.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+        <span class="k">return</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encrypt_bytes</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)))</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;ascii&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SimpleCrypt.decrypt_text">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.decrypt_text">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">armored</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt a base64 string produced by :meth:`encrypt_text`.&quot;&quot;&quot;</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">blob</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">armored</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;ascii&quot;</span><span class="p">),</span> <span class="n">validate</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">CorruptedDataError</span><span class="p">(</span><span class="s2">&quot;Not valid base64: &quot;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">decrypt_bytes</span><span class="p">(</span><span class="n">blob</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span></div>
+
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># File API</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+<div class="viewcode-block" id="SimpleCrypt.encrypt_file">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.encrypt_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_file</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypt a file.</span>
+
+<span class="sd">        Default output: ``&lt;path&gt;.zc``. Returns the encrypted file path. The</span>
+<span class="sd">        original file is left untouched.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">source</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No such file: </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">encrypted</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">encrypt_bytes</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
+
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">)</span> <span class="k">if</span> <span class="n">output</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">source</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="n">FILE_SUFFIX</span><span class="p">)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">encrypted</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+<div class="viewcode-block" id="SimpleCrypt.decrypt_file">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.decrypt_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_file</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt a file produced by :meth:`encrypt_file`.</span>
+
+<span class="sd">        Default output: the input name without the ``.zc`` suffix (or with</span>
+<span class="sd">        ``.decrypted`` appended if it has no suffix). Returns the plaintext</span>
+<span class="sd">        file path.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">source</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No such file: </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">plaintext</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">decrypt_bytes</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
+
+        <span class="k">if</span> <span class="n">output</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">FILE_SUFFIX</span><span class="p">):</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="p">[:</span> <span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">FILE_SUFFIX</span><span class="p">)])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;.decrypted&quot;</span><span class="p">)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">plaintext</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># Streaming API (ZCS v1 convenience wrappers)</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+<div class="viewcode-block" id="SimpleCrypt.encrypt_stream">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.encrypt_stream">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_stream</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">reader</span><span class="p">,</span>
+        <span class="n">writer</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">algorithm</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">chunk_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Stream-encrypt from ``reader`` to ``writer`` with constant memory.</span>
+
+<span class="sd">        A convenience wrapper over</span>
+<span class="sd">        :class:`zyracrypt.core_cryptography.streaming_encryption.StreamingEncryption`</span>
+<span class="sd">        that reuses this instance&#39;s password. Every stream is a fresh</span>
+<span class="sd">        `ZCS v1` message: a new 256-bit key is derived from the password</span>
+<span class="sd">        with scrypt under a random per-message salt, and every chunk is</span>
+<span class="sd">        authenticated independently, so no key or nonce material is ever</span>
+<span class="sd">        reused. Best suited for large files that should not be buffered</span>
+<span class="sd">        in memory — use :meth:`encrypt_file` for small files.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            reader: A blocking binary input stream (anything with a</span>
+<span class="sd">                ``read()`` method; seekable or not).</span>
+<span class="sd">            writer: A binary output stream (anything with a ``write()``</span>
+<span class="sd">                method).</span>
+<span class="sd">            algorithm: Optional cipher name (``&quot;aes-256-gcm&quot;`` or</span>
+<span class="sd">                ``&quot;chacha20-poly1305&quot;``); the streaming module&#39;s default</span>
+<span class="sd">                (AES-256-GCM) is used when omitted.</span>
+<span class="sd">            chunk_size: Optional plaintext bytes per authenticated chunk</span>
+<span class="sd">                (1 to 64 MiB); the streaming module&#39;s 1 MiB default is</span>
+<span class="sd">                used when omitted. Note the streaming path always uses</span>
+<span class="sd">                the streaming module&#39;s own scrypt parameters</span>
+<span class="sd">                (n=2**14, r=8, p=1) and salt handling — the instance&#39;s</span>
+<span class="sd">                ``scrypt_n``/``scrypt_r``/``scrypt_p`` options apply to</span>
+<span class="sd">                the ZC1 container API only.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A metadata dict with ``algorithm``, ``kdf`` (``&quot;scrypt&quot;``),</span>
+<span class="sd">            ``chunks`` and ``plaintext_bytes``.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If ``reader`` has no ``read()``, ``writer`` has no</span>
+<span class="sd">                ``write()``, or an option has the wrong type.</span>
+<span class="sd">            ValueError: If ``chunk_size`` is out of range or</span>
+<span class="sd">                ``algorithm`` is unknown.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_stream_args</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">algorithm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">options</span><span class="p">[</span><span class="s2">&quot;algorithm&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">algorithm</span>
+        <span class="k">if</span> <span class="n">chunk_size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">options</span><span class="p">[</span><span class="s2">&quot;chunk_size&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">chunk_size</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stream_encryptor</span><span class="p">()</span><span class="o">.</span><span class="n">encrypt_stream</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SimpleCrypt.decrypt_stream">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.decrypt_stream">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_stream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypt a ZCS stream from ``reader`` into ``writer``.</span>
+
+<span class="sd">        The counterpart of :meth:`encrypt_stream`. Every chunk is</span>
+<span class="sd">        verified before its plaintext is written, so tampering,</span>
+<span class="sd">        reordering and truncation are rejected with an error and no</span>
+<span class="sd">        unverified data is ever written. Failures surface as this</span>
+<span class="sd">        class&#39;s usual beginner-friendly exceptions (see Raises),</span>
+<span class="sd">        mirroring :meth:`decrypt_bytes`.</span>
+
+<span class="sd">        Decryption is streamed, so on a mid-stream failure the chunks</span>
+<span class="sd">        verified before the failure are already in ``writer``: discard</span>
+<span class="sd">        whatever the writer received whenever this method raises (a</span>
+<span class="sd">        wrong password always fails on the first chunk, leaving the</span>
+<span class="sd">        writer empty).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            reader: A blocking binary input stream over the ZCS stream.</span>
+<span class="sd">            writer: A binary output stream receiving the plaintext.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A metadata dict with ``algorithm``, ``kdf``, ``chunks`` and</span>
+<span class="sd">            ``plaintext_bytes``.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If ``reader`` has no ``read()`` or ``writer`` has</span>
+<span class="sd">                no ``write()``.</span>
+<span class="sd">            WrongPasswordError: If the password is wrong or any chunk</span>
+<span class="sd">                fails authentication.</span>
+<span class="sd">            CorruptedDataError: If the stream is malformed (bad magic,</span>
+<span class="sd">                truncated, unsupported version or chunk layout).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_stream_args</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stream_encryptor</span><span class="p">()</span><span class="o">.</span><span class="n">decrypt_stream</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">StreamAuthenticationError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">WrongPasswordError</span><span class="p">(</span>
+                <span class="s2">&quot;Decryption failed: wrong password or data was modified.&quot;</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+        <span class="k">except</span> <span class="n">StreamFormatError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">CorruptedDataError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Malformed ZCS stream: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span></div>
+
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># Helpers</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_stream_args</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validate that reader/writer look like blocking binary streams.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If ``reader`` lacks a callable ``read()`` or</span>
+<span class="sd">                ``writer`` lacks a callable ``write()``.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="s2">&quot;read&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">read</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;reader must be a binary stream with a read() method&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">writer</span><span class="p">,</span> <span class="s2">&quot;write&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">write</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;writer must be a binary stream with a write() method&quot;</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stream_encryptor</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StreamingEncryption</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Build the password-based streaming encryptor for this password.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A password-mode :class:`StreamingEncryption` bound to the</span>
+<span class="sd">            same password as this instance (scrypt per message, ZCS v1).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">StreamingEncryption</span><span class="o">.</span><span class="n">from_password</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_password</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span>
+
+<div class="viewcode-block" id="SimpleCrypt.generate_password">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.generate_password">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_password</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">24</span><span class="p">,</span> <span class="n">alphabet</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate a cryptographically random password.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            length: number of characters (default 24).</span>
+<span class="sd">            alphabet: allowed characters (default URL-safe: A-Z a-z 0-9 - _).</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="mi">8</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;length must be &gt;= 8&quot;</span><span class="p">)</span>
+        <span class="n">alphabet</span> <span class="o">=</span> <span class="n">alphabet</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="s2">&quot;ABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;</span> <span class="s2">&quot;abcdefghijklmnopqrstuvwxyz&quot;</span> <span class="s2">&quot;0123456789-_&quot;</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">secrets</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">alphabet</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">length</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="SimpleCrypt.generate_key">
+<a class="viewcode-back" href="../../api.html#zyracrypt.SimpleCrypt.generate_key">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_key</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate a random 256-bit (32-byte) key.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="n">_KEY_LEN</span><span class="p">)</span></div>
+</div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Abdulaziz Mohammed Alqudimi
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=fa7f208a"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

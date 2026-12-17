@@ -1,0 +1,889 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="canonical" href="https://alqudimi.github.io/ZyraCrypt/_modules/zyracrypt/advanced_features/hybrid_pqc_enhanced.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>zyracrypt.advanced_features.hybrid_pqc_enhanced - ZyraCrypt 2.8.2 — documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #7C3AED;
+  --color-brand-content: #6D28D9;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">ZyraCrypt 2.8.2 — documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  
+  <span class="sidebar-brand-text">ZyraCrypt 2.8.2 — documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">ZyraCrypt API reference</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for zyracrypt.advanced_features.hybrid_pqc_enhanced</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Hybrid Post-Quantum Cryptography Implementation.</span>
+
+<span class="sd">Combines classical ECDH with ML-KEM for quantum-resistant key exchange</span>
+<span class="sd">Implements NIST-standardized algorithms with side-channel resistance</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="c1"># Side-channel resistance</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nacl.secret</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nacl.utils</span>
+
+<span class="c1"># Classical cryptography</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.backends</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_backend</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives</span><span class="w"> </span><span class="kn">import</span> <span class="n">constant_time</span><span class="p">,</span> <span class="n">hashes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.asymmetric</span><span class="w"> </span><span class="kn">import</span> <span class="n">ec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.kdf.hkdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">HKDF</span>
+
+<span class="c1"># Post-quantum cryptography libraries (optional availability probes — the</span>
+<span class="c1"># imports themselves are the detection mechanism, so names may stay unused)</span>
+<span class="n">QUANTCRYPT_AVAILABLE</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">quantcrypt</span><span class="w"> </span><span class="kn">import</span> <span class="n">dss</span><span class="p">,</span> <span class="n">kdf</span><span class="p">,</span> <span class="n">kem</span>  <span class="c1"># noqa: F401  # availability probe</span>
+    <span class="n">QUANTCRYPT_AVAILABLE</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">QUANTCRYPT_AVAILABLE</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="c1"># pqcrypto &gt;= 1.0 renamed the schemes to the NIST names (ml_kem_*,</span>
+    <span class="c1"># mceliece_*); pre-1.0 releases shipped kyber1024/mceliece8192128.</span>
+    <span class="c1"># Probe both spellings so either release family is detected.</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">pqcrypto.kem.mceliece_8192128</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mceliece</span>  <span class="c1"># noqa: F401  # probe</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">pqcrypto.kem.ml_kem_1024</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kyber</span>  <span class="c1"># noqa: F401  # availability probe</span>
+    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">pqcrypto.kem.kyber1024</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kyber</span>  <span class="c1"># noqa: F401  # probe (pre-1.0)</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">pqcrypto.kem.mceliece8192128</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mceliece</span>  <span class="c1"># noqa: F401  # probe</span>
+    <span class="n">PQCRYPTO_AVAILABLE</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">PQCRYPTO_AVAILABLE</span> <span class="o">=</span> <span class="kc">False</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_PqcryptoKemAdapter</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Uniform API over both pqcrypto release families (KEM side).</span>
+
+<span class="sd">    pqcrypto &gt;= 1.0 renamed the entry points to ``keygen``/``encaps``/</span>
+<span class="sd">    ``decaps``; pre-1.0 releases exposed ``generate_keypair``/``encrypt``/</span>
+<span class="sd">    ``decrypt``. The adapter exposes both spellings, so engine code is</span>
+<span class="sd">    independent of the installed release family.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">module</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_module</span> <span class="o">=</span> <span class="n">module</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_keypair</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return (public_key, secret_key) bytes.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="p">,</span> <span class="s2">&quot;generate_keypair&quot;</span><span class="p">):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">keygen</span><span class="p">()</span>
+
+    <span class="n">keygen</span> <span class="o">=</span> <span class="n">generate_keypair</span>  <span class="c1"># the pqcrypto &gt;= 1.0 spelling</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">encrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">public_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encapsulate: return (ciphertext, shared_secret).&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="p">,</span> <span class="s2">&quot;encrypt&quot;</span><span class="p">):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">public_key</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">encaps</span><span class="p">(</span><span class="n">public_key</span><span class="p">)</span>
+
+    <span class="n">encapsulate</span> <span class="o">=</span> <span class="n">encrypt</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">decrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decapsulate: return the shared secret.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="p">,</span> <span class="s2">&quot;decrypt&quot;</span><span class="p">):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">secret_key</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">decaps</span><span class="p">(</span><span class="n">secret_key</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">)</span>
+
+    <span class="n">decapsulate</span> <span class="o">=</span> <span class="n">decrypt</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_PqcryptoDssAdapter</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Uniform API over both pqcrypto release families (signature side).</span>
+
+<span class="sd">    Maps either ``dilithium5`` (pre-1.0) or ``ml_dsa_87`` (&gt;= 1.0) onto the</span>
+<span class="sd">    generate_keypair/sign/verify surface the engine uses. ``verify`` follows</span>
+<span class="sd">    the pqcrypto convention: it returns on success and raises on failure.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">module</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_module</span> <span class="o">=</span> <span class="n">module</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_keypair</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return (public_key, secret_key) bytes.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="p">,</span> <span class="s2">&quot;generate_keypair&quot;</span><span class="p">):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">keygen</span><span class="p">()</span>
+
+    <span class="n">keygen</span> <span class="o">=</span> <span class="n">generate_keypair</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Sign ``message`` with ``secret_key``.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">secret_key</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">public_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">signature</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Verify ``signature``; raises on mismatch (pqcrypto convention).&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_module</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="HybridKeyMaterial">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridKeyMaterial">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HybridKeyMaterial</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Container for hybrid key exchange results.&quot;&quot;&quot;</span>
+
+    <span class="n">classical_shared_secret</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">pq_shared_secret</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">combined_shared_secret</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">pq_ciphertext</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">classical_public_key</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">pq_public_key</span><span class="p">:</span> <span class="nb">bytes</span>
+    <span class="n">algorithm_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
+    <span class="n">timestamp</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;1.0&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="SecurityLevel">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.SecurityLevel">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SecurityLevel</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Security level configuration.&quot;&quot;&quot;</span>
+
+    <span class="n">classical_curve</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># P-256, P-384, P-521, X25519</span>
+    <span class="n">pq_algorithm</span><span class="p">:</span> <span class="nb">str</span>     <span class="c1"># ML-KEM-512, ML-KEM-768, ML-KEM-1024</span>
+    <span class="n">security_bits</span><span class="p">:</span> <span class="nb">int</span>    <span class="c1"># 128, 192, 256</span>
+    <span class="n">fips_compliance</span><span class="p">:</span> <span class="nb">bool</span></div>
+
+
+
+<div class="viewcode-block" id="HybridPQCEngine">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">HybridPQCEngine</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Hybrid Post-Quantum Cryptography Engine.</span>
+
+<span class="sd">    Implements defense-in-depth by combining classical and PQ algorithms</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Security level configurations</span>
+    <span class="n">SECURITY_LEVELS</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="mi">128</span><span class="p">:</span> <span class="n">SecurityLevel</span><span class="p">(</span><span class="s2">&quot;secp256r1&quot;</span><span class="p">,</span> <span class="s2">&quot;ML-KEM-768&quot;</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+        <span class="mi">192</span><span class="p">:</span> <span class="n">SecurityLevel</span><span class="p">(</span><span class="s2">&quot;secp384r1&quot;</span><span class="p">,</span> <span class="s2">&quot;ML-KEM-768&quot;</span><span class="p">,</span> <span class="mi">192</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+        <span class="mi">256</span><span class="p">:</span> <span class="n">SecurityLevel</span><span class="p">(</span><span class="s2">&quot;secp521r1&quot;</span><span class="p">,</span> <span class="s2">&quot;ML-KEM-1024&quot;</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+    <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">security_level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">128</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize with specified security level.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">security_level</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">SECURITY_LEVELS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported security level: </span><span class="si">{</span><span class="n">security_level</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">SECURITY_LEVELS</span><span class="p">[</span><span class="n">security_level</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">backend</span> <span class="o">=</span> <span class="n">default_backend</span><span class="p">()</span>
+
+        <span class="c1"># Verify PQ library availability</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">QUANTCRYPT_AVAILABLE</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">PQCRYPTO_AVAILABLE</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;No post-quantum cryptography library available&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Initialize algorithm handles</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_init_pq_algorithms</span><span class="p">()</span>
+
+        <span class="c1"># Verify initialization succeeded</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;pq_kem&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;Failed to initialize post-quantum algorithm handles&quot;</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_init_pq_algorithms</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize post-quantum algorithm handles.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="c1"># Try pqcrypto with ML-KEM (preferred for 2025)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">pqcrypto.kem</span><span class="w"> </span><span class="kn">import</span> <span class="n">ml_kem_768</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span> <span class="o">=</span> <span class="n">_PqcryptoKemAdapter</span><span class="p">(</span><span class="n">ml_kem_768</span><span class="p">)</span>
+            <span class="c1"># Try to load digital signature scheme: pqcrypto &gt;= 1.0 exposes</span>
+            <span class="c1"># the NIST name (ml_dsa_87 = Dilithium5); older releases shipped</span>
+            <span class="c1"># the dilithium5 spelling. Either satisfies the hybrid signer.</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">pqcrypto.sign</span><span class="w"> </span><span class="kn">import</span> <span class="n">dilithium5</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="o">=</span> <span class="n">_PqcryptoDssAdapter</span><span class="p">(</span><span class="n">dilithium5</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="kn">from</span><span class="w"> </span><span class="nn">pqcrypto.sign</span><span class="w"> </span><span class="kn">import</span> <span class="n">ml_dsa_87</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="o">=</span> <span class="n">_PqcryptoDssAdapter</span><span class="p">(</span><span class="n">ml_dsa_87</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">=</span> <span class="s2">&quot;pqcrypto&quot;</span>
+            <span class="k">return</span>  <span class="c1"># Success with pqcrypto</span>
+        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="c1"># Try quantcrypt fallback</span>
+        <span class="k">if</span> <span class="n">QUANTCRYPT_AVAILABLE</span><span class="p">:</span>
+            <span class="c1"># Best-effort probing: any failure falls through to the</span>
+            <span class="c1"># cryptography-based fallback below.</span>
+            <span class="k">with</span> <span class="n">contextlib</span><span class="o">.</span><span class="n">suppress</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+                <span class="c1"># Try to access quantcrypt KEM algorithms</span>
+                <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">kem</span><span class="p">,</span> <span class="s1">&#39;MlKem768&#39;</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span> <span class="o">=</span> <span class="n">kem</span><span class="o">.</span><span class="n">MlKem768</span><span class="p">()</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">=</span> <span class="s2">&quot;quantcrypt&quot;</span>
+                    <span class="k">return</span>
+                <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">kem</span><span class="p">,</span> <span class="s1">&#39;Kyber1024&#39;</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span> <span class="o">=</span> <span class="n">kem</span><span class="o">.</span><span class="n">Kyber1024</span><span class="p">()</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">=</span> <span class="s2">&quot;quantcrypt&quot;</span>
+                    <span class="k">return</span>
+
+        <span class="c1"># Fallback: Use cryptography library for basic KEM simulation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span> <span class="o">=</span> <span class="s2">&quot;fallback_kem&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">=</span> <span class="s2">&quot;fallback&quot;</span>
+
+<div class="viewcode-block" id="HybridPQCEngine.generate_hybrid_keypair">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.generate_hybrid_keypair">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_hybrid_keypair</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate hybrid keypair (classical + post-quantum).</span>
+
+<span class="sd">        Returns: (public_keys, private_keys)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Generate classical ECDH keypair</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span> <span class="o">==</span> <span class="s2">&quot;secp256r1&quot;</span><span class="p">:</span>
+            <span class="n">classical_private_key</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span> <span class="o">==</span> <span class="s2">&quot;secp384r1&quot;</span><span class="p">:</span>
+            <span class="n">classical_private_key</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP384R1</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span> <span class="o">==</span> <span class="s2">&quot;secp521r1&quot;</span><span class="p">:</span>
+            <span class="n">classical_private_key</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP521R1</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">classical_private_key</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+
+        <span class="n">classical_public_key</span> <span class="o">=</span> <span class="n">classical_private_key</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
+
+        <span class="c1"># Serialize classical keys</span>
+        <span class="n">classical_public_bytes</span> <span class="o">=</span> <span class="n">classical_public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">classical_public_key</span><span class="o">.</span><span class="n">curve</span><span class="o">.</span><span class="n">key_size</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span>
+        <span class="p">)</span> <span class="o">+</span> <span class="n">classical_public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">classical_public_key</span><span class="o">.</span><span class="n">curve</span><span class="o">.</span><span class="n">key_size</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span>
+        <span class="p">)</span>
+
+        <span class="n">classical_private_bytes</span> <span class="o">=</span> <span class="n">classical_private_key</span><span class="o">.</span><span class="n">private_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">private_value</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">classical_private_key</span><span class="o">.</span><span class="n">curve</span><span class="o">.</span><span class="n">key_size</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Generate post-quantum keypair</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">==</span> <span class="s2">&quot;pqcrypto&quot;</span><span class="p">:</span>
+            <span class="n">pq_public_key</span><span class="p">,</span> <span class="n">pq_private_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">==</span> <span class="s2">&quot;quantcrypt&quot;</span><span class="p">:</span>
+            <span class="n">pq_public_key</span><span class="p">,</span> <span class="n">pq_private_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Fallback: simulate with random bytes</span>
+            <span class="n">pq_public_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+            <span class="n">pq_private_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+
+        <span class="n">public_keys</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="n">classical_public_bytes</span><span class="p">,</span>
+            <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="n">pq_public_key</span><span class="p">,</span>
+            <span class="s1">&#39;algorithm_info&#39;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span><span class="p">,</span>
+                <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">pq_algorithm</span><span class="p">,</span>
+                <span class="s1">&#39;library&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+
+        <span class="n">private_keys</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="n">classical_private_bytes</span><span class="p">,</span>
+            <span class="s1">&#39;classical_obj&#39;</span><span class="p">:</span> <span class="n">classical_private_key</span><span class="p">,</span>  <span class="c1"># Keep object for operations</span>
+            <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="n">pq_private_key</span><span class="p">,</span>
+            <span class="s1">&#39;algorithm_info&#39;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span><span class="p">,</span>
+                <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">pq_algorithm</span><span class="p">,</span>
+                <span class="s1">&#39;library&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">public_keys</span><span class="p">,</span> <span class="n">private_keys</span></div>
+
+
+<div class="viewcode-block" id="HybridPQCEngine.hybrid_key_exchange">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.hybrid_key_exchange">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hybrid_key_exchange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">recipient_public_keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">HybridKeyMaterial</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Perform hybrid key exchange with recipient.</span>
+
+<span class="sd">        Returns combined key material from both classical and PQ exchanges</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Perform classical ECDH. The ephemeral key MUST live on the same</span>
+        <span class="c1"># curve as the recipient&#39;s classical key pair: the peer deserialises</span>
+        <span class="c1"># the ephemeral public key against self.security_config.classical_curve</span>
+        <span class="c1"># (_deserialize_classical_public_key), so a mismatched curve produced</span>
+        <span class="c1"># a point-not-on-curve ValueError at security level 256 (secp521r1</span>
+        <span class="c1"># was previously downgraded to secp384r1 here).</span>
+        <span class="n">ephemeral_curve</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;secp256r1&quot;</span><span class="p">:</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">,</span>
+            <span class="s2">&quot;secp384r1&quot;</span><span class="p">:</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP384R1</span><span class="p">,</span>
+            <span class="s2">&quot;secp521r1&quot;</span><span class="p">:</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP521R1</span><span class="p">,</span>
+        <span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">)</span>
+        <span class="n">ephemeral_private</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ephemeral_curve</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+
+        <span class="c1"># Reconstruct recipient&#39;s classical public key</span>
+        <span class="n">recipient_classical_public</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_deserialize_classical_public_key</span><span class="p">(</span>
+            <span class="n">recipient_public_keys</span><span class="p">[</span><span class="s1">&#39;classical&#39;</span><span class="p">]</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Perform ECDH</span>
+        <span class="n">classical_shared_secret</span> <span class="o">=</span> <span class="n">ephemeral_private</span><span class="o">.</span><span class="n">exchange</span><span class="p">(</span>
+            <span class="n">ec</span><span class="o">.</span><span class="n">ECDH</span><span class="p">(),</span> <span class="n">recipient_classical_public</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Perform post-quantum key encapsulation</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">==</span> <span class="s2">&quot;pqcrypto&quot;</span><span class="p">:</span>
+            <span class="n">pq_ciphertext</span><span class="p">,</span> <span class="n">pq_shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">recipient_public_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">])</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">==</span> <span class="s2">&quot;quantcrypt&quot;</span><span class="p">:</span>
+            <span class="n">pq_shared_secret</span><span class="p">,</span> <span class="n">pq_ciphertext</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span><span class="o">.</span><span class="n">encapsulate</span><span class="p">(</span><span class="n">recipient_public_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Fallback: simulate encapsulation</span>
+            <span class="n">pq_ciphertext</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+            <span class="n">pq_shared_secret</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+
+        <span class="c1"># Combine shared secrets using HKDF</span>
+        <span class="n">combined_shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_combine_shared_secrets</span><span class="p">(</span>
+            <span class="n">classical_shared_secret</span><span class="p">,</span> <span class="n">pq_shared_secret</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Get ephemeral public key for transmission</span>
+        <span class="n">ephemeral_public_bytes</span> <span class="o">=</span> <span class="n">ephemeral_private</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">ephemeral_private</span><span class="o">.</span><span class="n">curve</span><span class="o">.</span><span class="n">key_size</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span>
+        <span class="p">)</span> <span class="o">+</span> <span class="n">ephemeral_private</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">ephemeral_private</span><span class="o">.</span><span class="n">curve</span><span class="o">.</span><span class="n">key_size</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span>
+        <span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">HybridKeyMaterial</span><span class="p">(</span>
+            <span class="n">classical_shared_secret</span><span class="o">=</span><span class="n">classical_shared_secret</span><span class="p">,</span>
+            <span class="n">pq_shared_secret</span><span class="o">=</span><span class="n">pq_shared_secret</span><span class="p">,</span>
+            <span class="n">combined_shared_secret</span><span class="o">=</span><span class="n">combined_shared_secret</span><span class="p">,</span>
+            <span class="n">pq_ciphertext</span><span class="o">=</span><span class="n">pq_ciphertext</span><span class="p">,</span>
+            <span class="n">classical_public_key</span><span class="o">=</span><span class="n">ephemeral_public_bytes</span><span class="p">,</span>
+            <span class="n">pq_public_key</span><span class="o">=</span><span class="n">recipient_public_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">],</span>
+            <span class="n">algorithm_info</span><span class="o">=</span><span class="p">{</span>
+                <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span><span class="p">,</span>
+                <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">pq_algorithm</span><span class="p">,</span>
+                <span class="s1">&#39;library&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span><span class="p">,</span>
+                <span class="s1">&#39;security_level&#39;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">security_bits</span><span class="p">)</span>
+            <span class="p">},</span>
+            <span class="n">timestamp</span><span class="o">=</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="HybridPQCEngine.hybrid_key_decapsulation">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.hybrid_key_decapsulation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hybrid_key_decapsulation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                <span class="n">private_keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+                                <span class="n">ephemeral_classical_public</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+                                <span class="n">pq_ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HybridKeyMaterial</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decapsulate hybrid key exchange from initiator.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Reconstruct ephemeral classical public key</span>
+        <span class="n">ephemeral_public</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_deserialize_classical_public_key</span><span class="p">(</span><span class="n">ephemeral_classical_public</span><span class="p">)</span>
+
+        <span class="c1"># Perform classical ECDH</span>
+        <span class="n">classical_shared_secret</span> <span class="o">=</span> <span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;classical_obj&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">exchange</span><span class="p">(</span>
+            <span class="n">ec</span><span class="o">.</span><span class="n">ECDH</span><span class="p">(),</span> <span class="n">ephemeral_public</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Perform post-quantum decapsulation</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">==</span> <span class="s2">&quot;pqcrypto&quot;</span><span class="p">:</span>
+            <span class="n">pq_shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">],</span> <span class="n">pq_ciphertext</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="o">==</span> <span class="s2">&quot;quantcrypt&quot;</span><span class="p">:</span>
+            <span class="n">pq_shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_kem</span><span class="o">.</span><span class="n">decapsulate</span><span class="p">(</span><span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">],</span> <span class="n">pq_ciphertext</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Fallback: simulate decapsulation</span>
+            <span class="n">pq_shared_secret</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+
+        <span class="c1"># Combine shared secrets</span>
+        <span class="n">combined_shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_combine_shared_secrets</span><span class="p">(</span>
+            <span class="n">classical_shared_secret</span><span class="p">,</span> <span class="n">pq_shared_secret</span>
+        <span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">HybridKeyMaterial</span><span class="p">(</span>
+            <span class="n">classical_shared_secret</span><span class="o">=</span><span class="n">classical_shared_secret</span><span class="p">,</span>
+            <span class="n">pq_shared_secret</span><span class="o">=</span><span class="n">pq_shared_secret</span><span class="p">,</span>
+            <span class="n">combined_shared_secret</span><span class="o">=</span><span class="n">combined_shared_secret</span><span class="p">,</span>
+            <span class="n">pq_ciphertext</span><span class="o">=</span><span class="n">pq_ciphertext</span><span class="p">,</span>
+            <span class="n">classical_public_key</span><span class="o">=</span><span class="n">ephemeral_classical_public</span><span class="p">,</span>
+            <span class="n">pq_public_key</span><span class="o">=</span><span class="sa">b</span><span class="s1">&#39;&#39;</span><span class="p">,</span>  <span class="c1"># Not needed for decapsulation</span>
+            <span class="n">algorithm_info</span><span class="o">=</span><span class="p">{</span>
+                <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span><span class="p">,</span>
+                <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">pq_algorithm</span><span class="p">,</span>
+                <span class="s1">&#39;library&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span><span class="p">,</span>
+                <span class="s1">&#39;security_level&#39;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">security_bits</span><span class="p">)</span>
+            <span class="p">},</span>
+            <span class="n">timestamp</span><span class="o">=</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_combine_shared_secrets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">classical_secret</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">pq_secret</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Securely combine classical and post-quantum shared secrets using HKDF.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Use constant-time concatenation</span>
+        <span class="n">combined_input</span> <span class="o">=</span> <span class="n">classical_secret</span> <span class="o">+</span> <span class="n">pq_secret</span>
+
+        <span class="c1"># Apply HKDF for key derivation</span>
+        <span class="n">hkdf</span> <span class="o">=</span> <span class="n">HKDF</span><span class="p">(</span>
+            <span class="n">algorithm</span><span class="o">=</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span>
+            <span class="n">length</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>  <span class="c1"># 256-bit key</span>
+            <span class="n">salt</span><span class="o">=</span><span class="sa">b</span><span class="s1">&#39;HybridPQC-v1.0&#39;</span><span class="p">,</span>
+            <span class="n">info</span><span class="o">=</span><span class="sa">b</span><span class="s1">&#39;Combined-Secret-Derivation&#39;</span><span class="p">,</span>
+            <span class="n">backend</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">backend</span>
+        <span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">hkdf</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="n">combined_input</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_deserialize_classical_public_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">public_key_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Deserialize classical public key from bytes.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span> <span class="o">==</span> <span class="s2">&quot;secp256r1&quot;</span><span class="p">:</span>
+            <span class="n">curve</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">()</span>
+            <span class="n">coord_size</span> <span class="o">=</span> <span class="mi">32</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span> <span class="o">==</span> <span class="s2">&quot;secp384r1&quot;</span><span class="p">:</span>
+            <span class="n">curve</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP384R1</span><span class="p">()</span>
+            <span class="n">coord_size</span> <span class="o">=</span> <span class="mi">48</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span> <span class="o">==</span> <span class="s2">&quot;secp521r1&quot;</span><span class="p">:</span>
+            <span class="n">curve</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP521R1</span><span class="p">()</span>
+            <span class="n">coord_size</span> <span class="o">=</span> <span class="mi">66</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">curve</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">()</span>
+            <span class="n">coord_size</span> <span class="o">=</span> <span class="mi">32</span>
+
+        <span class="n">x</span> <span class="o">=</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">public_key_bytes</span><span class="p">[:</span><span class="n">coord_size</span><span class="p">],</span> <span class="s1">&#39;big&#39;</span><span class="p">)</span>
+        <span class="n">y</span> <span class="o">=</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">public_key_bytes</span><span class="p">[</span><span class="n">coord_size</span><span class="p">:],</span> <span class="s1">&#39;big&#39;</span><span class="p">)</span>
+
+        <span class="n">public_numbers</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">curve</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">public_numbers</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+
+<div class="viewcode-block" id="HybridPQCEngine.generate_hybrid_signature_keypair">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.generate_hybrid_signature_keypair">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_hybrid_signature_keypair</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate hybrid signature keypair (classical ECDSA + ML-DSA).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Generate classical ECDSA keypair</span>
+        <span class="n">classical_private_key</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+        <span class="n">classical_public_key</span> <span class="o">=</span> <span class="n">classical_private_key</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
+
+        <span class="c1"># Serialize classical keys</span>
+        <span class="n">classical_public_bytes</span> <span class="o">=</span> <span class="n">classical_public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span><span class="p">)</span> <span class="o">+</span> \
+                               <span class="n">classical_public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="s1">&#39;big&#39;</span><span class="p">)</span>
+        <span class="n">classical_private_bytes</span> <span class="o">=</span> <span class="n">classical_private_key</span><span class="o">.</span><span class="n">private_numbers</span><span class="p">()</span><span class="o">.</span><span class="n">private_value</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span>
+            <span class="s1">&#39;big&#39;</span><span class="p">)</span>
+
+        <span class="c1"># Generate post-quantum signature keypair</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;pqcrypto&quot;</span><span class="p">,</span> <span class="s2">&quot;quantcrypt&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="p">,</span> <span class="s2">&quot;generate_keypair&quot;</span><span class="p">):</span>
+                <span class="n">pq_sig_public</span><span class="p">,</span> <span class="n">pq_sig_private</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># pqcrypto &gt;= 1.0 renamed the keygen entry point (ml_dsa_87.keygen)</span>
+                <span class="n">pq_sig_public</span><span class="p">,</span> <span class="n">pq_sig_private</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="o">.</span><span class="n">keygen</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Fallback - simulate with random bytes for signature purposes</span>
+            <span class="n">pq_sig_public</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>  <span class="c1"># Larger size for signature public key</span>
+            <span class="n">pq_sig_private</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>  <span class="c1"># Larger size for signature private key</span>
+
+        <span class="n">public_keys</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="n">classical_public_bytes</span><span class="p">,</span>
+            <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="n">pq_sig_public</span><span class="p">,</span>
+            <span class="s1">&#39;algorithm_info&#39;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="s1">&#39;ECDSA-P256&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="s1">&#39;ML-DSA-87&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;library&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+
+        <span class="n">private_keys</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="n">classical_private_bytes</span><span class="p">,</span>
+            <span class="s1">&#39;classical_obj&#39;</span><span class="p">:</span> <span class="n">classical_private_key</span><span class="p">,</span>
+            <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="n">pq_sig_private</span><span class="p">,</span>
+            <span class="s1">&#39;algorithm_info&#39;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="s1">&#39;ECDSA-P256&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="s1">&#39;ML-DSA-87&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;library&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">public_keys</span><span class="p">,</span> <span class="n">private_keys</span></div>
+
+
+<div class="viewcode-block" id="HybridPQCEngine.hybrid_sign">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.hybrid_sign">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hybrid_sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">private_keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">message</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create hybrid signature (classical + post-quantum).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives</span><span class="w"> </span><span class="kn">import</span> <span class="n">hashes</span>
+
+        <span class="c1"># Create message hash</span>
+        <span class="n">digest</span> <span class="o">=</span> <span class="n">hashes</span><span class="o">.</span><span class="n">Hash</span><span class="p">(</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+        <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="n">message_hash</span> <span class="o">=</span> <span class="n">digest</span><span class="o">.</span><span class="n">finalize</span><span class="p">()</span>
+
+        <span class="c1"># Classical ECDSA signature</span>
+        <span class="n">classical_signature</span> <span class="o">=</span> <span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;classical_obj&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span>
+            <span class="n">message_hash</span><span class="p">,</span>
+            <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">())</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Post-quantum signature: real ML-DSA/Dilithium when a scheme handle</span>
+        <span class="c1"># is available (pqcrypto dilithium5/ml_dsa_87 or quantcrypt), the</span>
+        <span class="c1"># hash placeholder otherwise. Placeholder sign/verify stay mutually</span>
+        <span class="c1"># consistent (both derive from the pq key material).</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="p">,</span> <span class="s1">&#39;sign&#39;</span><span class="p">):</span>
+            <span class="n">pq_signature</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">],</span> <span class="n">message</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Placeholder for PQ signature</span>
+            <span class="n">pq_signature</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">message</span> <span class="o">+</span> <span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">][:</span><span class="mi">32</span><span class="p">])</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s1">&#39;classical&#39;</span><span class="p">:</span> <span class="n">classical_signature</span><span class="p">,</span>
+            <span class="s1">&#39;pq&#39;</span><span class="p">:</span> <span class="n">pq_signature</span><span class="p">,</span>
+            <span class="s1">&#39;algorithm_info&#39;</span><span class="p">:</span> <span class="n">private_keys</span><span class="p">[</span><span class="s1">&#39;algorithm_info&#39;</span><span class="p">]</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="HybridPQCEngine.hybrid_verify">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.hybrid_verify">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hybrid_verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">public_keys</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">],</span> <span class="n">message</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span>
+                     <span class="n">signatures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Verify hybrid signature.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Verify classical signature</span>
+            <span class="n">classical_public</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_deserialize_classical_public_key</span><span class="p">(</span><span class="n">public_keys</span><span class="p">[</span><span class="s1">&#39;classical&#39;</span><span class="p">])</span>
+
+            <span class="c1"># Create message hash</span>
+            <span class="n">digest</span> <span class="o">=</span> <span class="n">hashes</span><span class="o">.</span><span class="n">Hash</span><span class="p">(</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+            <span class="n">message_hash</span> <span class="o">=</span> <span class="n">digest</span><span class="o">.</span><span class="n">finalize</span><span class="p">()</span>
+
+            <span class="n">classical_public</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
+                <span class="n">signatures</span><span class="p">[</span><span class="s1">&#39;classical&#39;</span><span class="p">],</span>
+                <span class="n">message_hash</span><span class="p">,</span>
+                <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">())</span>
+            <span class="p">)</span>
+
+            <span class="c1"># Verify post-quantum signature: real ML-DSA/Dilithium when a</span>
+            <span class="c1"># scheme handle exists (verification either returns a falsy</span>
+            <span class="c1"># failure marker or raises — both collapse to pq_valid=False),</span>
+            <span class="c1"># the matching hash placeholder otherwise.</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="p">,</span> <span class="s1">&#39;verify&#39;</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">pq_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq_dss</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
+                        <span class="n">public_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">],</span>
+                        <span class="n">message</span><span class="p">,</span>
+                        <span class="n">signatures</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="n">pq_valid</span> <span class="o">=</span> <span class="n">pq_result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span>
+                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                    <span class="n">pq_valid</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Placeholder verification</span>
+                <span class="n">expected</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">message</span> <span class="o">+</span> <span class="n">public_keys</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">][:</span><span class="mi">32</span><span class="p">])</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+                <span class="n">pq_valid</span> <span class="o">=</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span><span class="n">signatures</span><span class="p">[</span><span class="s1">&#39;pq&#39;</span><span class="p">],</span> <span class="n">expected</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">pq_valid</span>
+
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="HybridPQCEngine.get_algorithm_info">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.HybridPQCEngine.get_algorithm_info">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_algorithm_info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get information about configured algorithms.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s1">&#39;security_level&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">security_bits</span><span class="p">,</span>
+            <span class="s1">&#39;classical_algorithm&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">classical_curve</span><span class="p">,</span>
+            <span class="s1">&#39;pq_algorithm&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">pq_algorithm</span><span class="p">,</span>
+            <span class="s1">&#39;fips_compliance&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">security_config</span><span class="o">.</span><span class="n">fips_compliance</span><span class="p">,</span>
+            <span class="s1">&#39;library_used&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">library_used</span><span class="p">,</span>
+            <span class="s1">&#39;quantcrypt_available&#39;</span><span class="p">:</span> <span class="n">QUANTCRYPT_AVAILABLE</span><span class="p">,</span>
+            <span class="s1">&#39;pqcrypto_available&#39;</span><span class="p">:</span> <span class="n">PQCRYPTO_AVAILABLE</span>
+        <span class="p">}</span></div>
+</div>
+
+
+
+<span class="c1"># Side-channel resistant utilities</span>
+<div class="viewcode-block" id="SideChannelResistant">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.SideChannelResistant">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SideChannelResistant</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Utilities for side-channel resistant operations.&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="SideChannelResistant.constant_time_compare">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.SideChannelResistant.constant_time_compare">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">constant_time_compare</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Constant-time comparison to prevent timing attacks.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SideChannelResistant.secure_random">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.SideChannelResistant.secure_random">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">secure_random</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate cryptographically secure random bytes.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">nacl</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">length</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SideChannelResistant.secure_zero_memory">
+<a class="viewcode-back" href="../../../api.html#zyracrypt.advanced_features.hybrid_pqc_enhanced.SideChannelResistant.secure_zero_memory">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">secure_zero_memory</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytearray</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Attempt to securely zero memory (best effort in Python).&quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)):</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span></div>
+</div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Abdulaziz Mohammed Alqudimi
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=fa7f208a"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>
