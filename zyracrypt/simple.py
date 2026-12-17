@@ -124,6 +124,12 @@ class SimpleCrypt:
 
     All parameters are safe defaults; you normally only pass ``password``.
 
+    Example:
+        >>> from zyracrypt import SimpleCrypt
+        >>> crypt = SimpleCrypt("correct horse battery staple")
+        >>> crypt.decrypt_text(crypt.encrypt_text("Attack at dawn"))
+        'Attack at dawn'
+
     """
 
     def __init__(
@@ -139,6 +145,16 @@ class SimpleCrypt:
         Raises:
             TypeError: If ``password`` is not str or bytes.
             ValueError: If ``password`` is empty.
+
+        Example:
+            >>> SimpleCrypt("")
+            Traceback (most recent call last):
+                ...
+            ValueError: password must not be empty
+            >>> SimpleCrypt(123)
+            Traceback (most recent call last):
+                ...
+            TypeError: password must be str or bytes
         """
         if isinstance(password, str):
             password = password.encode("utf-8")
@@ -176,7 +192,18 @@ class SimpleCrypt:
     # Bytes API
     # ------------------------------------------------------------------
     def encrypt_bytes(self, data: bytes) -> bytes:
-        """Encrypt raw bytes and return the ZC1 container (binary)."""
+        """Encrypt raw bytes and return the ZC1 container (binary).
+
+        Example:
+            >>> crypt = SimpleCrypt("correct horse battery staple")
+            >>> blob = crypt.encrypt_bytes(b"payload")
+            >>> blob[:3]
+            b'ZC1'
+            >>> len(blob) >= 48  # 3 magic + 1 version + 16 salt + 12 nonce + tag
+            True
+            >>> crypt.decrypt_bytes(blob)
+            b'payload'
+        """
         if not isinstance(data, (bytes, bytearray)):
             raise TypeError("data must be bytes")
         data = bytes(data)
@@ -189,7 +216,15 @@ class SimpleCrypt:
         return _MAGIC + bytes([_VERSION]) + salt + nonce + ciphertext
 
     def decrypt_bytes(self, blob: bytes) -> bytes:
-        """Decrypt a ZC1 container produced by :meth:`encrypt_bytes`."""
+        """Decrypt a ZC1 container produced by :meth:`encrypt_bytes`.
+
+        Example:
+            >>> crypt = SimpleCrypt("correct horse battery staple")
+            >>> crypt.decrypt_bytes(b"not a container at all, too short")
+            Traceback (most recent call last):
+                ...
+            zyracrypt.simple.CorruptedDataError: Container is too short to be valid
+        """
         if not isinstance(blob, (bytes, bytearray)):
             raise TypeError("blob must be bytes")
         blob = bytes(blob)
@@ -225,13 +260,29 @@ class SimpleCrypt:
         """Encrypt a string; return a base64 (armored) string.
 
         Safe to store in config files, databases, or transmit as text.
+
+        Example:
+            >>> crypt = SimpleCrypt("correct horse battery staple")
+            >>> armored = crypt.encrypt_text("top secret")
+            >>> isinstance(armored, str)
+            True
         """
         import base64
 
         return base64.b64encode(self.encrypt_bytes(text.encode("utf-8"))).decode("ascii")
 
     def decrypt_text(self, armored: str) -> str:
-        """Decrypt a base64 string produced by :meth:`encrypt_text`."""
+        """Decrypt a base64 string produced by :meth:`encrypt_text`.
+
+        Example:
+            >>> crypt = SimpleCrypt("correct horse battery staple")
+            >>> crypt.decrypt_text(crypt.encrypt_text("round trip"))
+            'round trip'
+            >>> crypt.decrypt_text("definitely not base64!!!")
+            Traceback (most recent call last):
+                ...
+            zyracrypt.simple.CorruptedDataError: Not valid base64: ...
+        """
         import base64
 
         try:
@@ -250,6 +301,16 @@ class SimpleCrypt:
 
         Default output: ``<path>.zc``. Returns the encrypted file path. The
         original file is left untouched.
+
+        Example:
+            >>> import os, tempfile
+            >>> with tempfile.TemporaryDirectory() as tmp:
+            ...     src = os.path.join(tmp, "report.pdf")
+            ...     _ = open(src, "wb").write(b"demo payload")
+            ...     crypt = SimpleCrypt("correct horse battery staple")
+            ...     out = crypt.encrypt_file(src)
+            ...     (os.path.basename(str(out)), os.path.exists(src))
+            ('report.pdf.zc', True)
         """
         source = Path(path)
         if not source.is_file():
@@ -269,6 +330,16 @@ class SimpleCrypt:
         Default output: the input name without the ``.zc`` suffix (or with
         ``.decrypted`` appended if it has no suffix). Returns the plaintext
         file path.
+
+        Example:
+            >>> import os, tempfile
+            >>> with tempfile.TemporaryDirectory() as tmp:
+            ...     src = os.path.join(tmp, "note.txt")
+            ...     _ = open(src, "wb").write(b"round two")
+            ...     crypt = SimpleCrypt("correct horse battery staple")
+            ...     back = crypt.decrypt_file(crypt.encrypt_file(src))
+            ...     (open(back, "rb").read(), os.path.basename(str(back)))
+            (b'round two', 'note.txt')
         """
         source = Path(path)
         if not source.is_file():
@@ -416,6 +487,14 @@ class SimpleCrypt:
             length: number of characters (default 24).
             alphabet: allowed characters (default URL-safe: A-Z a-z 0-9 - _).
 
+        Example:
+            >>> pw = SimpleCrypt.generate_password(length=16)
+            >>> len(pw)
+            16
+            >>> SimpleCrypt.generate_password(4)
+            Traceback (most recent call last):
+                ...
+            ValueError: length must be >= 8
         """
         if length < 8:
             raise ValueError("length must be >= 8")
@@ -426,5 +505,11 @@ class SimpleCrypt:
 
     @staticmethod
     def generate_key() -> bytes:
-        """Generate a random 256-bit (32-byte) key."""
+        """Generate a random 256-bit (32-byte) key.
+
+        Example:
+            >>> key = SimpleCrypt.generate_key()
+            >>> len(key)
+            32
+        """
         return os.urandom(_KEY_LEN)

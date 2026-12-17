@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests
+- **Docstring doctests now run in CI and in the suite** (ROADMAP item):
+  every `Example:` in the `SimpleCrypt` docstrings (class, `__init__`,
+  bytes/text/file round trips, `generate_password`/`generate_key`) and in
+  the CLI module docstring (a real `python -m zyracrypt.cli` subprocess
+  round trip incl. the exit-code-1 wrong-password path) is executable and
+  verified: `pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`
+  passes (11 examples). A new guard test `tests/test_docstring_doctests.py`
+  runs the same examples inside the regular suite and asserts a minimum
+  count so the examples cannot silently disappear; `ELLIPSIS` is enabled
+  project-wide via `doctest_optionflags`. Suite: 634 passed + 4 skipped.
+
 ### Documentation
 - **Sphinx API documentation site** (`docs/sphinx/`): a furo-themed site
   with an autodoc-driven API reference covering all 48 modules across the

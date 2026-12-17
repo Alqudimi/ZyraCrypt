@@ -165,6 +165,7 @@ exclude = [
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-q"
+doctest_optionflags = "ELLIPSIS"
 
 [tool.black]
 line-length = 100

@@ -37,7 +37,7 @@
 - [x] 🟠 توثيق Sphinx API يُبنى في CI ويُنشر على GitHub Pages (موقع `docs/`) (منجز 2026-12-18: موقع `docs/sphinx/` — `conf.py` (سمة furo، autodoc + napoleon + viewcode، الإصدار يُقرأ من `pyproject.toml`، والخلفيات الاختيارية — liboqs/pqcrypto/flask/pillow/boto3 — تُمثَّل بـ mock ليتطابق البناء في كل بيئة)، صفحة هبوط `index.rst` (شارات، تثبيت، البدايتان السريعتان، خريطة الميزات، روابط الأدلة) و`api.rst` يوثّق 48 وحدة عبر الحزم الست مع الواجهة العليا؛ بناء **بلا أي تحذير**؛ مهمة `docs` جديدة في `ci.yml` تبني الموقع وترفع الأثر HTML؛ الموقع المنشور على **https://alqudimi.github.io/ZyraCrypt/** من فرع `gh-pages` (`.nojekyll`)، وPages مفعّل وسير `pages build and deployment` أخضر)
 - [x] 🟠 الترجمات العربية للأدلة الثلاثة الجديدة: [16-cli-guide-ar.md](16-cli-guide-ar.md)، [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md)، وهذا الملف
 - [x] 🟠 إكمال `docs/07-api-reference.md`: كل صنف/طريقة عامة موثق بالتوقيع + المثال (كل الصادرات العليا الـ 13 لها مداخل الآن)
-- [ ] 🟢 تشغيل doctests للـ docstrings (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
+- [x] 🟢 تشغيل doctests للـ docstrings (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`) (منجز 2026-12-18: 11 مثالًا قابلًا للتنفيذ — انظر سجل التقدم أدناه)
 
 ## الأسبوع 4 — المنظومة وصقل الإصدار
 
@@ -493,3 +493,16 @@
   وأُصلح الرابط الميت الوحيد في README (`docs/01-getting-start.md`).
   المجموعة 632 ناجحًا + 4 تخطيات. أُضيف قسم Documentation إلى
   `[Unreleased]` في CHANGELOG.
+
+- **2026-12-18 (06:00)** — جولة التطوير (1/3). أُغلق أول بند مفتوح:
+  **تشغيل doctests للـ docstrings** (11 مثالًا قابلًا للتنفيذ — النطاق
+  الكامل في البند أعلاه): أمثلة `SimpleCrypt` (الصنف، مسارات فشل
+  `__init__`، جولات bytes/text/file بـ tempfile، عقد
+  generate_password/generate_key) ومستند الوحدة في cli.py بجولة
+  subprocess حقيقية عبر `python -m zyracrypt.cli` (نص → فك نص، كود خروج
+  0، ومسار كلمة مرور خاطئة بكود خروج 1). خطوة "Docstring doctests" في
+  مهمة CI، واختبار حراسة `tests/test_docstring_doctests.py` يعيد تشغيل
+  الأمثلة داخل المجموعة العادية مع حد أدنى للعد يمنع فقدانها بصمت، و
+  `doctest_optionflags = "ELLIPSIS"` في pyproject. المجموعة 634 ناجحًا
+  + 4 تخطيات، ruff وblack نظيفان. لا نشر PyPI (جولة تطوير؛ 3/3 تتولى
+  النشر).

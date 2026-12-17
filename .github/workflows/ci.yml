@@ -34,6 +34,9 @@ jobs:
       - name: Run test suite
         run: pytest --cov=zyracrypt --cov-report=term-missing
 
+      - name: Docstring doctests (simple + cli)
+        run: pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py
+
       - name: CLI smoke test
         run: |
           zyracrypt --version

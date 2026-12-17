@@ -37,7 +37,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site) (done 2026-12-18: `docs/sphinx/` site — `conf.py` (furo theme, autodoc + napoleon + viewcode, version read from `pyproject.toml`, optional backends — liboqs/pqcrypto/flask/pillow/boto3 — mocked so the build is identical everywhere), `index.rst` landing page (badges, install, both quickstarts, feature map, links to the markdown guides) and `api.rst` documenting all 48 modules across the six subpackages plus the top-level API; builds with **zero warnings**; new `docs` job in `ci.yml` builds the site and uploads the HTML artifact; the built site is published to **https://alqudimi.github.io/ZyraCrypt/** from the `gh-pages` branch (`.nojekyll`), Pages enabled and the `pages build and deployment` workflow green)
 - [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
 - [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
-- [ ] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
+- [x] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`) (done 2026-12-18: 11 executable examples added — `SimpleCrypt` class + `__init__` failure paths (`TypeError`/`ValueError`), bytes/text round trips with the exact `CorruptedDataError` messages, file round trips via `tempfile.TemporaryDirectory` asserting the `.zc` suffix and untouched originals, `generate_password` length + `ValueError` contract, `generate_key` 256-bit size; the CLI module docstring now runs a real `python -m zyracrypt.cli` subprocess round trip (encrypt-text → decrypt-text, exit code 0) plus the wrong-password exit-code-1 path; CI test job gained a "Docstring doctests" step running the exact command above; `tests/test_docstring_doctests.py` re-runs the examples inside the regular suite with minimum-count guards; `doctest_optionflags = "ELLIPSIS"` in `pyproject.toml`)
 - [x] 🟢 Write the remaining public docstrings (~110 ruff D10x findings in module/class/init positions) so D10x can leave the lint ignore list (done 2026-12-13: all 117 findings closed — 22 module, 23 class, 12 method, 1 function, 2 magic-method, 57 `__init__` docstrings written with Google-style Args/Raises sections where parameters exist; `D100`–`D107` removed from the ruff ignore list so the lint gate now *enforces* docstrings; suite 388 passed + 3 justified skips)
 
 ## Week 4 — ecosystem & release polish
@@ -713,6 +713,12 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   quickstart snippets all re-run and pass; the one dead markdown link in
   README (`docs/01-getting-start.md`) fixed. Suite 632 passed + 4 skipped.
   CHANGELOG `[Unreleased]` gained the Documentation section.
+
+- **2026-12-18 (06:00)** — development round (1/3). Closed the first open
+  item: **docstring doctest runs** (11 executable examples — see the item
+  above for the full scope). Suite 634 passed + 4 skipped, ruff + black
+  clean, CI doctest step green. No PyPI release (dev round; 3/3 handles
+  release).
 
 
 *(append one line per completed session — date, what, version if released)*

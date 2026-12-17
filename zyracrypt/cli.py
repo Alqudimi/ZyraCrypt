@@ -1,4 +1,4 @@
-"""ZyraCrypt command-line interface (CLI).
+r"""ZyraCrypt command-line interface (CLI).
 
 =======================================
 
@@ -21,6 +21,35 @@ Examples::
 If ``-p/--password`` is omitted the CLI prompts for it interactively
 (input is hidden). Exit codes: 0 success, 1 operational error,
 2 usage error.
+
+The module is also runnable directly (``python -m zyracrypt.cli``), so the
+text round trip can be demonstrated — and regression-checked by the test
+suite — with a real subprocess:
+
+    >>> import os, subprocess, sys
+    >>> import zyracrypt
+    >>> repo_root = os.path.dirname(os.path.dirname(os.path.abspath(zyracrypt.__file__)))
+    >>> paths = [repo_root, os.environ.get("PYTHONPATH", "")]
+    >>> env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, paths)))
+    >>> cli = [sys.executable, "-m", "zyracrypt.cli"]
+    >>> enc = subprocess.run(
+    ...     cli + ["encrypt-text", "hello", "-p", "cli-doctest-password"],
+    ...     capture_output=True, text=True, env=env,
+    ... )
+    >>> enc.returncode
+    0
+    >>> dec = subprocess.run(
+    ...     cli + ["decrypt-text", enc.stdout.strip(), "-p", "cli-doctest-password"],
+    ...     capture_output=True, text=True, env=env,
+    ... )
+    >>> dec.returncode, dec.stdout
+    (0, 'hello\n')
+    >>> bad = subprocess.run(
+    ...     cli + ["decrypt-text", enc.stdout.strip(), "-p", "a-wrong-password"],
+    ...     capture_output=True, text=True, env=env,
+    ... )
+    >>> bad.returncode
+    1
 """
 
 from __future__ import annotations
