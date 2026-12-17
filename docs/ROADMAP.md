@@ -34,7 +34,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 - [x] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings (done 2026-12-16: `.github/workflows/security.yml` — weekly cron Mondays 03:00 UTC + `workflow_dispatch` + push on workflow/pyproject/`zyracrypt/**` paths; `pip-audit` over the full `.[dev]` tree (clean) and `bandit` over `zyracrypt/` via new `[tool.bandit]` config with report artifacts; all 17 findings fixed rather than suppressed — 1 high: Flask demo `debug=True`; 6 medium: `0.0.0.0` bind → `127.0.0.1`, hardcoded `/tmp` log path → `tempfile.gettempdir()`, 2× ECB → AES-GCM with fresh nonces, 2× stdlib-XML parsing → `defusedxml` (new runtime dep); 9 low: 3× try/except/pass → `contextlib.suppress`, 1× assert → `ValueError`, 4× justified inline `# nosec B105` on algorithm-identifier enums; pinned by `tests/test_security_gate.py`)
 - [x] 🔴 Property-based tests with `hypothesis` for SimpleCrypt round-trips (done 2026-12-17: 13 property tests in `tests/test_simplecrypt_hypothesis.py` — round-trip invariants over arbitrary binary payloads ≤4 KiB, full-unicode and Arabic-dominant text, file round-trips leaving the source untouched, streaming round-trips on both algorithms across arbitrary chunk sizes; failure-path properties pin the exact error class for every malformed input: every truncation position (CorruptedDataError below the 48-byte minimum, WrongPasswordError above), single-byte flips at every offset (CorruptedDataError for magic/version, WrongPasswordError for salt/nonce/ciphertext via GCM), every wrong password, magic-less garbage; generate_password length/alphabet contract and generate_key 256-bit freshness; fast scrypt (n=1024, r=8, p=1) keeps the suite ~7 s; hypothesis joins the dev extra and the CI test-job install; the file auto-skips without hypothesis, mirroring the PQC skip pattern)
-- [ ] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site)
+- [x] 🟠 Sphinx API docs building in CI, published to GitHub Pages (`docs/` site) (done 2026-12-18: `docs/sphinx/` site — `conf.py` (furo theme, autodoc + napoleon + viewcode, version read from `pyproject.toml`, optional backends — liboqs/pqcrypto/flask/pillow/boto3 — mocked so the build is identical everywhere), `index.rst` landing page (badges, install, both quickstarts, feature map, links to the markdown guides) and `api.rst` documenting all 48 modules across the six subpackages plus the top-level API; builds with **zero warnings**; new `docs` job in `ci.yml` builds the site and uploads the HTML artifact; the built site is published to **https://alqudimi.github.io/ZyraCrypt/** from the `gh-pages` branch (`.nojekyll`), Pages enabled and the `pages build and deployment` workflow green)
 - [x] 🟠 Arabic translations for the three new guides (16, 17, ROADMAP): [16-cli-guide-ar.md](16-cli-guide-ar.md), [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md), [ROADMAP-ar.md](ROADMAP-ar.md) — English versions remain the source of truth (AR files state this at the top)
 - [x] 🟠 `docs/07-api-reference.md` completion: every public class/method documented with signature + example (all 13 top-level exports now have entries: SimpleCrypt, the two SimpleCrypt exceptions, EncryptionFramework, SymmetricEncryption, AsymmetricEncryption, AlgorithmManager, PlausibleDeniability, KeyManager, KeyGenerator, SecureKeyStore, DataProtectionManager, SecureMemoryHandling; subpackage-internal helpers covered in their module sections)
 - [ ] 🟢 Add docstring doctest runs (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
@@ -697,5 +697,22 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   the CI test job — abi3 manylinux wheel covers the whole matrix). Docs:
   CHANGELOG `[Unreleased]` Fixed/Tests, this log (EN+AR). No PyPI release
   (2/3 round; 3/3 handles docs & release).
+
+- **2026-12-18** — v2.8.2 docs & release round (3/3): **released 2.8.2** to
+  PyPI (wheel + sdist, verified via the PyPI JSON API), tag `v2.8.2`,
+  GitHub Release with CHANGELOG-derived notes; `publish.yml` ran green and
+  safely skipped the duplicate upload. Released content: the 2026-12-18
+  quality-round fixes (enclave `attest()` crash, pqcrypto ≥ 1.0 detection,
+  level-256 hybrid exchange, IBE `created_at`) plus the 43 coverage tests.
+  Docs: **Sphinx API documentation site** added (`docs/sphinx/` — furo,
+  autodoc over all 48 modules, landing page with quickstart + badges;
+  zero-warning build), building in a new CI `docs` job and **published to
+  GitHub Pages** at https://alqudimi.github.io/ZyraCrypt/ from the new
+  `gh-pages` branch (item checked off above). Docs accuracy re-check: the
+  five `docs/07` security-hardening snippets and the five README
+  quickstart snippets all re-run and pass; the one dead markdown link in
+  README (`docs/01-getting-start.md`) fixed. Suite 632 passed + 4 skipped.
+  CHANGELOG `[Unreleased]` gained the Documentation section.
+
 
 *(append one line per completed session — date, what, version if released)*

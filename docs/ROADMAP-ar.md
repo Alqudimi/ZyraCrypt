@@ -33,8 +33,8 @@
 ## الأسبوع 3 — الجودة والأمان وعمق الوثائق
 
 - [x] 🔴 تشغيل `pip-audit` + `bandit` في CI (مهمة أسبوعية مجدولة) وإصلاح المكتشفات (منجز 2026-12-16: سير `.github/workflows/security.yml` — cron أسبوعي كل اثنين 03:00 UTC + تشغيل يدوي + عند تعديل الكود/التبعيات؛ `pip-audit` على شجرة `.[dev]` الكاملة (نظيفة) و`bandit` على `zyracrypt/` بإعدادات `[tool.bandit]` الجديدة مع رفع التقرير كأرتيفاكت؛ الـ 17 مكتشفًا أُصلحت كلها دون تخطٍ عام — عالٍ واحد: `debug=True` في مثال Flask؛ 6 متوسطة: ربط `0.0.0.0` → `127.0.0.1`، مسار `/tmp` ثابت → `tempfile.gettempdir()`، 2× ECB → AES-GCM بـ nonce طازج، 2× تحليل XML قياسي → `defusedxml` (تبعية زمنية جديدة)؛ 9 منخفضة: 3× try/except/pass → `contextlib.suppress`، 1× assert → `ValueError`، 4× تعليقات `# nosec B105` مبررة على معرفات الخوارزميات؛ مثبتة بـ `tests/test_security_gate.py`)
-- [ ] 🔴 اختبارات قائمة على الخصائص بـ `hypothesis` لجولات SimpleCrypt الذهاب-والعودة
-- [ ] 🟠 توثيق Sphinx API يُبنى في CI ويُنشر على GitHub Pages (موقع `docs/`)
+- [x] 🔴 اختبارات قائمة على الخصائص بـ `hypothesis` لجولات SimpleCrypt الذهاب-والعودة (منجز 2026-12-17: 13 اختبارًا في `tests/test_simplecrypt_hypothesis.py` — انظر سجل التقدم أدناه)
+- [x] 🟠 توثيق Sphinx API يُبنى في CI ويُنشر على GitHub Pages (موقع `docs/`) (منجز 2026-12-18: موقع `docs/sphinx/` — `conf.py` (سمة furo، autodoc + napoleon + viewcode، الإصدار يُقرأ من `pyproject.toml`، والخلفيات الاختيارية — liboqs/pqcrypto/flask/pillow/boto3 — تُمثَّل بـ mock ليتطابق البناء في كل بيئة)، صفحة هبوط `index.rst` (شارات، تثبيت، البدايتان السريعتان، خريطة الميزات، روابط الأدلة) و`api.rst` يوثّق 48 وحدة عبر الحزم الست مع الواجهة العليا؛ بناء **بلا أي تحذير**؛ مهمة `docs` جديدة في `ci.yml` تبني الموقع وترفع الأثر HTML؛ الموقع المنشور على **https://alqudimi.github.io/ZyraCrypt/** من فرع `gh-pages` (`.nojekyll`)، وPages مفعّل وسير `pages build and deployment` أخضر)
 - [x] 🟠 الترجمات العربية للأدلة الثلاثة الجديدة: [16-cli-guide-ar.md](16-cli-guide-ar.md)، [17-simplecrypt-guide-ar.md](17-simplecrypt-guide-ar.md)، وهذا الملف
 - [x] 🟠 إكمال `docs/07-api-reference.md`: كل صنف/طريقة عامة موثق بالتوقيع + المثال (كل الصادرات العليا الـ 13 لها مداخل الآن)
 - [ ] 🟢 تشغيل doctests للـ docstrings (`pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py`)
@@ -478,3 +478,18 @@
   pqcrypto حقيقي — يتخطى بدونها، وأُضيفت إلى dev extra وCI بحزم abi3
   تغطي المصفوفة كلها). التوثيق: CHANGELOG قسما Fixed/Tests، وهذا السجل
   (EN+AR). لا نشر PyPI (جولة 2/3؛ جولة 3/3 تتولى التوثيق والإصدار).
+
+- **2026-12-18** — جولة التوثيق والإصدار (3/3): **نُشر 2.8.2** على PyPI
+  (wheel + sdist، مؤكّد عبر واجهة PyPI JSON)، والعلامة `v2.8.2`، وإصدار
+  GitHub بملاحظات من CHANGELOG؛ و`publish.yml` أكمل بنجاح وتخطّى الرفع
+  المكرر بأمان. المحتوى المنشور: إصلاحات جولة الجودة 2026-12-18 (انهيار
+  `attest()` في القلاع، كشف pqcrypto ≥ 1.0، تبادل المستوى 256 الهجين،
+  `created_at` في IBE) مع اختبارات التغطية الـ 43. التوثيق: **موقع Sphinx
+  لواجهة API** (`docs/sphinx/` — furo، autodoc على 48 وحدة، صفحة هبوط
+  بالبداية السريعة والشارات؛ بناء بلا تحذيرات)، يُبنى في مهمة CI جديدة
+  و**منشور على GitHub Pages** على https://alqudimi.github.io/ZyraCrypt/
+  من فرع `gh-pages` الجديد (البند أعلاه مُشطّب). إعادة فحص دقة الوثائق:
+  مقتطفات docs/07 الخمسة واقتباسات README الخمسة أعيد تشغيلها ونجحت،
+  وأُصلح الرابط الميت الوحيد في README (`docs/01-getting-start.md`).
+  المجموعة 632 ناجحًا + 4 تخطيات. أُضيف قسم Documentation إلى
+  `[Unreleased]` في CHANGELOG.

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- **Sphinx API documentation site** (`docs/sphinx/`): a furo-themed site
+  with an autodoc-driven API reference covering all 48 modules across the
+  six subpackages plus the top-level API, a landing page (badges,
+  installation, both quickstarts, feature map), and viewcode source links.
+  Optional backends (liboqs, pqcrypto, flask, pillow, boto3, ...) are
+  mocked during the build so the generated reference is identical on any
+  machine; the build completes with zero warnings. The site builds in a
+  new `docs` job in CI (HTML artifact uploaded) and is published to
+  GitHub Pages at **https://alqudimi.github.io/ZyraCrypt/** from the new
+  `gh-pages` branch.
+
 ## [2.8.2] — 2026-12-18
 
 ### Fixed
