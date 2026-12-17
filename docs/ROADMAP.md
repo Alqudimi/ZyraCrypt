@@ -665,5 +665,37 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   file skips cleanly when the package is absent (PQC-style). Docs:
   CHANGELOG `[Unreleased]` Tests section, this item + log (EN+AR). No
   PyPI release (1/3 round; 3/3 handles docs & release).
+- **2026-12-18 (00:00)** — Quality round (2/3). Suite green first run
+  (589 → **632 passed** + 4 justified skips after the new tests). Security
+  review: the last 5 commits are tests/docs/CI-only (no production code);
+  `pip-audit` in an isolated venv reports **no known vulnerabilities** in
+  the full `.[dev]` tree (sandbox `urllib3` upgraded to 2.8.1 for
+  PYSEC-2026-4175; vtk/weasyprint findings are unrelated sandbox packages,
+  not project dependencies); adversarial re-check of the earlier hardening
+  fixes (RLock, `_encode_binary_data` internal-payload-only input, GCM
+  power masking, SecureLogger 0600) found nothing new. Real-user test:
+  wheel built and installed into a clean venv — import, SimpleCrypt text
+  (Arabic) + file round trips, `WrongPasswordError`, `zyracrypt --version`,
+  `info`, all four `examples/` scripts + `cli_demo.sh` pass. **Three real
+  defects found and fixed by the new tests**: (1) `attest()` crashed with
+  `hashlib.hmac` AttributeError (now `hmac.new`, module imported);
+  (2) `HybridPQCEngine` never detected pqcrypto ≥ 1.0 (probe used the old
+  `kyber1024`/`mceliece8192128` names — now tries both spellings and wraps
+  KEM/DSS in release-agnostic adapters; `ml_dsa_87` loads when `dilithium5`
+  is absent so hybrid signatures are genuinely post-quantum);
+  (3) hybrid key exchange at level 256 raised point-not-on-curve
+  `ValueError` (ephemeral ECDH curve now follows `security_config`;
+  regression test pins all three levels). Also: IBE `from_dict` restores
+  `created_at`. Coverage 78% → **84%** (`core_cryptography` 100%,
+  ibe 25→96%, enclave 42→94%, hybrid 32→79%; `pqc_cryptography` remains
+  liboqs-gated): 43 new tests across
+  `tests/test_ibe_enclave_coverage_2026_12_18.py` (IBE end-to-end, enclave
+  simulation, MPC Shamir flow, manager registry) and
+  `tests/test_hybrid_pqc_coverage_2026_12_18.py` (real ML-KEM-768 exchange
+  agreement at every level, randomized reruns, ML-DSA-87 sign/verify with
+  tamper rejection; skips without pqcrypto, which joins the dev extra and
+  the CI test job — abi3 manylinux wheel covers the whole matrix). Docs:
+  CHANGELOG `[Unreleased]` Fixed/Tests, this log (EN+AR). No PyPI release
+  (2/3 round; 3/3 handles docs & release).
 
 *(append one line per completed session — date, what, version if released)*

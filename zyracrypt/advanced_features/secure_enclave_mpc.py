@@ -5,6 +5,7 @@ and multi-party computation protocols for sensitive cryptographic operations.
 """
 
 import hashlib
+import hmac
 import secrets
 import time
 from abc import ABC, abstractmethod
@@ -288,7 +289,7 @@ class SoftwareEnclaveSimulator(SecureEnclaveProvider):
 
         # Simulate attestation signature
         attestation_key = hashlib.sha256(self.enclave_id.encode()).digest()
-        signature = hashlib.hmac.new(
+        signature = hmac.new(
             attestation_key, report_data, hashlib.sha256
         ).digest()
 

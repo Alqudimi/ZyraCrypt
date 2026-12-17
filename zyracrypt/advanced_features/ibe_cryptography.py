@@ -41,11 +41,18 @@ class IBEMasterKey:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> 'IBEMasterKey':
-        """Deserialize master key from dictionary."""
-        return cls(
+        """Deserialize master key from dictionary.
+
+        ``created_at`` is restored when present (older exports that lack it
+        fall back to the current time, as before).
+        """
+        instance = cls(
             master_secret=bytes.fromhex(data['master_secret']),
             system_params=data['system_params']
         )
+        if 'created_at' in data:
+            instance.created_at = data['created_at']
+        return instance
 
 
 class IBEPrivateKey:
@@ -76,12 +83,19 @@ class IBEPrivateKey:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> 'IBEPrivateKey':
-        """Deserialize private key from dictionary."""
-        return cls(
+        """Deserialize private key from dictionary.
+
+        ``created_at`` is restored when present (older exports that lack it
+        fall back to the current time, as before).
+        """
+        instance = cls(
             identity=data['identity'],
             private_key_data=bytes.fromhex(data['private_key_data']),
             system_params=data['system_params']
         )
+        if 'created_at' in data:
+            instance.created_at = data['created_at']
+        return instance
 
 
 class SimplifiedIBE:

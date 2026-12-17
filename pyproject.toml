@@ -105,6 +105,10 @@ dev = [
     # Property-based testing (tests/test_simplecrypt_hypothesis.py;
     # the file skips cleanly when hypothesis is absent, CI installs it)
     "hypothesis>=6.100.0",
+    # Post-quantum scheme backends for the hybrid engine tests
+    # (tests/test_hybrid_pqc_coverage_2026_12_18.py skips without it;
+    # abi3 manylinux wheels cover every supported CPython)
+    "pqcrypto>=1.0.0; sys_platform == 'linux'",
     "black>=23.0.0",
     "ruff>=0.1.0",
     "mypy>=1.0.0",

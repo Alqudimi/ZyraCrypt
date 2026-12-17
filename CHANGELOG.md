@@ -7,28 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`SoftwareEnclaveSimulator.attest()` crashed with `AttributeError`**
+  (`advanced_features/secure_enclave_mpc.py`): the attestation signature
+  was computed via `hashlib.hmac.new(...)`, but `hashlib` has no `hmac`
+  attribute — every attestation call failed and the whole method body was
+  unreachable. It is now `hmac.new(...)` (module imported).
+- **`HybridPQCEngine` never detected modern `pqcrypto` releases** (`advanced_features/hybrid_pqc_enhanced.py`): the availability probe imported pre-1.0 scheme names (`pqcrypto.kem.kyber1024`, `pqcrypto.kem.mceliece8192128`), while pqcrypto ≥ 1.0 renamed them to the NIST spellings (`ml_kem_*`, `mceliece_*`) — so `PQCRYPTO_AVAILABLE` stayed `False` and the engine raised `RuntimeError` even with the library installed. The probe now tries both spellings, the KEM/DSS handles are wrapped in adapters that normalise `keygen/encaps/decaps` (≥ 1.0) vs `generate_keypair/encrypt/decrypt` (pre-1.0), and `ml_dsa_87` is loaded as the signature scheme when `dilithium5` is absent — hybrid signatures are now genuinely post-quantum instead of falling back to the hash placeholder.
+- **Hybrid key exchange at security level 256 was broken** (`advanced_features/hybrid_pqc_enhanced.py`): the ephemeral ECDH key was generated on secp384r1 for any non-P256 level, while the recipient deserialised the ephemeral public key against the configured curve (secp521r1) — a point-not-on-curve `ValueError` before any secret existed. The ephemeral curve now follows `security_config.classical_curve` exactly; both sides agree at all three levels (pinned by tests).
+- **IBE serialization dropped `created_at`** (`advanced_features/ibe_cryptography.py`): `IBEMasterKey.from_dict` and `IBEPrivateKey.from_dict` silently replaced the persisted timestamp with a fresh one. It is restored when present in the payload (older exports without the field keep the previous behaviour).
+
 ### Tests
-- Property-based tests with `hypothesis` for the `SimpleCrypt` round trips
-  (`tests/test_simplecrypt_hypothesis.py`, 13 tests) — the first open Week-3
-  ROADMAP item. Happy-path properties: the bytes/text/file/stream round-trip
-  invariants hold for arbitrary binary payloads up to 4 KiB, full-unicode
-  text (plus an Arabic-dominant alphabet), file round-trips that leave the
-  source untouched, and streaming round-trips across both algorithms with
-  arbitrary chunk sizes (64/128/999 B). Failure-path properties pin the
-  exact error class for every malformed input: any truncation position of a
-  valid envelope (below the 48-byte container minimum → `CorruptedDataError`,
-  above it → `WrongPasswordError`), a single flipped byte at every offset
-  (magic/version → `CorruptedDataError`; salt/nonce/ciphertext →
-  `WrongPasswordError` through GCM authentication — a flipped byte can never
-  yield a wrong plaintext silently), every password except the correct one
-  (`WrongPasswordError`), and magic-less garbage blobs
-  (`CorruptedDataError` before any key derivation). Also covered: the
-  `generate_password` length contract and custom-alphabet containment,
-  `generate_key` 256-bit freshness. Fast scrypt parameters (n=1024, r=8,
-  p=1) keep the whole property suite at ~7 s without touching the derivation
-  code path; `hypothesis` joins the `dev` extra and the CI test-job install,
-  and the file skips cleanly when the package is absent (mirroring the PQC
-  suite's behaviour without `liboqs`).
+- 43 new tests raise total coverage from 78% to 84% (`core_cryptography`
+  stays 100%): `tests/test_ibe_enclave_coverage_2026_12_18.py` covers the
+  IBE system end-to-end (setup, deterministic per-identity key extraction,
+  randomized encrypt/decrypt round trips including Arabic payloads,
+  identity-mismatch and tampering rejection, serialization round trips,
+  the `IBEKeyManager` lifecycle and missing-state errors) and the enclave
+  simulation (key generation, encrypt/decrypt round trips with fresh
+  nonces, deterministic signing, child-key derivation, attestation shape
+  and binding, seal/unseal with foreign-blob rejection, key deletion and
+  usage counters, the MPC Shamir share/reveal flow, and the
+  `SecureEnclaveManager` registry, attestation-verification and MPC
+  computation registry). `tests/test_hybrid_pqc_coverage_2026_12_18.py`
+  runs the hybrid engine against a real pqcrypto backend (pqcrypto ≥ 1.0
+  now detected — see the fix above; the file skips cleanly without the
+  library, which CI now installs): hybrid exchange + decapsulation agree
+  on all three secrets at every security level (the level-256 regression),
+  fresh-ephemeral randomization, real ML-DSA-87 sign/verify with
+  tamper rejection, structurally-broken-input behaviour, and the
+  side-channel helpers. pip-audit in an isolated venv: no known
+  vulnerabilities in the full `.[dev]` tree; the sandbox `urllib3` was
+  upgraded to 2.8.1 (PYSEC-2026-4175). Real-user verification: the built
+  wheel installs in a clean venv, imports, round-trips SimpleCrypt text
+  and file, passes the CLI smoke test and every `examples/` script plus
+  `cli_demo.sh`.
 
 ## [2.8.1] — 2026-12-17
 

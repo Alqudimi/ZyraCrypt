@@ -29,7 +29,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .
-          pip install pytest pytest-cov ruff hypothesis
+          pip install pytest pytest-cov ruff hypothesis pqcrypto
 
       - name: Run test suite
         run: pytest --cov=zyracrypt --cov-report=term-missing

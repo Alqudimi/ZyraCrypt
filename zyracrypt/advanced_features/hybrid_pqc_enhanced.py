@@ -31,11 +31,83 @@ except ImportError:
     QUANTCRYPT_AVAILABLE = False
 
 try:
-    import pqcrypto.kem.kyber1024 as kyber  # noqa: F401  # availability probe
-    import pqcrypto.kem.mceliece8192128 as mceliece  # noqa: F401  # availability probe
+    # pqcrypto >= 1.0 renamed the schemes to the NIST names (ml_kem_*,
+    # mceliece_*); pre-1.0 releases shipped kyber1024/mceliece8192128.
+    # Probe both spellings so either release family is detected.
+    try:
+        import pqcrypto.kem.mceliece_8192128 as mceliece  # noqa: F401  # probe
+        import pqcrypto.kem.ml_kem_1024 as kyber  # noqa: F401  # availability probe
+    except ImportError:
+        import pqcrypto.kem.kyber1024 as kyber  # noqa: F401  # probe (pre-1.0)
+        import pqcrypto.kem.mceliece8192128 as mceliece  # noqa: F401  # probe
     PQCRYPTO_AVAILABLE = True
 except ImportError:
     PQCRYPTO_AVAILABLE = False
+
+
+class _PqcryptoKemAdapter:
+    """Uniform API over both pqcrypto release families (KEM side).
+
+    pqcrypto >= 1.0 renamed the entry points to ``keygen``/``encaps``/
+    ``decaps``; pre-1.0 releases exposed ``generate_keypair``/``encrypt``/
+    ``decrypt``. The adapter exposes both spellings, so engine code is
+    independent of the installed release family.
+    """
+
+    def __init__(self, module: Any):
+        self._module = module
+
+    def generate_keypair(self) -> tuple[bytes, bytes]:
+        """Return (public_key, secret_key) bytes."""
+        if hasattr(self._module, "generate_keypair"):
+            return self._module.generate_keypair()
+        return self._module.keygen()
+
+    keygen = generate_keypair  # the pqcrypto >= 1.0 spelling
+
+    def encrypt(self, public_key: bytes) -> tuple[bytes, bytes]:
+        """Encapsulate: return (ciphertext, shared_secret)."""
+        if hasattr(self._module, "encrypt"):
+            return self._module.encrypt(public_key)
+        return self._module.encaps(public_key)
+
+    encapsulate = encrypt
+
+    def decrypt(self, secret_key: bytes, ciphertext: bytes) -> bytes:
+        """Decapsulate: return the shared secret."""
+        if hasattr(self._module, "decrypt"):
+            return self._module.decrypt(secret_key, ciphertext)
+        return self._module.decaps(secret_key, ciphertext)
+
+    decapsulate = decrypt
+
+
+class _PqcryptoDssAdapter:
+    """Uniform API over both pqcrypto release families (signature side).
+
+    Maps either ``dilithium5`` (pre-1.0) or ``ml_dsa_87`` (>= 1.0) onto the
+    generate_keypair/sign/verify surface the engine uses. ``verify`` follows
+    the pqcrypto convention: it returns on success and raises on failure.
+    """
+
+    def __init__(self, module: Any):
+        self._module = module
+
+    def generate_keypair(self) -> tuple[bytes, bytes]:
+        """Return (public_key, secret_key) bytes."""
+        if hasattr(self._module, "generate_keypair"):
+            return self._module.generate_keypair()
+        return self._module.keygen()
+
+    keygen = generate_keypair
+
+    def sign(self, secret_key: bytes, message: bytes) -> bytes:
+        """Sign ``message`` with ``secret_key``."""
+        return self._module.sign(secret_key, message)
+
+    def verify(self, public_key: bytes, message: bytes, signature: bytes) -> None:
+        """Verify ``signature``; raises on mismatch (pqcrypto convention)."""
+        return self._module.verify(public_key, message, signature)
 
 
 @dataclass
@@ -104,13 +176,19 @@ class HybridPQCEngine:
         # Try pqcrypto with ML-KEM (preferred for 2025)
         try:
             from pqcrypto.kem import ml_kem_768
-            self.pq_kem = ml_kem_768
-            # Try to load digital signature scheme
+            self.pq_kem = _PqcryptoKemAdapter(ml_kem_768)
+            # Try to load digital signature scheme: pqcrypto >= 1.0 exposes
+            # the NIST name (ml_dsa_87 = Dilithium5); older releases shipped
+            # the dilithium5 spelling. Either satisfies the hybrid signer.
             try:
                 from pqcrypto.sign import dilithium5
-                self.pq_dss = dilithium5
+                self.pq_dss = _PqcryptoDssAdapter(dilithium5)
             except ImportError:
-                self.pq_dss = None
+                try:
+                    from pqcrypto.sign import ml_dsa_87
+                    self.pq_dss = _PqcryptoDssAdapter(ml_dsa_87)
+                except ImportError:
+                    self.pq_dss = None
             self.library_used = "pqcrypto"
             return  # Success with pqcrypto
         except ImportError:
@@ -201,13 +279,18 @@ class HybridPQCEngine:
 
         Returns combined key material from both classical and PQ exchanges
         """
-        # Perform classical ECDH
-        ephemeral_private = ec.generate_private_key(
-            ec.SECP256R1()
-            if self.security_config.classical_curve == "secp256r1"
-            else ec.SECP384R1(),
-            self.backend
-        )
+        # Perform classical ECDH. The ephemeral key MUST live on the same
+        # curve as the recipient's classical key pair: the peer deserialises
+        # the ephemeral public key against self.security_config.classical_curve
+        # (_deserialize_classical_public_key), so a mismatched curve produced
+        # a point-not-on-curve ValueError at security level 256 (secp521r1
+        # was previously downgraded to secp384r1 here).
+        ephemeral_curve = {
+            "secp256r1": ec.SECP256R1,
+            "secp384r1": ec.SECP384R1,
+            "secp521r1": ec.SECP521R1,
+        }.get(self.security_config.classical_curve, ec.SECP256R1)
+        ephemeral_private = ec.generate_private_key(ephemeral_curve(), self.backend)
 
         # Reconstruct recipient's classical public key
         recipient_classical_public = self._deserialize_classical_public_key(
@@ -353,10 +436,12 @@ class HybridPQCEngine:
             'big')
 
         # Generate post-quantum signature keypair
-        if self.library_used == "pqcrypto" and self.pq_dss is not None:
-            pq_sig_public, pq_sig_private = self.pq_dss.generate_keypair()
-        elif self.library_used == "quantcrypt" and self.pq_dss is not None:
-            pq_sig_public, pq_sig_private = self.pq_dss.generate_keypair()
+        if self.library_used in ("pqcrypto", "quantcrypt") and self.pq_dss is not None:
+            if hasattr(self.pq_dss, "generate_keypair"):
+                pq_sig_public, pq_sig_private = self.pq_dss.generate_keypair()
+            else:
+                # pqcrypto >= 1.0 renamed the keygen entry point (ml_dsa_87.keygen)
+                pq_sig_public, pq_sig_private = self.pq_dss.keygen()
         else:
             # Fallback - simulate with random bytes for signature purposes
             pq_sig_public = os.urandom(64)  # Larger size for signature public key
@@ -401,8 +486,11 @@ class HybridPQCEngine:
             ec.ECDSA(hashes.SHA256())
         )
 
-        # Post-quantum signature
-        if QUANTCRYPT_AVAILABLE and hasattr(self.pq_dss, 'sign'):
+        # Post-quantum signature: real ML-DSA/Dilithium when a scheme handle
+        # is available (pqcrypto dilithium5/ml_dsa_87 or quantcrypt), the
+        # hash placeholder otherwise. Placeholder sign/verify stay mutually
+        # consistent (both derive from the pq key material).
+        if self.pq_dss is not None and hasattr(self.pq_dss, 'sign'):
             pq_signature = self.pq_dss.sign(private_keys['pq'], message)
         else:
             # Placeholder for PQ signature
@@ -433,13 +521,20 @@ class HybridPQCEngine:
                 ec.ECDSA(hashes.SHA256())
             )
 
-            # Verify post-quantum signature
-            if QUANTCRYPT_AVAILABLE and hasattr(self.pq_dss, 'verify'):
-                pq_valid = self.pq_dss.verify(
-                    public_keys['pq'],
-                    message,
-                    signatures['pq']
-                )
+            # Verify post-quantum signature: real ML-DSA/Dilithium when a
+            # scheme handle exists (verification either returns a falsy
+            # failure marker or raises — both collapse to pq_valid=False),
+            # the matching hash placeholder otherwise.
+            if self.pq_dss is not None and hasattr(self.pq_dss, 'verify'):
+                try:
+                    pq_result = self.pq_dss.verify(
+                        public_keys['pq'],
+                        message,
+                        signatures['pq']
+                    )
+                    pq_valid = pq_result is not False
+                except Exception:
+                    pq_valid = False
             else:
                 # Placeholder verification
                 expected = hashlib.sha256(message + public_keys['pq'][:32]).digest()
