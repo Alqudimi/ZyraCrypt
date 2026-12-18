@@ -130,8 +130,11 @@ def test_cli_end_to_end_with_real_pytest_cov_report(tmp_path):
 
     A genuine ``coverage.xml`` is produced with the installed pytest-cov on a
     tiny one-module run, so the generator is exercised against the exact
-    artifact shape CI will hand it.
+    artifact shape CI will hand it. Skipped when pytest-cov is absent (e.g.
+    the bare-pytest environment the publish workflow tests in) — the
+    generator itself is fully covered by the synthetic-report tests above.
     """
+    pytest.importorskip("pytest_cov")
     module = tmp_path / "tiny_calc.py"
     module.write_text(
         "def add(a, b):\n"
