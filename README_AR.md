@@ -189,6 +189,7 @@ $ zyracrypt generate-password --length 32           # كلمة مرور قوية
 $ zyracrypt hash file.bin --algo sha256              # بصمة الملف
 $ zyracrypt benchmark                               # إنتاجية AES مقابل ChaCha
 $ zyracrypt info                                     # الإصدار والميزات
+$ zyracrypt doctor                                   # فحص صحة البيئة
 ```
 
 إذا حذفت `-p` سيطلب منك الأمر كلمة المرور بإدخال مخفي.
@@ -209,7 +210,7 @@ $ zyracrypt info                                     # الإصدار والمي
 | **أبحاث متقدمة** | تشفير متماثل الشكل، IBE، تشفير طرف-للطرف جماعي، white-box، حماية قنوات جانبية، سجل تدقيق | advanced_features |
 | **واجهة الجميع** | `SimpleCrypt` (كلمة مرور → نص/بايتات/ملفات/تدفقات مشفَّرة) | zyracrypt.simple |
 | **توافق Fernet** | `FernetEnvelope` — رموز Fernet حقيقية (إنتاج واستهلاك)، مفاتيح مشتقة من كلمة مرور بـ scrypt، تحقق TTL | zyracrypt.fernet_compat |
-| **سطر الأوامر** | أمر `zyracrypt`: تشفير/فك/توليد مفاتيح/بصمات/معلومات | zyracrypt.cli |
+| **سطر الأوامر** | أمر `zyracrypt`: تشفير/فك/توليد مفاتيح/بصمات/إنتاجية/تشخيص/معلومات | zyracrypt.cli |
 
 ## 📚 التوثيق الكامل
 

@@ -27,9 +27,10 @@ zyracrypt 2.2.0
 7. [hash — بصمات الملفات](#hash--بصمات-الملفات)
 8. [benchmark — إنتاجية التشفير](#benchmark--إنتاجية-التشفير)
 9. [info — القدرات](#info--القدرات)
-10. [أكواد الخروج](#أكواد-الخروج)
-11. [وصفات للسكربتات](#وصفات-للسكربتات)
-12. [حل مشاكل واجهة الأوامر](#حل-مشاكل-واجهة-الأوامر)
+10. [doctor — تشخيص البيئة](#doctor--تشخيص-البيئة)
+11. [أكواد الخروج](#أكواد-الخروج)
+12. [وصفات للسكربتات](#وصفات-للسكربتات)
+13. [حل مشاكل واجهة الأوامر](#حل-مشاكل-واجهة-الأوامر)
 
 ---
 
@@ -177,12 +178,55 @@ $ zyracrypt benchmark --size 1048576 --iterations 50 --json
 استخدمه لاختيار الخوارزمية الأسرع للبيانات الكبيرة **بعد** تحقيق متطلبات
 الأمان — كلاهما تشفير معتمد عالي الأمان. راجع docs/15 لمناقشة الأداء الكاملة.
 
+## doctor — تشخيص البيئة
+
+فحص صحي كامل للتثبيت: الإصدارات (بايثون و`zyracrypt` و`cryptography`
+وخلفية OpenSSL وكل تبعية صلبة)، والوحدات الاختيارية (liboqs للتشفير ما بعد
+الكوانتمي والـ extras الثلاثة `api`/`database`/`email`)، و**اختبارات ذات
+حقيقية** — جولتا تشفير/فك بـ AES-256-GCM وChaCha20-Poly1305، وتوقيع/تحقق
+ECDSA على منحنى P-256، وجولة كاملة عبر `SimpleCrypt` بكلمة مرور.
+
+```console
+$ zyracrypt doctor
+ZyraCrypt doctor — environment diagnostics
+  zyracrypt       : 2.8.3
+  Python          : 3.12.16 (CPython, supported)
+  platform        : Linux-6.8.0-x86_64-with-glibc2.41
+  cryptography    : 51.0.1
+  pynacl          : 1.6.2
+  argon2-cffi     : 25.1.0
+  pillow          : 13.0.0
+  defusedxml      : 0.7.1
+  OpenSSL backend : OpenSSL 4.1.1 1 Dec 2026
+  liboqs (PQC)    : not installed (optional extra: pip install zyracrypt[pqc])
+  extras          : api no | database no | email no
+Self-tests
+  aes-256-gcm              ok
+  chacha20-poly1305        ok
+  ecc-sign-verify          ok
+  simplecrypt-round-trip   ok
+Status: OK
+```
+
+المكوّنات الاختيارية المفقودة تُبلَّغ ولا تفشل الأمر أبدًا؛ أما أي فشل
+**جوهرّي** (اختبار ذات فاشل، أو إصدار بايثون غير مدعوم، أو تبعية صلبة
+مفقودة) فيُدرَج تحت `Problems` ويُطبع في جدول الاختبارات كـ
+`FAIL — failed: ...` ويقلب الحالة إلى `ERROR`. الخيارات:
+
+| الخيار | المعنى |
+|---|---|
+| `--json` | طباعة التقرير الآلي (نفس القاموس الذي تعيده `zyracrypt.doctor.collect_diagnostics()`) بدل النص المنسق |
+
+أكواد الخروج: `0` عند نجاح كل فحص جوهري (`Status: OK`)، و`1` عند فشل
+أي فحص جوهري (`Status: ERROR`). أرفق التقرير في تقارير الأخطاء واستخدمه
+كاختبار دخان للتثبيت — قسم الوصفات يعرض بوابة CI مبنية عليه.
+
 ## أكواد الخروج
 
 | الرمز | المعنى |
 |---|---|
 | `0` | نجاح |
-| `1` | خطأ تشغيلي (كلمة مرور خاطئة، مدخل تالف، ملف مفقود) |
+| `1` | خطأ تشغيلي (كلمة مرور خاطئة، مدخل تالف، ملف مفقود، فحص `doctor` فاشل) |
 | `2` | خطأ استخدام (أمر/خيار غير معروف — من argparse) |
 
 ## وصفات للسكربتات
@@ -210,6 +254,16 @@ zyracrypt hash "$1" | cut -d' ' -f1
 ```bash
 zyracrypt encrypt db.dump -p "$ZC_PASSWORD"
 ```
+
+**إفشال مهمة CI حين يكون ZyraCrypt المثبت غير سليم:**
+
+```bash
+zyracrypt doctor --json | jq -e '.status == "ok"' >/dev/null
+```
+
+التقرير الآلي هو بالضبط القاموس الذي تعيده
+`zyracrypt.doctor.collect_diagnostics()`، فيمكن للسكربتات قراءة
+`self_tests` و`problems` و`warnings` مباشرة.
 
 ## حل مشاكل واجهة الأوامر
 

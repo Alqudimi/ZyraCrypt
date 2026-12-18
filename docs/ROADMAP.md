@@ -43,7 +43,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 ## Week 4 — ecosystem & release polish
 
 - [x] 🔴 Coverage badge + upload coverage report in CI (done 2026-12-19: the test job emits `coverage.xml` + `htmlcov/` and uploads them as a `coverage-report` artifact (7-day retention, Python 3.12 run); a new `coverage-badge` job runs after the test job on pushes to `main`, generates a shields-style SVG from the report via the new `ci/coverage_badge.py`, and pushes it to the `badges` branch — orphan-created when missing, idempotent no-op when unchanged, never touching the `gh-pages` Sphinx site — and the README/README_AR Coverage badges point at `raw.githubusercontent.com/Alqudimi/ZyraCrypt/badges/coverage.svg`; the generator accepts both Cobertura attribute shapes (integer `lines-covered`/`lines-valid` and float `line-rate`), clamps to 0-100, colors at 90/75/60/40 bands, and exits non-zero on missing/malformed/empty/attribute-less reports; 30 new tests in `tests/test_coverage_badge.py` cover the happy path (end-to-end against a genuine pytest-cov report), every failure path, and a `ci.yml` wiring contract; suite 664 passed + 4 skipped, coverage 84%)
-- [ ] 🟠 `zyracrypt doctor` command: environment diagnostics (versions, backend, openssl, liboqs presence)
+- [x] 🟠 `zyracrypt doctor` command: environment diagnostics (versions, backend, openssl, liboqs presence) (done 2026-12-19: new CLI subcommand + `zyracrypt/doctor.py` with `collect_diagnostics()`/`format_diagnostics()` re-exported from the top-level package; reports Python with the supported-range verdict (below 3.10 = error, above 3.13 = warning), zyracrypt/cryptography/OpenSSL-backend versions and every hard dependency, liboqs probed via a direct `oqs` import (availability + enabled KEM/signature mechanisms) plus the api/database/email extras, and runs four real self-tests (AES-256-GCM round trip, ChaCha20-Poly1305 round trip, ECDSA P-256 sign/verify, full SimpleCrypt password round trip); `--json` prints the exact report dict; exit 0 only when every core check passed — missing optional components never fail; 26 new tests in `tests/test_doctor.py` cover the happy path and every failure path; the CI doctest step now includes doctor.py with a minimum-example guard; docs: 16-cli-guide EN+AR (incl. fixing a broken TOC anchor in both), 07-api-reference, sphinx api.rst, both READMEs, cli_demo.sh; suite 690 passed + 4 skipped)
 - [ ] 🟠 GitHub Pages landing page with quickstart + Arabic toggle
 - [ ] 🟠 Type hints completion; `mypy` clean run in CI
 - [ ] 🟢 Packaging extras review; trim heavy dependencies (make `pillow` optional — only needed for steganography)
@@ -720,6 +720,28 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   clean, CI doctest step green. No PyPI release (dev round; 3/3 handles
   release).
 
+
+- **2026-12-19 — dev round (1/3): `zyracrypt doctor` environment
+  diagnostics (Week-4 item).** New CLI subcommand `zyracrypt doctor`
+  (default human-readable report, `--json` for the machine-readable dict)
+  backed by the new `zyracrypt/doctor.py` module; `collect_diagnostics()`
+  and `format_diagnostics()` are re-exported from the top-level package.
+  The report gathers versions (Python with the supported-range verdict,
+  zyracrypt, cryptography, OpenSSL backend text, pynacl, argon2-cffi,
+  pillow, defusedxml), optional backends (liboqs via a direct `oqs` import
+  with the enabled KEM/signature mechanisms, plus the api/database/email
+  extras) and runs four real crypto self-tests: AES-256-GCM and
+  ChaCha20-Poly1305 round trips, ECDSA P-256 sign/verify and a full
+  `SimpleCrypt` password round trip. Missing optional components are
+  informational only; any core failure flips `status` to `error` and the
+  exit code to `1`, making the command an install/CI smoke test
+  (`zyracrypt doctor --json | jq -e '.status == "ok"'`). 26 new tests
+  (happy path + every failure path), docstring examples wired into the CI
+  doctest step with a minimum-example guard, full documentation pass
+  (16-cli-guide EN+AR including a broken-TOC-anchor fix, 07-api-reference,
+  sphinx api.rst, both READMEs, `examples/cli_demo.sh`). Suite:
+  **690 passed + 4 skipped**. No release in this round — publishing is the
+  docs & release round's job (version stays 2.8.3 until then).
 
 *(append one line per completed session — date, what, version if released)*
 

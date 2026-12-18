@@ -190,10 +190,11 @@ $ zyracrypt generate-password --length 32             # strong random password
 $ zyracrypt hash file.bin --algo sha256               # file digest
 $ zyracrypt benchmark                                 # AES vs ChaCha throughput
 $ zyracrypt info                                      # version + capabilities
+$ zyracrypt doctor                                    # environment health check
 ```
 
 If you omit `-p`, the CLI prompts for the password with hidden input.
-Full guide (all 9 commands, exit codes, examples): **[docs/16-cli-guide.md](docs/16-cli-guide.md)**
+Full guide (all 10 commands, exit codes, examples): **[docs/16-cli-guide.md](docs/16-cli-guide.md)**
 
 ## 📊 Feature matrix
 
@@ -210,7 +211,7 @@ Full guide (all 9 commands, exit codes, examples): **[docs/16-cli-guide.md](docs
 | **Advanced research** | Homomorphic encryption, IBE, group E2E, white-box crypto, side-channel protection, tamper-resistant structures, audit log | advanced_features |
 | **Everyone API** | `SimpleCrypt` (password → encrypted text/bytes/files/streams) | zyracrypt.simple |
 | **Fernet interop** | `FernetEnvelope` — genuine Fernet tokens in/out, scrypt password-derived Fernet keys, TTL verification | zyracrypt.fernet_compat |
-| **CLI** | `zyracrypt` command: encrypt/decrypt/keygen/hash/info | zyracrypt.cli |
+| **CLI** | `zyracrypt` command: encrypt/decrypt/keygen/hash/benchmark/doctor/info | zyracrypt.cli |
 
 ## 📚 Complete documentation
 

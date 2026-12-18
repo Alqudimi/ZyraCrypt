@@ -28,6 +28,11 @@ cat demo.txt
 echo "== hash =="
 zyracrypt hash demo.txt
 
+echo "== environment health check =="
+zyracrypt doctor | tail -8
+zyracrypt doctor --json | python3 -c "import json, sys; report = json.load(sys.stdin); sys.exit(0 if report['status'] == 'ok' else 1)"
+echo "environment status: ok"
+
 echo "== wrong password fails safely =="
 if zyracrypt decrypt demo.txt.zc -p "wrong-password" 2>/dev/null; then
   echo "ERROR: should have failed"; exit 1

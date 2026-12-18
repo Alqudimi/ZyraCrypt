@@ -12,13 +12,14 @@ import doctest
 import pytest
 
 import zyracrypt.cli as cli_module
+import zyracrypt.doctor as doctor_module
 import zyracrypt.simple as simple_module
 
 
 @pytest.mark.parametrize(
     ("module", "min_examples"),
-    [(simple_module, 12), (cli_module, 5)],
-    ids=["simple", "cli"],
+    [(simple_module, 12), (cli_module, 5), (doctor_module, 4)],
+    ids=["simple", "cli", "doctor"],
 )
 def test_docstring_examples_pass(module, min_examples):
     """Every doctest example passes; the count guard prevents silent loss."""

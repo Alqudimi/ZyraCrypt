@@ -27,9 +27,10 @@ zyracrypt 2.2.0
 7. [hash — file digests](#hash--file-digests)
 8. [benchmark — cipher throughput](#benchmark--cipher-throughput)
 9. [info — capabilities](#info--capabilities)
-10. [Exit codes](#exit-codes)
-11. [Scripting recipes](#scripting-recipes)
-12. [Troubleshooting the CLI](#troubleshooting-the-cli)
+10. [doctor — environment diagnostics](#doctor--environment-diagnostics)
+11. [Exit codes](#exit-codes)
+12. [Scripting recipes](#scripting-recipes)
+13. [Troubleshooting the CLI](#troubleshooting-the-cli)
 
 ---
 
@@ -177,12 +178,57 @@ Use it to pick the faster cipher for bulk data **after** security
 requirements are satisfied — both are authenticated, high-security
 constructions. See docs/15 for the full performance discussion.
 
+## doctor — environment diagnostics
+
+The full health check of the installation: versions (Python, `zyracrypt`,
+`cryptography`, the OpenSSL backend and every hard dependency), the optional
+backends (liboqs PQC and the `api`/`database`/`email` extras) and **real
+self-tests** — AES-256-GCM and ChaCha20-Poly1305 round trips, an ECDSA
+P-256 sign/verify and a complete `SimpleCrypt` password round trip.
+
+```console
+$ zyracrypt doctor
+ZyraCrypt doctor — environment diagnostics
+  zyracrypt       : 2.8.3
+  Python          : 3.12.16 (CPython, supported)
+  platform        : Linux-6.8.0-x86_64-with-glibc2.41
+  cryptography    : 51.0.1
+  pynacl          : 1.6.2
+  argon2-cffi     : 25.1.0
+  pillow          : 13.0.0
+  defusedxml      : 0.7.1
+  OpenSSL backend : OpenSSL 4.1.1 1 Dec 2026
+  liboqs (PQC)    : not installed (optional extra: pip install zyracrypt[pqc])
+  extras          : api no | database no | email no
+Self-tests
+  aes-256-gcm              ok
+  chacha20-poly1305        ok
+  ecc-sign-verify          ok
+  simplecrypt-round-trip   ok
+Status: OK
+```
+
+Missing *optional* components are reported but never fail the command; any
+failing **core** check (a self-test, an unsupported Python version, a
+missing hard dependency) is listed under `Problems`, printed as
+`FAIL — failed: ...` in the self-test table and flips the status to
+`ERROR`. Options:
+
+| Option | Meaning |
+|---|---|
+| `--json` | print the machine-readable report (the same dict as `zyracrypt.doctor.collect_diagnostics()`) instead of the formatted text |
+
+Exit codes: `0` when every core check passed (`Status: OK`), `1` when a
+core check failed (`Status: ERROR`). Include the report in bug reports and
+use it as an install smoke test — the scripting section shows a CI gate
+built on it.
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | success |
-| `1` | operational error (wrong password, corrupted input, missing file) |
+| `1` | operational error (wrong password, corrupted input, missing file, failed `doctor` check) |
 | `2` | usage error (unknown command/option — argparse) |
 
 ## Scripting recipes
@@ -210,6 +256,16 @@ zyracrypt hash "$1" | cut -d' ' -f1
 ```bash
 zyracrypt encrypt db.dump -p "$ZC_PASSWORD"
 ```
+
+**Fail a CI job when the installed ZyraCrypt is unhealthy:**
+
+```bash
+zyracrypt doctor --json | jq -e '.status == "ok"' >/dev/null
+```
+
+The JSON report is exactly the dict returned by
+`zyracrypt.doctor.collect_diagnostics()`, so scripts can inspect
+`self_tests`, `problems` and `warnings` directly.
 
 ## Troubleshooting the CLI
 

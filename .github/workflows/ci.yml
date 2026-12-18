@@ -35,8 +35,8 @@ jobs:
       - name: Run test suite
         run: pytest --cov=zyracrypt --cov-report=term-missing --cov-report=xml --cov-report=html
 
-      - name: Docstring doctests (simple + cli)
-        run: pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py
+      - name: Docstring doctests (simple + cli + doctor)
+        run: pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py zyracrypt/doctor.py
 
       - name: Upload coverage report (3.12 run only)
         if: matrix.python-version == '3.12'
@@ -83,7 +83,7 @@ jobs:
       - name: Ruff
         run: ruff check zyracrypt
       - name: Black
-        run: black --check --line-length 100 zyracrypt/simple.py zyracrypt/cli.py
+        run: black --check --line-length 100 zyracrypt/simple.py zyracrypt/cli.py zyracrypt/doctor.py
 
   coverage-badge:
     name: Coverage badge

@@ -22,6 +22,12 @@ Command-line interface
 .. automodule:: zyracrypt.cli
    :members:
 
+Environment diagnostics
+-----------------------
+
+.. automodule:: zyracrypt.doctor
+   :members:
+
 Fernet compatibility
 --------------------
 

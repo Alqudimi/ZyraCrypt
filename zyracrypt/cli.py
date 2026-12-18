@@ -17,10 +17,13 @@ Examples::
     zyracrypt hash file.bin                             # SHA-256 digest
     zyracrypt benchmark                                 # AES vs ChaCha throughput
     zyracrypt info                                      # version + features
+    zyracrypt doctor                                    # environment diagnostics
+    zyracrypt doctor --json                             # machine-readable report
 
 If ``-p/--password`` is omitted the CLI prompts for it interactively
 (input is hidden). Exit codes: 0 success, 1 operational error,
-2 usage error.
+2 usage error. ``doctor`` exits 0 when every core check passed and 1
+when the environment is broken (see ``zyracrypt.doctor``).
 
 The module is also runnable directly (``python -m zyracrypt.cli``), so the
 text round trip can be demonstrated — and regression-checked by the test
@@ -50,6 +53,23 @@ suite — with a real subprocess:
     ... )
     >>> bad.returncode
     1
+
+The ``doctor`` subcommand runs the environment diagnostics and exits 0 on a
+healthy installation; its ``--json`` variant is machine-readable:
+
+    >>> doc = subprocess.run(cli + ["doctor"], capture_output=True, text=True, env=env)
+    >>> doc.returncode
+    0
+    >>> "ZyraCrypt doctor" in doc.stdout
+    True
+    >>> doc_json = subprocess.run(
+    ...     cli + ["doctor", "--json"], capture_output=True, text=True, env=env
+    ... )
+    >>> doc_json.returncode
+    0
+    >>> import json as _json
+    >>> _json.loads(doc_json.stdout)["status"]
+    'ok'
 """
 
 from __future__ import annotations
@@ -64,6 +84,7 @@ import time
 from typing import Any
 
 import zyracrypt
+from zyracrypt.doctor import collect_diagnostics, format_diagnostics
 from zyracrypt.simple import CorruptedDataError, SimpleCrypt, WrongPasswordError
 
 __all__ = ["main"]
@@ -261,6 +282,15 @@ def _cmd_info(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    report = collect_diagnostics()
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(format_diagnostics(report))
+    return 0 if report["status"] == "ok" else 1
+
+
 def _cmd_version(_: argparse.Namespace) -> int:
     print(zyracrypt.__version__)
     return 0
@@ -349,6 +379,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="print machine-readable JSON instead of the table",
     )
     p.set_defaults(func=_cmd_benchmark)
+
+    p = sub.add_parser(
+        "doctor",
+        help="diagnose this installation (versions, backend, self-tests)",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="print machine-readable JSON instead of the human-readable report",
+    )
+    p.set_defaults(func=_cmd_doctor)
 
     p = sub.add_parser("info", help="show version and features")
     p.set_defaults(func=_cmd_info)

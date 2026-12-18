@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`zyracrypt doctor` — environment diagnostics** (ROADMAP Week-4 item): a
+  new CLI subcommand backed by the new `zyracrypt/doctor.py` module, with
+  `collect_diagnostics()` and `format_diagnostics()` also re-exported from
+  the top-level package. The report covers versions (Python including the
+  supported-range verdict — below 3.10 is an error, above 3.13 a warning —
+  `zyracrypt`, `cryptography`, the OpenSSL backend text, pynacl,
+  argon2-cffi, pillow, defusedxml), the optional backends (liboqs probed via
+  a direct `oqs` import so unrelated missing extras cannot distort the
+  verdict — availability plus the enabled KEM/signature mechanisms — and the
+  `api`/`database`/`email` extras) and four **real self-tests**: AES-256-GCM
+  round trip, ChaCha20-Poly1305 round trip, ECDSA P-256 sign/verify and a
+  full `SimpleCrypt` password round trip. Human-readable output by default;
+  `--json` prints the exact `collect_diagnostics()` dict. Exit code `0` only
+  when every core check passed (`Status: OK`), `1` on any core failure —
+  missing optional components never fail the command, so the command doubles
+  as an install/CI smoke test
+  (`zyracrypt doctor --json | jq -e '.status == "ok"'`). 26 new tests in
+  `tests/test_doctor.py` pin the happy path and every failure path (a lying
+  cipher, a broken `SimpleCrypt` round trip, Python below the minimum /
+  above the ceiling, a missing hard dependency vs a missing optional one, a
+  failed OpenSSL probe, and healthy / half-broken / import-failed liboqs).
+  The new module's docstring examples run in CI (the doctest step now covers
+  simple + cli + doctor) with a minimum-example guard in
+  `tests/test_docstring_doctests.py`. Suite: **690 passed + 4 skipped**.
+- **Documentation for doctor**: new sections in `docs/16-cli-guide.md` and
+  `docs/16-cli-guide-ar.md` (TOC entries, options, exit-code semantics and a
+  CI health-gate recipe; also fixes a broken TOC anchor in both files), a
+  `zyracrypt.doctor` API section in `docs/07-api-reference.md`, the module in
+  the Sphinx `api.rst`, CLI rows/console blocks updated in both READMEs, and
+  a doctor step in `examples/cli_demo.sh`.
+
+
 ## [2.8.3] — 2026-12-19
 
 ### Tests

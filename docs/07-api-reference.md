@@ -180,6 +180,54 @@ import json
 print(json.dumps(report, indent=2))            # نفس مخرجات `zyracrypt benchmark --json`
 ```
 
+## تشخيص البيئة (zyracrypt.doctor)
+
+محرك أمر `zyracrypt doctor`: يجمع تقريرًا كاملًا عن صحة البيئة — الإصدارات
+(بايثون مع نطاق الدعم، `zyracrypt`، `cryptography`، نص خلفية OpenSSL، وكل
+تبعية صلبة)، والوحدات الاختيارية (liboqs عبر استيراد `oqs` مباشرة مع قوائم
+آليات KEM/التواقيع المفعّلة، والـ extras الثلاثة `api`/`database`/`email`)
+— ثم يشغّل **اختبارات ذات حقيقية** على البدائات التشفيرية: جولة
+AES-256-GCM، جولة ChaCha20-Poly1305، توقيع/تحقق ECDSA على P-256، وجولة
+كاملة عبر `SimpleCrypt` بكلمة مرور. المكوّنات الاختيارية المفقودة تُبلَّغ
+فقط؛ أي فشل جوهري يقلب `status` إلى `error` ويرفع رمز خروج الأمر إلى `1`.
+الدالتان معرّفتان في أعلى مستوى للحزمة (`from zyracrypt import
+collect_diagnostics`).
+
+#### `collect_diagnostics() -> dict`
+
+يجمع التقرير الكامل ويعيد قاموسًا قابلًا للتحويل إلى JSON بالمفاتيح:
+`zyracrypt_version`، `python` (الإصدار والتنفيذ والمدعوم)، `platform`،
+`dependencies`، `backend` (نص OpenSSL أو `None`)، `pqc` (التوفر والآليات
+والخطأ)، `optional_extras`، `self_tests` (كلٌّ منها `ok` أو `failed: ...`)،
+`status` (`ok` أو `error`)، `problems` (الفشل الجوهري) و`warnings`
+(ملاحظات غير قاتلة). لا يرفع استثناءات أبدًا — كل فشل يُسجَّل في التقرير
+بدل تعطيل الأمر.
+
+**مثال:**
+```python
+from zyracrypt import collect_diagnostics
+
+report = collect_diagnostics()
+assert report["status"] == "ok"
+print(report["backend"]["openssl"])        # مثل: "OpenSSL 4.1.1 1 Dec 2026"
+for name, result in report["self_tests"].items():
+    print(name, "->", result)
+```
+
+#### `format_diagnostics(report) -> str`
+
+يصيّر تقرير `collect_diagnostics()` كنص مقروء للبشر — نفس مخرجات
+`zyracrypt doctor` — ويبدأ بسطر `ZyraCrypt doctor` وينتهي دائمًا بسطر
+`Status:`، مع قسمَي `Problems`/`Warnings` يظهران فقط عند وجود عناصر
+فيهما. لا يعدّل التقرير ولا يطبع شيئًا بنفسه؛ الطباعة مسؤولية المتصل.
+
+**مثال:**
+```python
+from zyracrypt import collect_diagnostics, format_diagnostics
+
+print(format_diagnostics(collect_diagnostics()))
+```
+
 ## core_cryptography
 
 ### EncryptionFramework

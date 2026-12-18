@@ -14,6 +14,7 @@ A comprehensive cryptographic library providing advanced encryption services inc
 - SimpleCrypt: the easiest way to encrypt anything with a password
 - FernetEnvelope: genuine Fernet-token interop (``cryptography.fernet``)
 - Command-line interface: ``zyracrypt`` (installed automatically)
+- Environment diagnostics: ``zyracrypt doctor`` / ``collect_diagnostics()``
 
 Example usage (the easy way - one password, one call):
 
@@ -60,6 +61,9 @@ from zyracrypt.core_cryptography.symmetric_encryption import SymmetricEncryption
 from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
 from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandling
 
+# Environment diagnostics
+from zyracrypt.doctor import collect_diagnostics, format_diagnostics
+
 # Fernet interop
 from zyracrypt.fernet_compat import FernetEnvelope
 from zyracrypt.key_management.key_generator import KeyGenerator
@@ -76,27 +80,25 @@ __all__ = [
     "__author__",
     "__license__",
     "get_version",
-
     # Easy API
     "SimpleCrypt",
     "WrongPasswordError",
     "CorruptedDataError",
-
+    # Diagnostics
+    "collect_diagnostics",
+    "format_diagnostics",
     # Fernet interop
     "FernetEnvelope",
-
     # Core Cryptography
     "EncryptionFramework",
     "SymmetricEncryption",
     "AsymmetricEncryption",
     "AlgorithmManager",
     "StreamingEncryption",
-
     # Key Management
     "KeyManager",
     "KeyGenerator",
     "SecureKeyStore",
-
     # Data Protection
     "DataProtectionManager",
     "SecureMemoryHandling",
