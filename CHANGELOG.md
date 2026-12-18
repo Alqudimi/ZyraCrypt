@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.3] — 2026-12-19
+
 ### Tests
 - **Docstring doctests now run in CI and in the suite** (ROADMAP item):
   every `Example:` in the `SimpleCrypt` docstrings (class, `__init__`,
