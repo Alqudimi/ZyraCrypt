@@ -7,6 +7,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/zyracrypt.svg?logo=pypi&label=PyPI)](https://pypi.org/project/zyracrypt/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/zyracrypt.svg?label=Downloads)](https://pypi.org/project/zyracrypt/)
 [![CI](https://github.com/Alqudimi/ZyraCrypt/actions/workflows/ci.yml/badge.svg)](https://github.com/Alqudimi/ZyraCrypt/actions/workflows/ci.yml)
+[![Coverage](https://raw.githubusercontent.com/Alqudimi/ZyraCrypt/badges/coverage.svg)](CONTRIBUTING.md#development-setup-5-minutes)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg?logo=python)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
@@ -240,7 +241,8 @@ humans **and** parseable by AI models. Start at the index:
 | 18 | [Code analysis](docs/18-comprehensive-code-analysis.md) | Architecture deep-dive |
 
 Extras: [CHANGELOG.md](CHANGELOG.md) · [docs/ROADMAP.md](docs/ROADMAP.md) ·
-[AGENTS.md](AGENTS.md) (for AI coding agents) · [README_AR.md](README_AR.md) (العربية)
+[AGENTS.md](AGENTS.md) (for AI coding agents) · [README_AR.md](README_AR.md) (العربية) ·
+[API docs site](https://alqudimi.github.io/ZyraCrypt/) (rendered Sphinx reference)
 
 ## 💡 Examples
 

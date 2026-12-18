@@ -274,6 +274,7 @@
 - **الأمثلة**: مجلد `examples/` — أمثلة جاهزة للتشغيل
 
 ### روابط خارجية
+- [موقع توثيق API المُستضاف](https://alqudimi.github.io/ZyraCrypt/) - مرجع Sphinx الكامل على GitHub Pages
 - [NIST Cryptographic Standards](https://csrc.nist.gov/)
 - [OWASP Cryptographic Storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
 - [Post-Quantum Cryptography](https://csrc.nist.gov/projects/post-quantum-cryptography)
@@ -284,6 +285,7 @@
 1. **[استكشاف الأخطاء](12-troubleshooting.md)** - حلول للمشاكل الشائعة
 2. **[الأسئلة الشائعة](13-faq.md)** - إجابات سريعة
 3. **[مرجع API](07-api-reference.md)** - وثائق تقنية مفصلة
+4. **[موقع توثيق API التفاعلي](https://alqudimi.github.io/ZyraCrypt/)** - المرجع البرمجي الكامل المولَّد تلقائيًا بـ Sphinx (يغطي كل الـ 48 وحدة)
 
 ### خارج التوثيق
 - **GitHub Issues**: للإبلاغ عن مشاكل

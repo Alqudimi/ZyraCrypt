@@ -21,7 +21,14 @@ cd ZyraCrypt
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest                                               # must be all green
+pytest --cov=zyracrypt --cov-report=term-missing     # with a coverage summary
 ```
+
+CI always runs the suite with coverage: every run uploads a `coverage-report`
+artifact (`coverage.xml` + browsable `htmlcov/`) from the Python 3.12 job, and
+a dedicated `coverage-badge` job generates the shields-style SVG badge
+(`ci/coverage_badge.py`) and pushes it to the `badges` branch — the badge the
+README points at, refreshed on every push to `main`.
 
 Optional feature extras: `pip install -e ".[pqc]"` enables post-quantum tests.
 

@@ -31,6 +31,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub Pages at **https://alqudimi.github.io/ZyraCrypt/** from the new
   `gh-pages` branch.
 
+### CI
+- **Coverage report artifact + coverage badge** (ROADMAP item): the test job
+  now also emits `coverage.xml` and `htmlcov/` and uploads them as a
+  `coverage-report` artifact (7-day retention, from the Python 3.12 run).
+  A new `coverage-badge` job (runs after the test job on pushes to `main`)
+  generates a shields-style SVG from the report via the new
+  `ci/coverage_badge.py` and pushes it to the `badges` branch — created
+  orphan-style when missing, updated idempotently (no-op when unchanged),
+  never touching the `gh-pages` Sphinx site. The README/README_AR Coverage
+  badge points at the SVG on that branch, so the project's real coverage is
+  visible at a glance. The generator accepts both Cobertura attribute
+  shapes (integer `lines-covered`/`lines-valid` and the older float
+  `line-rate`), clamps percentages to 0-100, maps coverage to color bands
+  at 90/75/60/40, and exits non-zero on missing, malformed, empty, or
+  attribute-less reports — pinned by 30 new tests in
+  `tests/test_coverage_badge.py` covering the happy path (including an
+  end-to-end run against a genuine pytest-cov report), every failure path,
+  and a `ci.yml` wiring contract. Suite: 664 passed + 4 skipped, coverage
+  84%.
+
 ## [2.8.2] — 2026-12-18
 
 ### Fixed

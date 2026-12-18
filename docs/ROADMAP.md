@@ -42,7 +42,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 ## Week 4 — ecosystem & release polish
 
-- [ ] 🔴 Coverage badge + upload coverage report in CI
+- [x] 🔴 Coverage badge + upload coverage report in CI (done 2026-12-19: the test job emits `coverage.xml` + `htmlcov/` and uploads them as a `coverage-report` artifact (7-day retention, Python 3.12 run); a new `coverage-badge` job runs after the test job on pushes to `main`, generates a shields-style SVG from the report via the new `ci/coverage_badge.py`, and pushes it to the `badges` branch — orphan-created when missing, idempotent no-op when unchanged, never touching the `gh-pages` Sphinx site — and the README/README_AR Coverage badges point at `raw.githubusercontent.com/Alqudimi/ZyraCrypt/badges/coverage.svg`; the generator accepts both Cobertura attribute shapes (integer `lines-covered`/`lines-valid` and float `line-rate`), clamps to 0-100, colors at 90/75/60/40 bands, and exits non-zero on missing/malformed/empty/attribute-less reports; 30 new tests in `tests/test_coverage_badge.py` cover the happy path (end-to-end against a genuine pytest-cov report), every failure path, and a `ci.yml` wiring contract; suite 664 passed + 4 skipped, coverage 84%)
 - [ ] 🟠 `zyracrypt doctor` command: environment diagnostics (versions, backend, openssl, liboqs presence)
 - [ ] 🟠 GitHub Pages landing page with quickstart + Arabic toggle
 - [ ] 🟠 Type hints completion; `mypy` clean run in CI

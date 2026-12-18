@@ -7,6 +7,7 @@
 [![إصدار PyPI](https://img.shields.io/pypi/v/zyracrypt.svg?logo=pypi&label=PyPI)](https://pypi.org/project/zyracrypt/)
 [![التحميلات](https://img.shields.io/pypi/dm/zyracrypt.svg?label=Downloads)](https://pypi.org/project/zyracrypt/)
 [![CI](https://github.com/Alqudimi/ZyraCrypt/actions/workflows/ci.yml/badge.svg)](https://github.com/Alqudimi/ZyraCrypt/actions/workflows/ci.yml)
+[![التغطية](https://raw.githubusercontent.com/Alqudimi/ZyraCrypt/badges/coverage.svg)](CONTRIBUTING.md#development-setup-5-minutes)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg?logo=python)](https://www.python.org/downloads/)
 [![الرخصة: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 

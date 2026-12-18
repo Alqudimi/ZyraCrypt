@@ -32,10 +32,20 @@ jobs:
           pip install pytest pytest-cov ruff hypothesis pqcrypto
 
       - name: Run test suite
-        run: pytest --cov=zyracrypt --cov-report=term-missing
+        run: pytest --cov=zyracrypt --cov-report=term-missing --cov-report=xml --cov-report=html
 
       - name: Docstring doctests (simple + cli)
         run: pytest --doctest-modules zyracrypt/simple.py zyracrypt/cli.py
+
+      - name: Upload coverage report (3.12 run only)
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov/
+          retention-days: 7
 
       - name: CLI smoke test
         run: |
@@ -73,6 +83,58 @@ jobs:
         run: ruff check zyracrypt
       - name: Black
         run: black --check --line-length 100 zyracrypt/simple.py zyracrypt/cli.py
+
+  coverage-badge:
+    name: Coverage badge
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download coverage report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: cov/
+      - name: Generate badge SVG
+        run: python ci/coverage_badge.py --xml cov/coverage.xml --out coverage.svg
+      - name: Push badge to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf badges-work && mkdir badges-work
+          cd badges-work
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads "$url" badges > /dev/null 2>&1; then
+            git remote add origin "$url"
+            git fetch -q origin badges
+            git checkout -q -B badges FETCH_HEAD
+            cp -f ../coverage.svg coverage.svg
+            git add coverage.svg
+            if git diff --cached --quiet; then
+              echo "badge unchanged — nothing to push"
+            else
+              git commit -q -m "chore(ci): update coverage badge"
+              git push -q origin badges
+              echo "badge updated"
+            fi
+          else
+            git checkout -q --orphan badges
+            cp -f ../coverage.svg coverage.svg
+            git add coverage.svg
+            git commit -q -m "chore(ci): create coverage badge branch"
+            git push -q origin badges
+            echo "badges branch created"
+          fi
 
   docs:
     name: Docs (sphinx build)
