@@ -722,10 +722,12 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 
 *(append one line per completed session — date, what, version if released)*
+
 - **2026-12-19** — v2.8.3 docs & release round (3/3): **released 2.8.3** to
   PyPI (wheel + sdist verified via the PyPI JSON API), tag `v2.8.3`, GitHub
-  Release id 488295370 with CHANGELOG-derived notes; `publish.yml` ran and
-  safely skipped the duplicate upload. Released content: the Sphinx API
+  Release id 488301403 with CHANGELOG-derived notes; `publish.yml` ran,
+  passed the pre-upload test suite, and safely skipped the duplicate
+  upload. Released content: the Sphinx API
   documentation site (live on GitHub Pages, zero-warning build), the
   docstring doctest suite wired into CI, and this round's closed item —
   **coverage report artifact + self-published coverage badge**: the test
@@ -742,3 +744,17 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   path (end-to-end against a real pytest-cov report), every failure path,
   and the `ci.yml` wiring contract. Suite: **664 passed + 4 skipped**,
   coverage 84%.
+
+  Follow-up hardening after the first CI run surfaced three environment
+  gaps (tag `v2.8.3` re-pointed at the fix commit `c63343a` — package
+  code byte-identical, release recreated): (1) the badge job's
+  orphan-branch path pushed `origin badges` without adding the remote —
+  fixed; (2) the badge e2e test's subprocess needs pytest-cov, which the
+  publish workflow's bare-pytest env lacks — the test now skips there via
+  `pytest.importorskip`, and publish.yml went green; (3) the test job now
+  installs the same extras set as the canonical local coverage run
+  (`[dev,api,database,email]`) so the published badge reports the
+  documented 84% instead of the lean-install figure.
+
+
+*(append one line per completed session — date, what, version if released)*
