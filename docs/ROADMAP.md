@@ -722,3 +722,23 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 
 *(append one line per completed session — date, what, version if released)*
+- **2026-12-19** — v2.8.3 docs & release round (3/3): **released 2.8.3** to
+  PyPI (wheel + sdist verified via the PyPI JSON API), tag `v2.8.3`, GitHub
+  Release id 488295370 with CHANGELOG-derived notes; `publish.yml` ran and
+  safely skipped the duplicate upload. Released content: the Sphinx API
+  documentation site (live on GitHub Pages, zero-warning build), the
+  docstring doctest suite wired into CI, and this round's closed item —
+  **coverage report artifact + self-published coverage badge**: the test
+  job emits `coverage.xml` + `htmlcov/` and uploads a `coverage-report`
+  artifact (7-day retention, Python 3.12 run); a new `coverage-badge` job
+  renders a shields-style SVG from the report via
+  `ci/coverage_badge.py` (both Cobertura attribute shapes accepted, 0-100
+  clamp, 90/75/60/40 color bands, loud failure on missing/malformed/empty
+  reports) and pushes it to the new `badges` branch (orphan-created,
+  idempotent no-op when unchanged, `gh-pages` untouched); README/README_AR
+  Coverage badges point at the branch SVG. Docs: README extras row and the
+  Arabic docs index now link the hosted Sphinx API site;
+  CONTRIBUTING gained coverage instructions. 30 new tests pin the happy
+  path (end-to-end against a real pytest-cov report), every failure path,
+  and the `ci.yml` wiring contract. Suite: **664 passed + 4 skipped**,
+  coverage 84%.
