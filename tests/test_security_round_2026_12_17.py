@@ -554,15 +554,27 @@ class TestGroupE2EAPIRoutes:
         assert "error" in resp.get_json()
 
     def test_full_group_message_flow(self, api_client):
-        alice_key = os.urandom(32)
-        bob_key = os.urandom(32)
+        # Real EC member keys: since the 2026-12-20 hardening, key
+        # distribution wraps the group key with the member's public key, so
+        # registered keys must be loadable PEM public keys.
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        def _pem() -> str:
+            priv = ec.generate_private_key(ec.SECP256R1())
+            return priv.public_key().public_bytes(
+                serialization.Encoding.PEM,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            ).decode()
+
+        alice_key, bob_key = _pem(), _pem()
 
         resp = api_client.post(
             "/api/groups",
             json={
                 "group_id": "team",
                 "creator_id": "alice",
-                "creator_public_key": base64.b64encode(alice_key).decode(),
+                "creator_public_key": alice_key,
             },
         )
         assert resp.status_code == 200
@@ -576,7 +588,7 @@ class TestGroupE2EAPIRoutes:
             "/api/groups/team/members",
             json={
                 "new_member_id": "bob",
-                "new_member_public_key": base64.b64encode(bob_key).decode(),
+                "new_member_public_key": bob_key,
                 "inviter_id": "alice",
             },
         )
@@ -585,9 +597,13 @@ class TestGroupE2EAPIRoutes:
         assert key_distribution["status"] == "key_distributed"
         assert key_distribution["new_member_id"] == "bob"
         # Nested binary payloads must arrive as base64 strings, not raw bytes.
+        # No plaintext wrap secret (the old ``temp_key``) may appear.
         nested = key_distribution["encrypted_key_data"]
-        assert isinstance(nested["temp_key"], str)
-        assert isinstance(nested["encrypted_group_key"], str)
+        assert nested["scheme"] == "ecies-p256"
+        for field in ("iv", "ciphertext", "tag", "ephemeral_public_key"):
+            assert isinstance(nested[field], str)
+        assert "temp_key" not in nested
+        assert "encrypted_group_key" not in nested
 
         message = "رسالة سرية بين الفريق"
         resp = api_client.post(

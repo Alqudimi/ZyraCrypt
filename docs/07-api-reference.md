@@ -951,7 +951,23 @@ plaintext = group.decrypt_group_message(encrypted, "bob")
 
 #### `get_group_info(group_id)` / `export_group_key_for_member(group_id, member_id, member_public_key)`
 
-معلومات المجموعة / تصدير مفتاح المجموعة لعضو مُغلّفًا بمفتاحه العام.
+معلومات المجموعة / تصدير مفتاح المجموعة لعضو مُغلّفًا بمفتاحه العام. منذ
+جولة 2026-12-20 التغليف **حقيقي**: الحمولة تُغلق بـ AES-256-GCM تحت مفتاح
+تغليف عشوائي يصل للعضو عبر تشفير غير متماثل فقط — لمفتاح EC عام (أي منحنى
+معياري) ECIES عبر ECDH زائف + HKDF-SHA256 مع نشر المفتاح العام الزائف
+(`ephemeral_public_key`)، ولمفتاح RSA عام مغلّف RSA-OAEP (MGF1/SHA-256)
+(`encrypted_wrap_key`). الحقل الناتج `scheme` يساوي `ecies-p256` أو
+`rsa-oaep-envelope`، ولا يوجد أي سر نصي في الحمولة (أُزيل `temp_key` القديم).
+قبل 2.8.3 كان مفتاح التغليف يُعاد بجوار الحمولة دون تشفير —
+المستخدمون الذين يعتمدون على هذا الحقل غير الآمن يجب أن يحدّثوا عملاءهم.
+
+#### `decrypt_exported_group_key(encrypted_key_data, member_private_key)`
+
+دالة على مستوى الوحدة تفك غلاف التصدير لدى العضو: تفتح مغلّف RSA-OAEP بالمفتاح
+الخاص أو تشتق مفتاح التغليف عبر ECDH الزائف + HKDF (بنفس `info`)، ثم تفك
+AES-256-GCM وتعيد الحمولة: `group_master_key` (hex) و`key_version`
+و`group_id`. **الخطأ:** مخطط مجهول أو مفاتيح غير مطابقة → `ValueError`؛
+مفتاح خاص خاطئ أو حمولة عبثت → `InvalidTag` أو خطأ فك RSA.
 
 ---
 

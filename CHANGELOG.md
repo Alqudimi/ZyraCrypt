@@ -39,6 +39,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Sphinx `api.rst`, CLI rows/console blocks updated in both READMEs, and
   a doctor step in `examples/cli_demo.sh`.
 
+### Security
+- **Group-key export now really uses the member's public key**
+  (`advanced_features/group_e2e_encryption.py`, found by the 2026-12-20
+  security round). `export_group_key_for_member()` used to ignore the
+  `member_public_key` argument and return a fresh AES wrap key *in plaintext*
+  (`temp_key`) next to the AES-GCM-sealed group key, so anyone who could read
+  the response could unwrap the group master key — while the docs promised
+  public-key wrapping. The payload is now sealed with AES-256-GCM under a
+  random wrap key that reaches the member exclusively through real
+  public-key cryptography: EC public keys (any named curve) use ECIES
+  (ephemeral ECDH + HKDF-SHA256 with a purpose-bound `info`, ephemeral public
+  key published as `ephemeral_public_key`), RSA public keys use an
+  RSA-OAEP (MGF1/SHA-256) envelope (`encrypted_wrap_key`). The result carries
+  a `scheme` field (`ecies-p256` / `rsa-oaep-envelope`) and no plaintext
+  secret; `temp_key` is gone. Public keys are accepted as PEM/DER bytes,
+  PEM strings or loaded key objects and are strictly validated (garbage or
+  non-EC/RSA keys raise `ValueError`). New module-level
+  `decrypt_exported_group_key()` unwraps on the member side. The HTTP route
+  `/api/groups/<id>/key-export/<member>` keeps returning base64-encoded
+  fields (`_decode_binary_data` learned the new field names). Pinned by
+  `tests/test_group_key_wrap_2026_12_20.py`: ECIES/RSA round trips (PEM, DER
+  and loaded objects), a P-384 key, plaintext-secret absence, unknown
+  scheme/key-type mismatch/unknown scheme failures, wrong-key `InvalidTag`,
+  key-distribution guard rails and a full Flask-route export→unwrap
+  round trip. **Behaviour change**: consumers of the old insecure
+  `temp_key` field must migrate to the wrapped schemes.
+
+### Tests
+- **2026-12-20 quality round** — full-suite coverage 76% → **86%**
+  (missing statements 1509 → 882): `group_e2e_api` 2% → 92%,
+  `group_e2e_encryption` 32% → 95%, `steganography_unit` 12% → 97%,
+  `enhanced_kdf` 46% → 97%, `kms_provider` 33% → 82%. New
+  `tests/test_coverage_round_2026_12_20.py` covers every KDF secure-defaults
+  branch (incl. the iteration-less HKDF), `benchmark_kdf` tuning with the
+  PBKDF2 iteration floor, the full `PAKEProtocol`
+  registration/authentication flow (happy path, deterministic re-auth,
+  wrong password, tampered records) and the group-E2E API validation
+  branches (per-route 400s, message-not-found 404, base64 passthrough).
+  Real-user acceptance verified by building the wheel and exercising it in
+  a clean venv: import, text+file round trips, wrong-password rejection,
+  all CLI commands incl. `doctor --json`, and all five `examples/` scripts.
+  `pip-audit` on the clean-venv dependency tree: **no known
+  vulnerabilities**; `bandit -r zyracrypt`: clean. Suite: **727 passed +
+  4 skipped** (PQC auto-skips without liboqs).
+
 
 ## [2.8.3] — 2026-12-19
 

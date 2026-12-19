@@ -780,3 +780,23 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 
 *(append one line per completed session — date, what, version if released)*
+- **2026-12-20** — test & quality round (2/3): suite green on first run
+  (640 passed + 4 justified PQC skips); security audit of the last five
+  commits clean (the new `doctor` module has no subprocess calls and never
+  touches key material, CI workflows intact, `bandit -r zyracrypt` clean)
+  and `pip-audit` on the real dependency tree (verified in a clean-venv
+  install of the built wheel) found **no known vulnerabilities**;
+  real-user acceptance passed (clean venv: import, SimpleCrypt text+file
+  round trips, wrong-password rejection, the full CLI incl.
+  `doctor --json`, and all five `examples/` scripts). **Security fix**:
+  `GroupE2EEncryption.export_group_key_for_member()` ignored the member
+  public key and shipped the AES wrap key in plaintext (`temp_key`) — the
+  group key is now genuinely wrapped (ECIES for EC keys, RSA-OAEP envelope
+  for RSA keys, a `scheme` field, strict key validation and the new
+  member-side `decrypt_exported_group_key()` helper; the insecure
+  `temp_key` field is gone). **Coverage 76% → 86%** (group_e2e_api
+  2% → 92%, group_e2e_encryption 32% → 95%, steganography 12% → 97%,
+  enhanced_kdf 46% → 97%, kms_provider 33% → 82%) with 87 new tests
+  incl. the PAKE registration/auth happy and failure paths. Suite:
+  **727 passed + 4 skipped**. No PyPI release in this round (3/3 owns
+  releases — the version stays 2.8.3 until then).
