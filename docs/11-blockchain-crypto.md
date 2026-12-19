@@ -226,7 +226,9 @@ print(f"\nالسلسلة صحيحة: {is_valid} ✓")
 
 ```python
 from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
+from zyracrypt.advanced_features.blockchain_cryptography_functions import BlockchainCryptographyFunctions
 import json
+import time
 
 class SignedTransaction:
     def __init__(self):
@@ -248,7 +250,7 @@ class SignedTransaction:
         transaction_bytes = transaction_json.encode('utf-8')
         
         # التوقيع
-        signature = self.asymmetric.sign_ecdsa(
+        signature = self.asymmetric.sign_ecc(
             sender_private_key,
             transaction_bytes
         )
@@ -281,7 +283,7 @@ class SignedTransaction:
         transaction_bytes = transaction_json.encode('utf-8')
         
         # التحقق من التوقيع
-        is_valid = self.asymmetric.verify_ecdsa(
+        is_valid = self.asymmetric.verify_ecc(
             sender_public_key,
             transaction_bytes,
             signature
@@ -292,9 +294,11 @@ class SignedTransaction:
 # الاستخدام
 tx_system = SignedTransaction()
 
-# توليد مفاتيح للمرسل
+# توليد مفاتيح للمرسل (ECC P-256)
+from cryptography.hazmat.primitives.asymmetric import ec
+
 asymmetric = AsymmetricEncryption()
-sender_private, sender_public = asymmetric.generate_ecdsa_keypair(curve="P-256")
+sender_private, sender_public = asymmetric.generate_ecc_key_pair(curve=ec.SECP256R1())
 
 # إنشاء معاملة موقعة
 signed_tx = tx_system.create_signed_transaction(
@@ -412,6 +416,7 @@ print(f"\nالسلسلة صحيحة: {is_valid} ✓")
 
 ```python
 from zyracrypt.advanced_features.threshold_multisig_enhanced import MultisigManager, ThresholdScheme
+from zyracrypt.advanced_features.blockchain_cryptography_functions import BlockchainCryptographyFunctions
 
 class MultisigTransaction:
     def __init__(self):
@@ -455,7 +460,7 @@ wallet = multisig_tx.create_multisig_wallet(participants, threshold=3)
 
 print(f"محفظة متعددة التوقيع:")
 print(f"  المعرّف: {wallet.key_id}")
-print(f"  العتبة: {wallet.threshold} من {wallet.total_participants}")
+print(f"  العتبة: {wallet.threshold} من {wallet.total_shares}")
 print(f"  المشاركون: {', '.join(participants)}")
 
 # إنشاء معاملة

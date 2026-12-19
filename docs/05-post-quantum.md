@@ -70,7 +70,7 @@ if ds is not None:
     signing_key, verifying_key = ds.generate_keypair()
 
     # توقيع رسالة
-    message = b"وثيقة مهمة تحتاج توقيع كمي آمن"
+    message = "وثيقة مهمة تحتاج توقيع كمي آمن".encode("utf-8")
     signature = ds.sign(signing_key, message)
 
     # التحقق من التوقيع
@@ -95,10 +95,10 @@ if ds is not None:
 ### تبادل المفاتيح الهجين
 
 ```python
-from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine, SecurityLevel
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
-# إنشاء محرك التشفير الهجين
-engine = HybridPQCEngine(security_level=SecurityLevel.LEVEL_128)
+# إنشاء محرك التشفير الهجين (المستوى بالبايتات: 128 أو 192 أو 256)
+engine = HybridPQCEngine(security_level=128)
 
 # توليد أزواج مفاتيح هجينة
 public_keys, private_keys = engine.generate_hybrid_keypair()
@@ -121,7 +121,7 @@ print(f"السر المدمج (hex): {key_material.combined_shared_secret.hex()}
 ```python
 from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
-engine = HybridPQCEngine(security_level=SecurityLevel.LEVEL_192)
+engine = HybridPQCEngine(security_level=192)
 
 # توليد أزواج مفاتيح هجينة للتوقيع
 sig_public, sig_private = engine.generate_hybrid_signature_keypair()
@@ -131,11 +131,11 @@ print(f"  مفتاح كلاسيكي (ECDSA): موجود")
 print(f"  مفتاح كمي (Dilithium): موجود")
 
 # التوقيع
-message = b"عقد مهم يحتاج أمان مستقبلي"
+message = "عقد مهم يحتاج أمان مستقبلي".encode("utf-8")
 signatures = engine.hybrid_sign(sig_private, message)
 
-print(f"\nالتوقيع الكلاسيكي: {len(signatures.classical_signature)} بايت")
-print(f"التوقيع الكمي: {len(signatures.pq_signature)} بايت")
+print(f"\nالتوقيع الكلاسيكي: {len(signatures['classical'])} بايت")
+print(f"التوقيع الكمي: {len(signatures['pq'])} بايت")
 
 # التحقق
 is_valid = engine.hybrid_verify(sig_public, message, signatures)
@@ -152,7 +152,8 @@ print("\nمعلومات التشفير الهجين:")
 print(f"  مستوى الأمان: {info['security_level']} بت")
 print(f"  الخوارزمية الكلاسيكية: {info['classical_algorithm']}")
 print(f"  الخوارزمية الكمية: {info['pq_algorithm']}")
-print(f"  دالة دمج المفاتيح: {info['kdf']}")
+print(f"  توافق FIPS: {info['fips_compliance']}")
+print(f"  مكتبة PQC: {info['library_used']}")
 ```
 
 ## مستويات الأمان
@@ -197,7 +198,7 @@ alice_public, alice_private = hybrid_engine.generate_hybrid_keypair()
 bob_public, bob_private = hybrid_engine.generate_hybrid_keypair()
 
 # أليس تشفر رسالة لبوب
-message = b"رسالة سرية مستقبلية الأمان"
+message = "رسالة سرية مستقبلية الأمان".encode("utf-8")
 
 # تبادل مفتاح هجين
 key_material = hybrid_engine.hybrid_key_exchange(bob_public)
@@ -241,12 +242,12 @@ document_bytes = json.dumps(document, ensure_ascii=False).encode('utf-8')
 # توقيع المستند
 signatures = engine.hybrid_sign(private_key, document_bytes)
 
-# حفظ المستند الموقع
+# حفظ المستند الموقع (التوقيعات قاموس بمفتاحي classical وpq)
 signed_document = {
     'document': document,
-    'classical_signature': signatures.classical_signature.hex(),
-    'pq_signature': signatures.pq_signature.hex(),
-    'timestamp': signatures.timestamp
+    'classical_signature': signatures['classical'].hex(),
+    'pq_signature': signatures['pq'].hex(),
+    'timestamp': datetime.now().isoformat(),
 }
 
 print("تم توقيع المستند بأمان هجين!")
@@ -285,7 +286,7 @@ def create_quantum_safe_backup(data, backup_name):
         "AES-GCM"
     )
     
-    # حفظ النسخة الاحتياطية
+    # حفظ النسخة الاحتياطية (المفاتيح الخاصة قاموس بمفتاحي classical وpq)
     backup_data = {
         'name': backup_name,
         'algorithm': algo,
@@ -293,15 +294,15 @@ def create_quantum_safe_backup(data, backup_name):
         'ciphertext': ciphertext.hex(),
         'tag': tag.hex(),
         'private_keys': {
-            'classical': private_keys.classical_private.hex(),
-            'pq': private_keys.pq_private.hex()
+            'classical': private_keys['classical'].hex(),
+            'pq': private_keys['pq'].hex(),
         }
     }
     
     return backup_data
 
 # الاستخدام
-important_data = b"بيانات مهمة جداً للحفظ 100 سنة"
+important_data = "بيانات مهمة جداً للحفظ 100 سنة".encode("utf-8")
 backup = create_quantum_safe_backup(important_data, "backup_2024")
 
 print(f"تم إنشاء نسخة احتياطية آمنة كمياً: {backup['name']}")
@@ -351,12 +352,15 @@ hybrid_engine = HybridPQCEngine(security_level=192)
 ### 2. خطط للمستقبل
 
 ```python
-# للبيانات التي ستبقى مشفرة > 10 سنوات
-# استخدم مستوى أمان أعلى
-if data_lifetime_years > 10:
-    security_level = 256
-else:
-    security_level = 192
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+
+# مثال قابل للتشغيل: عمر البيانات المتوقع يحدد المستوى
+data_lifetime_years = 15  # أرشيف قانوني يبقى 15 سنة
+
+# للبيانات التي ستبقى مشفرة > 10 سنوات استخدم مستوى أمان أعلى
+security_level = 256 if data_lifetime_years > 10 else 192
+engine = HybridPQCEngine(security_level=security_level)
+print(f"مستوى الأمان المختار: {security_level} بت")
 ```
 
 ### 3. احتفظ بنسخ احتياطية من المفاتيح

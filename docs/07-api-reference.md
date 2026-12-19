@@ -237,6 +237,8 @@ print(format_diagnostics(collect_diagnostics()))
 #### `__init__()`
 
 ```python
+from zyracrypt import EncryptionFramework
+
 framework = EncryptionFramework()
 ```
 
@@ -257,8 +259,11 @@ framework = EncryptionFramework()
 
 **مثال:**
 ```python
+import os
+
+key = os.urandom(32)  # 32 بايت لـ AES-256
 algo, iv, ciphertext, tag = framework.encrypt(
-    b"بيانات سرية", 
+    "بيانات سرية".encode("utf-8"), 
     key, 
     "AES-GCM"
 )
@@ -315,18 +320,20 @@ stream = StreamingEncryption(os.urandom(32))     # مفتاح خام 256 بت
 
 **مثال كامل:**
 ```python
+import os
 from zyracrypt import StreamingEncryption
 from zyracrypt.core_cryptography.streaming_encryption import (
     StreamAuthenticationError,
     StreamFormatError,
 )
 
+encryption_key_32_bytes = os.urandom(32)
 enc = StreamingEncryption(encryption_key_32_bytes)
-meta = enc.encrypt_file("movie.iso", "movie.iso.zcs")     # أو encrypt_stream(reader, writer)
+meta = enc.encrypt_file("backup.tar", "backup.tar.zcs")   # أو encrypt_stream(reader, writer)
 
 try:
     dec = StreamingEncryption(encryption_key_32_bytes).decrypt_file(
-        "movie.iso.zcs", "movie.iso"
+        "backup.tar.zcs", "backup.tar.out"
     )
     print(dec["plaintext_bytes"], "bytes verified chunk by chunk")
 except StreamAuthenticationError:
@@ -457,8 +464,8 @@ pd = PlausibleDeniability()
 key = os.urandom(32)  # أو SimpleCrypt.generate_key()
 
 combined = pd.create_hidden_layer(
-    real_data=b"البيانات الحقيقية السرية",
-    fake_data=b"قائمة مشتريات: حليب، خبز، شاي",
+    real_data="البيانات الحقيقية السرية".encode("utf-8"),
+    fake_data="قائمة مشتريات: حليب، خبز، شاي".encode("utf-8"),
     key=key,
 )
 ```
@@ -481,12 +488,16 @@ combined = pd.create_hidden_layer(
 
 **مثال:**
 ```python
+fake = "قائمة مشتريات: حليب، خبز، شاي".encode("utf-8")
 real = pd.reveal_hidden_layer(combined, key, fake_data_length=len(fake))
+assert real == "البيانات الحقيقية السرية".encode("utf-8")
 
 # أي عبث يُكتشف:
 combined_tampered = combined[:-1] + bytes([combined[-1] ^ 1])
-pd.reveal_hidden_layer(combined_tampered, key, len(fake))
-# -> ValueError: Hidden layer authentication failed
+try:
+    pd.reveal_hidden_layer(combined_tampered, key, len(fake))
+except ValueError as exc:
+    print(f"تم رفض البيانات المعبثة كما هو متوقع: {exc}")
 ```
 
 **عشوائية الناتج:** نفس المدخلات تنتج ناتجًا مختلفًا في كل استدعاء (IV عشوائي) — سلوك مقصود يمنع مطابقة الأنماط.
@@ -609,32 +620,53 @@ new_envelope = mgr.migrate_encrypted_data(envelope, wrapping_key=wrapping_key)
 #### `__init__()`
 
 ```python
+from zyracrypt.key_management.key_manager import KeyManager
+
 key_manager = KeyManager()
 ```
 
-**الخصائص:**
-- `key_generator`: مولد المفاتيح
-- `key_store`: مخزن المفاتيح
-- `key_exchange`: تبادل المفاتيح
+**الخصائص والدوال الرئيسية:**
+- `derive_key_from_password(password, salt, kdf_type="Argon2"|"PBKDF2"|"scrypt", length=32) -> bytes`
+- `generate_and_store_symmetric_key(...)` / `get_symmetric_key(key_id)`
+- `generate_ecdh_key_pair(...)` / `derive_shared_secret_ecdh(...)`
+- `generate_dh_parameters(...)` / `generate_dh_key_pair(...)` / `derive_shared_secret_dh(...)`
+- `generate_pqc_key_pair(...)` / `simulate_qkd(...)`
+- `delete_key(key_id)`
 
 ---
 
 ### KeyGenerator
 
-توليد واشتقاق المفاتيح.
+توليد واشتقاق المفاتيح (من `zyracrypt.key_management.key_generator`).
 
-#### `derive_key_from_password(password, algorithm="argon2", key_length=32, salt=None)`
+#### `generate_symmetric_key(length=32) -> bytes`
 
-اشتقاق مفتاح من كلمة مرور.
+توليد مفتاح متماثل عشوائي.
 
-**المعاملات:**
-- `password` (str): كلمة المرور
-- `algorithm` (str): الخوارزمية ("argon2", "scrypt", "pbkdf2")
-- `key_length` (int): طول المفتاح بالبايتات
-- `salt` (bytes, optional): الملح (يتم توليده تلقائياً)
+#### `derive_key_argon2(password: bytes, salt: bytes, length=32) -> bytes`
 
-**القيمة المرجعة:**
-- dict: {'key': bytes, 'salt': bytes, 'algorithm': str}
+اشتقاق مفتاح بكلمة مرور عبر Argon2id.
+
+#### `derive_key_scrypt(password: bytes, salt: bytes, n=16384, r=8, p=1, length=32) -> bytes`
+
+اشتقاق مفتاح بكلمة مرور عبر scrypt.
+
+#### `derive_key_pbkdf2(password: bytes, salt: bytes, iterations=100000, length=32) -> bytes`
+
+اشتقاق مفتاح بكلمة مرور عبر PBKDF2-HMAC.
+
+**ملاحظة:** الملح يُولّده المستدعي عبر `os.urandom(16)` ويُحفظ مع البيانات المشفرة — الأنواع الثلاثة تأخذ كلمة المرور كبايتات (`password.encode("utf-8")`).
+
+**مثال:**
+```python
+import os
+from zyracrypt.key_management.key_generator import KeyGenerator
+
+key_gen = KeyGenerator()
+salt = os.urandom(16)
+key = key_gen.derive_key_argon2("كلمة-مرور-قوية".encode("utf-8"), salt, length=32)
+print(len(key))  # 32
+```
 
 ---
 
@@ -659,18 +691,12 @@ key_manager = KeyManager()
 **الثوابت:**
 
 ```python
-class KDFAlgorithm(Enum):
-    ARGON2ID = "argon2id"
-    ARGON2I = "argon2i"
-    SCRYPT = "scrypt"
-    PBKDF2_SHA256 = "pbkdf2_sha256"
-    PBKDF2_SHA512 = "pbkdf2_sha512"
-    HKDF_SHA256 = "hkdf_sha256"
+from zyracrypt.key_management.enhanced_kdf_password import KDFAlgorithm, SecurityProfile
 
-class SecurityProfile(Enum):
-    INTERACTIVE = "interactive"      # للتطبيقات التفاعلية
-    SENSITIVE = "sensitive"          # للبيانات الحساسة
-    PARANOID = "paranoid"            # لأقصى أمان
+print([m.name for m in KDFAlgorithm])
+# ['ARGON2ID', 'ARGON2I', 'SCRYPT', 'PBKDF2_SHA256', 'PBKDF2_SHA512', 'HKDF_SHA256']
+print([m.name for m in SecurityProfile])
+# ['INTERACTIVE', 'SENSITIVE', 'PARANOID']
 ```
 
 #### `verify_derived_key(password, derived_material)`
@@ -734,11 +760,10 @@ class SecurityProfile(Enum):
 **الثوابت:**
 
 ```python
-class KeyStorageLevel(Enum):
-    STANDARD = "standard"                    # Software-based encryption
-    HSM_BACKED = "hsm_backed"                # Hardware Security Module
-    FIPS_VALIDATED = "fips_validated"        # FIPS 140-2 Level 3
-    QUANTUM_RESISTANT = "quantum_resistant"  # Post-quantum algorithms
+from zyracrypt.key_management.envelope_encryption_kms import KeyStorageLevel
+
+print([m.name for m in KeyStorageLevel])
+# ['STANDARD', 'HSM_BACKED', 'FIPS_VALIDATED', 'QUANTUM_RESISTANT']
 ```
 
 #### `encrypt_with_wrapped_key(wrapped_key, plaintext)`
@@ -978,16 +1003,18 @@ AES-256-GCM وتعيد الحمولة: `group_master_key` (hex) و`key_version`
 #### `__init__(enclave_type=EnclaveType.SOFTWARE_ENCLAVE)`
 
 ```python
+from zyracrypt.advanced_features.secure_mpc_enclaves import SecureEnclave, EnclaveType
+
 enclave = SecureEnclave(EnclaveType.SOFTWARE_ENCLAVE)
 ```
 
 **الثوابت:**
 
 ```python
-class EnclaveType(Enum):
-    SOFTWARE_ENCLAVE = "software"
-    HARDWARE_ENCLAVE = "hardware"
-    TEE_ENCLAVE = "tee"  # Trusted Execution Environment
+from zyracrypt.advanced_features.secure_mpc_enclaves import EnclaveType
+
+print([m.name for m in EnclaveType])
+# ['SOFTWARE_ENCLAVE', 'HARDWARE_ENCLAVE', 'TEE_ENCLAVE']
 ```
 
 #### `store_secret(secret_id, secret_data)`
@@ -998,9 +1025,9 @@ class EnclaveType(Enum):
 
 استرجاع سر.
 
-#### `secure_computation(computation_function, input_secret_id, output_secret_id)`
+#### `secure_computation(function, input_key, output_key)`
 
-تنفيذ حساب آمن.
+تنفيذ حساب آمن (الدالة تتحقق `Callable[[bytes], bytes]` وتُستدعى على السر المخزّن بمعرّف `input_key` ويُخزّن الناتج بمعرّف `output_key`).
 
 #### `get_attestation()`
 
@@ -1022,18 +1049,19 @@ class EnclaveType(Enum):
 #### `__init__(security_level: int = 128)`
 
 ```python
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+
 engine = HybridPQCEngine(security_level=128)  # 128 / 192 / 256
 ```
 
 **الثوابت:**
 
 ```python
-@dataclass
-class SecurityLevel:            # إعدادات كل مستوى
-    classical: str              # مثال: "secp256r1"
-    pq: str                     # مثال: "ML-KEM-768"
-    security_bits: int
-    hybrid: bool
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import SecurityLevel
+import dataclasses
+
+print([f.name for f in dataclasses.fields(SecurityLevel)])
+# ['classical_curve', 'pq_algorithm', 'security_bits', 'fips_compliance']
 ```
 
 #### `generate_hybrid_keypair()`
@@ -1075,28 +1103,36 @@ class SecurityLevel:            # إعدادات كل مستوى
 
 الحماية من الهجمات الجانبية.
 
-#### `constant_time_compare(a, b)` (static)
+#### `secure_compare(a, b)`
 
-مقارنة آمنة بوقت ثابت.
+مقارنة آمنة بوقت ثابت (دالة كائن).
 
 ```python
-is_equal = SideChannelGuard.constant_time_compare(secret1, secret2)
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+
+guard = SideChannelGuard()
+secret1 = "قيمة-سرية".encode("utf-8")
+secret2 = "قيمة-سرية".encode("utf-8")
+is_equal = guard.secure_compare(secret1, secret2)
 ```
 
-#### `secure_random(length)` (static)
+#### `secure_random(size)`
 
-توليد بيانات عشوائية آمنة.
+توليد بيانات عشوائية آمنة (الحجم بالبايت إلزامي).
 
 ```python
-random_bytes = SideChannelGuard.secure_random(32)
+random_bytes = guard.secure_random(32)
 ```
 
-#### `secure_zero_memory(data)` (static)
+#### مسح الذاكرة الآمن
 
-مسح آمن من الذاكرة.
+مسح البايتات الحساسة من الذاكرة عبر `ConstantTimeOperations.secure_zero` (دالة صنفية تأخذ `bytearray`):
 
 ```python
-SideChannelGuard.secure_zero_memory(sensitive_data)
+from zyracrypt.advanced_features.side_channel_protection import ConstantTimeOperations
+
+sensitive_data = bytearray("كلمة-مرور".encode("utf-8"))
+ConstantTimeOperations.secure_zero(sensitive_data)
 ```
 
 #### `PowerAnalysisProtection.power_masking_aes_operation(key, plaintext)` (static)
@@ -1372,34 +1408,32 @@ assert buffer == bytearray(len(buffer))   # كله أصفار الآن
 ### WrappedKey
 
 ```python
-@dataclass
-class WrappedKey:
-    metadata: KeyMetadata
-    encrypted_key: bytes
-    key_encryption_key_id: str
+from zyracrypt.key_management.envelope_encryption_kms import WrappedKey
+import dataclasses
+
+print([f.name for f in dataclasses.fields(WrappedKey)])
+# ['wrapped_key', 'wrapping_algorithm', 'metadata', 'integrity_check', 'envelope_version']
 ```
 
-### ThresholdKeypair
+### ThresholdKeyPair
 
 ```python
-@dataclass
-class ThresholdKeypair:
-    key_id: str
-    threshold: int
-    total_participants: int
-    shares: List[SecretShare]
-    public_verification_key: bytes
+from zyracrypt.advanced_features.threshold_multisig_enhanced import ThresholdKeyPair
+import dataclasses
+
+print([f.name for f in dataclasses.fields(ThresholdKeyPair)])
+# ['key_id', 'threshold', 'total_shares', 'scheme', 'public_key', 'shares', 'created_at', 'participants']
 ```
 
 ### HybridKeyMaterial
 
 ```python
-@dataclass
-class HybridKeyMaterial:
-    classical_shared_secret: bytes
-    pq_shared_secret: bytes
-    combined_shared_secret: bytes
-    algorithm_info: Dict[str, Any]
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridKeyMaterial
+import dataclasses
+
+print([f.name for f in dataclasses.fields(HybridKeyMaterial)])
+# ['classical_shared_secret', 'pq_shared_secret', 'combined_shared_secret', 'pq_ciphertext',
+#  'classical_public_key', 'pq_public_key', 'algorithm_info', 'timestamp', 'version']
 ```
 
 ---

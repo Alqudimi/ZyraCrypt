@@ -178,9 +178,10 @@ def should_rotate_key(key_created_date):
     age = datetime.now() - key_created_date
     return age > timedelta(days=90)
 
-# الاستخدام
+# الاستخدام (مثال قابل للتشغيل)
+key_creation_date = datetime.now() - timedelta(days=100)
 if should_rotate_key(key_creation_date):
-    new_key = manager.rotate_key(old_key)
+    print("حرّك المفتاح — تجاوز 90 يومًا")  # ثم راجع قسم تدوير المفاتيح في دليل 03
 ```
 
 ### كيف أتعامل مع كلمات المرور؟
@@ -199,11 +200,12 @@ from zyracrypt.key_management.enhanced_kdf_password import SecurePasswordStore
 
 password_store = SecurePasswordStore()
 
-# تخزين (تجزئة)
-password_hash = password_store.hash_password("user_password")
+# تخزين (تجزئة) — المخزن يرفض كلمات المرور الضعيفة
+# (تشترط حروفًا كبيرة وأرقامًا وإنتروبيا ≥ 50 بت)
+password_hash = password_store.hash_password("User-Secret-2024!")
 
 # التحقق
-is_valid = password_store.verify_password("user_password", password_hash)
+is_valid = password_store.verify_password("User-Secret-2024!", password_hash)
 ```
 
 ## أسئلة الأمان
@@ -213,16 +215,23 @@ is_valid = password_store.verify_password("user_password", password_hash)
 نعم، ZyraCrypt توفر حماية ضد الهجمات الجانبية:
 
 ```python
-from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import (
+    SideChannelGuard, ConstantTimeOperations,
+)
 
-# مقارنة وقت ثابت
-is_equal = SideChannelGuard.constant_time_compare(secret1, secret2)
+guard = SideChannelGuard()
+secret1 = "قيمة-سرية".encode("utf-8")
+secret2 = "قيمة-سرية".encode("utf-8")
+
+# مقارنة وقت ثابت (دالة كائن)
+is_equal = guard.secure_compare(secret1, secret2)
 
 # مسح آمن من الذاكرة
-SideChannelGuard.secure_zero_memory(sensitive_data)
+sensitive_data = bytearray("كلمة-مرور".encode("utf-8"))
+ConstantTimeOperations.secure_zero(sensitive_data)
 
-# توليد عشوائي آمن
-random_data = SideChannelGuard.secure_random(32)
+# توليد عشوائي آمن (الحجم بالبايت إلزامي)
+random_data = guard.secure_random(32)
 ```
 
 ### كيف أحمي من هجمات التوقيت (Timing Attacks)؟
@@ -230,16 +239,25 @@ random_data = SideChannelGuard.secure_random(32)
 استخدم مقارنات الوقت الثابت للأسرار:
 
 ```python
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+
+guard = SideChannelGuard()
+user_token = "user-session-token"
+stored_token = "user-session-token"
+
+def grant_access():
+    print("access granted")
+
 # ❌ خطر - عرضة لهجمات التوقيت
-if user_token == stored_token:
-    grant_access()  # ...
+# if user_token == stored_token:
+#     grant_access()
 
 # ✅ آمن - وقت ثابت
-if SideChannelGuard.constant_time_compare(
-    user_token.encode(), 
-    stored_token.encode()
+if guard.secure_compare(
+    user_token.encode(),
+    stored_token.encode(),
 ):
-    grant_access()  # ...
+    grant_access()
 ```
 
 ### ما هي أفضل ممارسات الأمان؟
@@ -319,17 +337,24 @@ keypair = threshold_ecdsa.generate_threshold_keypair(
 ### كيف أحسّن الأداء؟
 
 ```python
+from zyracrypt import EncryptionFramework
+from zyracrypt.key_management.enhanced_kdf_password import EnhancedKDF, KDFAlgorithm, SecurityProfile
+import os
+
+framework = EncryptionFramework()
+kdf = EnhancedKDF()
+data = "payload".encode("utf-8")
+key = os.urandom(32)
+
 # 1. اختر الخوارزمية المناسبة
 # للأجهزة المحمولة
 framework.encrypt(data, key, "ChaCha20")
 
 # 2. ضبط إعدادات KDF
-from zyracrypt.key_management.enhanced_kdf_password import SecurityProfile
-
 kdf.derive_key(
     password="password",
     algorithm=KDFAlgorithm.ARGON2ID,
-    security_profile=SecurityProfile.INTERACTIVE  # أسرع
+    security_profile=SecurityProfile.INTERACTIVE,  # أسرع
 )
 
 # 3. معالجة الملفات الكبيرة بأجزاء
@@ -338,6 +363,8 @@ def encrypt_chunked(file_path, chunk_size=1024*1024):
         while chunk := f.read(chunk_size):
             algo, iv, ct, tag = framework.encrypt(chunk, key, "AES-GCM")
             # معالجة الجزء...
+
+encrypt_chunked("large.bin")
 ```
 
 ### ما حجم الملف الأقصى للتشفير؟
@@ -373,7 +400,7 @@ from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 stego = SteganographyUnit()
 
 # إخفاء رسالة في صورة
-stego.embed_data('photo.jpg', b"رسالة سرية", 'stego_photo.jpg')
+stego.embed_data('photo.jpg', "رسالة سرية".encode("utf-8"), 'stego_photo.png')
 ```
 
 ### ما حجم البيانات التي يمكن إخفاؤها؟
@@ -390,8 +417,8 @@ stego.embed_data('photo.jpg', b"رسالة سرية", 'stego_photo.jpg')
 from zyracrypt.data_protection.compression_unit import CompressionUnit
 
 compressor = CompressionUnit()
-compressed = compressor.compress(large_data)
-stego.embed_data('photo.jpg', compressed, 'stego.jpg')
+compressed = compressor.compress_data("payload ".encode("utf-8") * 100)
+stego.embed_data('photo.jpg', compressed, 'stego.png')
 ```
 
 ## أسئلة التطوير

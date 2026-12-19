@@ -138,7 +138,7 @@ from zyracrypt import EncryptionFramework
 
 framework = EncryptionFramework()
 key = b"your-32-byte-key-here-for-aes256"   # 32 بايت = AES-256
-data = b"بيانات حساسة"
+data = "بيانات حساسة".encode("utf-8")
 
 algo, iv, ciphertext, tag = framework.encrypt(data, key, "AES-GCM")
 recovered = framework.decrypt(algo, key, iv, ciphertext, tag)

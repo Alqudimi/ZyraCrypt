@@ -24,51 +24,41 @@ print(f"مفتاح 256 بت: {key_256_bit.hex()}")
 
 ```python
 from zyracrypt.key_management.key_generator import KeyGenerator
+import os
 
 # إنشاء مولد المفاتيح
 key_gen = KeyGenerator()
 
-# كلمة المرور
-password = "كلمة-مرور-قوية-جداً-2024!"
+# كلمة المرور (تُمرَّر كبايتات)
+password = "كلمة-مرور-قوية-جداً-2024!".encode("utf-8")
+
+# الملح: عشوائي ولكل مفتاح، ويُحفظ مع البيانات المشفرة
+salt = os.urandom(16)
 
 # اشتقاق المفتاح باستخدام Argon2
-key_material = key_gen.derive_key_from_password(
-    password=password,
-    algorithm="argon2",
-    key_length=32  # 32 بايت
-)
+key = key_gen.derive_key_argon2(password, salt, length=32)  # 32 بايت
 
-# استخدام المفتاح
-key = key_material['key']
-salt = key_material['salt']  # احفظ الملح للاستخدام لاحقاً
+print(f"المفتاح المشتق: {key.hex()}")
 ```
 
 #### استخدام Scrypt
 
 ```python
-# اشتقاق المفتاح باستخدام Scrypt
-key_material = key_gen.derive_key_from_password(
-    password=password,
-    algorithm="scrypt",
-    key_length=32
-)
+# اشتقاق المفتاح باستخدام Scrypt (ملح جديد لكل مفتاح)
+salt_scrypt = os.urandom(16)
+key_scrypt = key_gen.derive_key_scrypt(password, salt_scrypt)  # n=16384, r=8, p=1 افتراضيًا
 
-key = key_material['key']
-salt = key_material['salt']
+print(f"مفتاح Scrypt: {key_scrypt.hex()}")
 ```
 
 #### استخدام PBKDF2
 
 ```python
-# اشتقاق المفتاح باستخدام PBKDF2
-key_material = key_gen.derive_key_from_password(
-    password=password,
-    algorithm="pbkdf2",
-    key_length=32
-)
+# اشتقاق المفتاح باستخدام PBKDF2 (ملح جديد لكل مفتاح)
+salt_pbkdf2 = os.urandom(16)
+key_pbkdf2 = key_gen.derive_key_pbkdf2(password, salt_pbkdf2, iterations=100_000)
 
-key = key_material['key']
-salt = key_material['salt']
+print(f"مفتاح PBKDF2: {key_pbkdf2.hex()}")
 ```
 
 ### 3. اشتقاق المفاتيح المتقدم مع Enhanced KDF
@@ -103,23 +93,20 @@ print(f"الخوارزمية: {algorithm.value}")
 
 ```python
 from zyracrypt.key_management.secure_key_store import SecureKeyStore
+import os
 
-# إنشاء مخزن مفاتيح
-key_store = SecureKeyStore("my_keystore")
+# إنشاء مخزن مفاتيح (ملف JSON ذري مع فحص سلامة عند التحميل)
+key_store = SecureKeyStore("my_keystore.json")
 
 # تخزين مفتاح
 key_id = "database_encryption_key"
-key_data = {
-    'key': os.urandom(32),
-    'created_at': '2024-01-01',
-    'purpose': 'تشفير قاعدة البيانات'
-}
+key_data = os.urandom(32)
 
 key_store.store_key(key_id, key_data)
 
 # استرجاع المفتاح
-retrieved_key = key_store.retrieve_key(key_id)
-print(f"المفتاح المسترجع: {retrieved_key['key'].hex()}")
+retrieved_key = key_store.get_key(key_id)
+print(f"المفتاح المسترجع: {retrieved_key.hex()}")
 
 # حذف المفتاح
 key_store.delete_key(key_id)
@@ -182,10 +169,10 @@ for key in all_keys:
 loaded_key = secure_store.load_key(key_id)
 print(f"تم تحميل المفتاح: {loaded_key.metadata.key_id}")
 
-# الحصول على معلومات المفتاح
-info = secure_store.get_key_info(key_id)
-print(f"تاريخ الإنشاء: {info['created_at']}")
-print(f"آخر استخدام: {info['last_used']}")
+# الحصول على معلومات المفتاح من ميتاداتا الغلاف
+info = manager.get_key_info(loaded_key)
+print(f"الغرض: {info['purpose']}")
+print(f"الإصدار: {info['version']}")
 ```
 
 ## تدوير المفاتيح (Key Rotation)
@@ -197,8 +184,8 @@ from zyracrypt.key_management.envelope_encryption_kms import EnvelopeEncryptionM
 
 manager = EnvelopeEncryptionManager()
 
-# المفتاح الحالي
-old_key_id = "encryption_key_v1"
+# المفتاح الحالي (المخزَّن في القسم السابق)
+old_key_id = key_id
 old_wrapped_key = secure_store.load_key(old_key_id)
 
 # تدوير المفتاح
@@ -275,8 +262,8 @@ for pwd in passwords:
     
     print(f"\nكلمة المرور: {pwd}")
     print(f"صالحة: {result['valid']}")
-    print(f"القوة: {result['strength']}")
-    print(f"النقاط: {result['score']}/100")
+    print(f"درجة القوة: {result['strength_score']}/100")
+    print(f"الإنتروبيا: {result['entropy_bits']:.1f} بت")
     
     if not result['valid']:
         print(f"الأخطاء: {', '.join(result['errors'])}")
@@ -289,21 +276,15 @@ from zyracrypt.key_management.enhanced_kdf_password import PasswordValidator
 
 validator = PasswordValidator()
 
-# توليد كلمة مرور قوية
-strong_password = validator.generate_secure_password(
-    length=24,  # 24 حرف
-    use_symbols=True,
-    use_numbers=True,
-    use_uppercase=True,
-    use_lowercase=True
-)
+# توليد كلمة مرور قوية (الرموز تُضمَّن افتراضيًا)
+strong_password = validator.generate_secure_password(length=24, include_symbols=True)
 
 print(f"كلمة مرور تم توليدها: {strong_password}")
 
 # التحقق من القوة
 validation = validator.validate_password(strong_password)
-print(f"القوة: {validation['strength']}")
-print(f"النقاط: {validation['score']}/100")
+print(f"درجة القوة: {validation['strength_score']}/100")
+print(f"الإنتروبيا: {validation['entropy_bits']:.1f} بت")
 ```
 
 ### 3. تخزين كلمات المرور
@@ -314,8 +295,8 @@ from zyracrypt.key_management.enhanced_kdf_password import SecurePasswordStore
 # إنشاء مخزن كلمات المرور
 password_store = SecurePasswordStore()
 
-# تخزين كلمة مرور
-user_password = "كلمة-مرور-المستخدم-123!"
+# تخزين كلمة مرور (المخزن يرفض كلمات المرور الضعيفة — تحتاج حروفًا كبيرة وأرقامًا وإنتروبيا كافية)
+user_password = "User-Secret-2024!"
 hashed_password = password_store.hash_password(user_password)
 
 print(f"Hash المخزن: {hashed_password[:50]}...")
@@ -335,30 +316,36 @@ print(f"كلمة مرور خاطئة: {is_wrong}")
 
 ```python
 from zyracrypt.key_management.key_manager import KeyManager
+import os
 
-# إنشاء مدير المفاتيح الشامل
+# إنشاء مدير المفاتيح الموحد
 key_manager = KeyManager()
 
-# توليد مفتاح من كلمة مرور
+# اشتقاق مفتاح من كلمة مرور (Argon2 — ملح عشوائي لكل مفتاح)
 password = "كلمة-مرور-رئيسية-2024!"
-derived_key = key_manager.key_generator.derive_key_from_password(
+salt = os.urandom(16)
+derived_key = key_manager.derive_key_from_password(
     password=password,
-    algorithm="argon2"
+    salt=salt,
+    kdf_type="Argon2",
+    length=32,
 )
 
-# تخزين المفتاح
+# تخزين المفتاح في مخزن آمن
+from zyracrypt.key_management.secure_key_store import SecureKeyStore
+
+key_store = SecureKeyStore("master_keys.json")
 key_id = "master_encryption_key"
-key_manager.key_store.store_key(key_id, derived_key)
+key_store.store_key(key_id, derived_key)
 
 # استرجاع واستخدام المفتاح
-stored_key = key_manager.key_store.retrieve_key(key_id)
-encryption_key = stored_key['key']
+encryption_key = key_store.get_key(key_id)
 
 # استخدام المفتاح للتشفير
 from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
-plaintext = b"بيانات سرية"
+plaintext = "بيانات سرية".encode("utf-8")
 algo, iv, ciphertext, tag = framework.encrypt(plaintext, encryption_key, "AES-GCM")
 ```
 
@@ -368,27 +355,28 @@ algo, iv, ciphertext, tag = framework.encrypt(plaintext, encryption_key, "AES-GC
 
 ```python
 # 1. استخدم Argon2 لاشتقاق المفاتيح من كلمات المرور
-key_material = key_gen.derive_key_from_password(
-    password=password,
-    algorithm="argon2"
-)
+key = key_gen.derive_key_argon2(password, salt, length=32)
 
-# 2. احفظ الملح (Salt) مع البيانات المشفرة
+# 2. احفظ الملح مع البيانات المشفرة (هنا بصيغة hex)
 stored_data = {
-    'salt': salt,
-    'ciphertext': ciphertext,
-    'iv': iv,
-    'tag': tag
+    'salt': salt.hex(),
+    'ciphertext': ciphertext.hex(),
+    'iv': iv.hex(),
+    'tag': tag.hex(),
 }
 
-# 3. دوّر المفاتيح بانتظام (كل 90 يوم مثلاً)
-if days_since_creation > 90:
-    new_key = rotate_key(old_key)
+# 3. دوّر المفاتيح بانتظام (كل 90 يوم مثلاً) — انظر قسم تدوير المفاتيح أعلاه
 
-# 4. استخدم مستويات أمان مختلفة حسب الحساسية
-high_security_key = manager.generate_data_encryption_key(
+# 4. استخدم مستويات تخزين مختلفة حسب الحساسية
+from zyracrypt.key_management.envelope_encryption_kms import (
+    EnvelopeEncryptionManager,
+    KeyStorageLevel,
+)
+
+manager = EnvelopeEncryptionManager()
+high_security_key_id, high_security_key = manager.generate_data_encryption_key(
     purpose="financial_data",
-    security_level=KeyStorageLevel.FIPS_VALIDATED
+    security_level=KeyStorageLevel.FIPS_VALIDATED,
 )
 ```
 
@@ -415,18 +403,21 @@ API_KEY = "hardcoded_key_123"  # ❌ خطير جداً!
 ```python
 from zyracrypt.key_management.key_manager import KeyManager
 from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+import os
 
 class UserDataEncryptor:
     def __init__(self, master_password):
         self.key_manager = KeyManager()
         self.framework = EncryptionFramework()
         
-        # اشتقاق مفتاح رئيسي
-        key_data = self.key_manager.key_generator.derive_key_from_password(
+        # اشتقاق مفتاح رئيسي (ملح عشوائي يُحفظ مع بيانات كل مستخدم في الإنتاج)
+        salt = os.urandom(16)
+        self.master_key = self.key_manager.derive_key_from_password(
             password=master_password,
-            algorithm="argon2"
+            salt=salt,
+            kdf_type="Argon2",
+            length=32,
         )
-        self.master_key = key_data['key']
     
     def encrypt_user_data(self, user_id, data):
         # تشفير بيانات المستخدم

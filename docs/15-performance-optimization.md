@@ -126,8 +126,8 @@ def smart_encrypt(data, key):
         return framework.encrypt(data, key, "AES-GCM")
 
 # الاستخدام
-small_data = b"رسالة قصيرة"
-large_data = b"بيانات كبيرة " * 1000
+small_data = "رسالة قصيرة".encode("utf-8")
+large_data = "بيانات كبيرة ".encode("utf-8") * 1000
 
 algo1, *encrypted1 = smart_encrypt(small_data, key)
 algo2, *encrypted2 = smart_encrypt(large_data, key)
@@ -190,15 +190,15 @@ encrypt_file_chunked('large_file.bin', 'large_file.enc', key, chunk_size=512*102
 from zyracrypt.key_management.enhanced_kdf_password import (
     EnhancedKDF, KDFAlgorithm, SecurityProfile
 )
+import time
 
 kdf = EnhancedKDF()
 
-# قياس الملفات الأمنية المختلفة
+# قياس الملفات الأمنية المختلفة (ثلاثة ملفات فعلية في الوحدة)
 profiles = [
     SecurityProfile.INTERACTIVE,
-    SecurityProfile.MODERATE,
     SecurityProfile.SENSITIVE,
-    SecurityProfile.PARANOID
+    SecurityProfile.PARANOID,
 ]
 
 password = "كلمة-مرور-للاختبار"
@@ -282,36 +282,35 @@ print(f"المرة الثانية: {(time.perf_counter() - start) * 1000:.2f} ms
 
 ```python
 from zyracrypt.data_protection.compression_unit import CompressionUnit
+import time
 
 compressor = CompressionUnit()
 
 # بيانات اختبار
-data = b"بيانات متكررة " * 10000
+data = "بيانات متكررة ".encode("utf-8") * 10000
 
-print("قياس مستويات الضغط:")
+print("قياس الضغط (المستوى داخلي ثابت في zlib — نقيس الزمن والحجم):")
 print("-" * 60)
 
-for level in range(1, 10):
+# قياس متكرر لإظهار استقرار الزمن
+for run in range(1, 4):
     start = time.perf_counter()
-    compressed = compressor.compress(data, level=level)
+    compressed = compressor.compress_data(data)
     compress_time = (time.perf_counter() - start) * 1000
     
     start = time.perf_counter()
-    decompressed = compressor.decompress(compressed)
+    decompressed = compressor.decompress_data(compressed)
     decompress_time = (time.perf_counter() - start) * 1000
     
     ratio = len(compressed) / len(data) * 100
     
-    print(f"المستوى {level}:")
+    print(f"التجربة {run}:")
     print(f"  الحجم: {len(compressed):,} بايت ({ratio:.1f}%)")
     print(f"  الضغط: {compress_time:.2f} ms")
     print(f"  فك الضغط: {decompress_time:.2f} ms")
 ```
 
-**التوصيات**:
-- **مستوى 1-3**: سرعة عالية، ضغط منخفض
-- **مستوى 6**: متوازن (افتراضي)
-- **مستوى 9**: ضغط أقصى، أبطأ
+**ملاحظة**: وحدة الضغط تستخدم `zlib` بمستوى داخلي ثابت (الافتراضي في zlib) ولا تكشف ضبط المستوى؛ إذا احتجت تحكمًا دقيقًا في مستوى الضغط استخدم `zlib.compress(data, level)` مباشرة قبل التشفير.
 
 ### ضغط انتقائي
 
@@ -325,7 +324,7 @@ def smart_compress(data, min_size=1024):
         return data, False
     
     # جرب الضغط
-    compressed = compressor.compress(data, level=6)
+    compressed = compressor.compress_data(data)
     
     # استخدم الضغط فقط إذا وفر أكثر من 10%
     if len(compressed) < len(data) * 0.9:
@@ -540,6 +539,8 @@ def get_derived_key(password: str):
 ### 3. اختر الخوارزمية المناسبة
 
 ```python
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+
 # للسرعة القصوى
 fast_algo = "ChaCha20"
 

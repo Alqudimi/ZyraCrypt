@@ -17,7 +17,7 @@ from zyracrypt.advanced_features.threshold_multisig_enhanced import ShamirSecret
 sss = ShamirSecretSharing()
 
 # السر الأصلي (مثلاً مفتاح تشفير)
-secret = b"مفتاح-تشفير-سري-جداً-32-بايت"
+secret = "مفتاح-تشفير-سري-جداً-32-بايت".encode("utf-8")
 
 # تقسيم السر إلى 5 أجزاء، يحتاج 3 منها لإعادة البناء
 threshold = 3
@@ -27,7 +27,7 @@ shares = sss.split_secret(secret, threshold, total_shares)
 
 print(f"تم إنشاء {len(shares)} جزء من السر")
 for i, share in enumerate(shares, 1):
-    print(f"الجزء {i}: {share.share_data[:20].hex()}...")
+    print(f"الجزء {i}: {share.value[:20].hex()}...")
 
 # إعادة بناء السر باستخدام 3 أجزاء فقط
 reconstructed_secret = sss.reconstruct_secret(shares[:3])
@@ -55,11 +55,11 @@ keypair = threshold_ecdsa.generate_threshold_keypair(
     participants=participants
 )
 
-print(f"نظام توقيع عتبي: {keypair.threshold} من {keypair.total_participants}")
+print(f"نظام توقيع عتبي: {keypair.threshold} من {keypair.total_shares}")
 print(f"معرّف المفتاح: {keypair.key_id}")
 
 # الرسالة للتوقيع
-message = b"معاملة مالية: تحويل 10000 ريال"
+message = "معاملة مالية: تحويل 10000 ريال".encode("utf-8")
 
 # كل مشارك ينشئ توقيع جزئي
 partial_signatures = []
@@ -138,7 +138,7 @@ print(f"معرّف المكان الآمن: {enclave.enclave_id}")
 print(f"النوع: {enclave.enclave_type.value}")
 
 # تخزين سر في المكان الآمن
-secret_key = b"مفتاح-سري-للغاية"
+secret_key = "مفتاح-سري-للغاية".encode("utf-8")
 success = enclave.store_secret("master_key", secret_key)
 print(f"تم تخزين السر: {success}")
 
@@ -152,9 +152,9 @@ def secure_hash(data: bytes) -> bytes:
     return hashlib.sha256(data).digest()
 
 success = enclave.secure_computation(
-    computation_function=secure_hash,
-    input_secret_id="master_key",
-    output_secret_id="key_hash"
+    function=secure_hash,
+    input_key="master_key",
+    output_key="key_hash",
 )
 
 # الحصول على شهادة المكان الآمن
@@ -186,7 +186,7 @@ for participant_id in participants_list:
     participant = MPCParticipant(
         participant_id=participant_id,
         public_key=os.urandom(32),
-        capabilities=[MPCProtocol.SECRET_SHARING, MPCProtocol.THRESHOLD_SIGNING]
+        capabilities=[MPCProtocol.SECRET_SHARING, MPCProtocol.HOMOMORPHIC_ENCRYPTION]
     )
     coordinator.register_participant(participant)
     print(f"تم تسجيل: {participant_id}")
@@ -236,9 +236,9 @@ print(f"معرّف توليد المفتاح: {computation_id}")
 key_info = key_gen.get_key_info(computation_id)
 print(f"\nمعلومات المفتاح الموزع:")
 print(f"  المشاركون: {', '.join(key_info['participants'])}")
-print(f"  العتبة: {key_info['threshold']}")
-print(f"  النوع: {key_info['key_type']}")
+print(f"  الحالة: {key_info['generation_status']}")
 print(f"  تم الإنشاء: {key_info['created_at']}")
+print(f"  متاح للتوقيع: {key_info['available_for_signing']}")
 ```
 
 ## 3. المقاومة للهجمات الجانبية
@@ -248,17 +248,20 @@ print(f"  تم الإنشاء: {key_info['created_at']}")
 ```python
 from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
+# إنشاء حارس القنوات الجانبية (المقارنات الآمنة دوال كائن)
+guard = SideChannelGuard()
+
 # مقارنة آمنة بوقت ثابت
-data1 = b"سر-تشفيري-123456"
-data2 = b"سر-تشفيري-123456"
-data3 = b"سر-مختلف-789012"
+data1 = "سر-تشفيري-123456".encode("utf-8")
+data2 = "سر-تشفيري-123456".encode("utf-8")
+data3 = "سر-مختلف-789012".encode("utf-8")
 
 # مقارنة متطابقة
-is_equal = SideChannelGuard.constant_time_compare(data1, data2)
+is_equal = guard.secure_compare(data1, data2)
 print(f"البيانات متطابقة: {is_equal}")
 
 # مقارنة مختلفة
-is_different = SideChannelGuard.constant_time_compare(data1, data3)
+is_different = guard.secure_compare(data1, data3)
 print(f"البيانات مختلفة: {not is_different}")
 ```
 
@@ -267,30 +270,31 @@ print(f"البيانات مختلفة: {not is_different}")
 ```python
 from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
 
-# توليد بيانات عشوائية آمنة
-random_key = SideChannelGuard.secure_random(32)
-random_nonce = SideChannelGuard.secure_random(12)
+guard = SideChannelGuard()
+
+# توليد بيانات عشوائية آمنة (الحجم بالبايت وسيطة إلزامية)
+random_key = guard.secure_random(32)
+random_nonce = guard.secure_random(12)
 
 print(f"مفتاح عشوائي: {random_key.hex()}")
 print(f"Nonce عشوائي: {random_nonce.hex()}")
 
 # التأكد من أن البيانات مختلفة
-another_random = SideChannelGuard.secure_random(32)
+another_random = guard.secure_random(32)
 print(f"البيانات مختلفة: {random_key != another_random}")
 ```
 
 ### مسح الذاكرة الآمن
 
 ```python
-from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import ConstantTimeOperations
 
 # بيانات حساسة في الذاكرة
-sensitive_data = bytearray(b"كلمة-مرور-سرية-جداً")
-print(f"قبل المسح: {sensitive_data}")
+sensitive_data = bytearray("كلمة-مرور-سرية-جداً".encode("utf-8"))
+print(f"قبل المسح: {len(sensitive_data)} بايت")
 
-# مسح آمن من الذاكرة
-SideChannelGuard.secure_zero_memory(sensitive_data)
-print(f"بعد المسح: {sensitive_data}")
+# مسح آمن من الذاكرة (صفّر بوقت ثابت)
+ConstantTimeOperations.secure_zero(sensitive_data)
 print(f"تم المسح بنجاح: {all(byte == 0 for byte in sensitive_data)}")
 ```
 
@@ -482,11 +486,11 @@ pd = PlausibleDeniability()
 key = os.urandom(32)                    # 16/24/32 بايت — أو SimpleCrypt.generate_key()
 
 # البيانات المزيفة (تبقى بنص واضح — لا تضع أسرارًا فيها)
-fake = b"قائمة مشتريات عادية جداً: حليب، خبز، شاي"
+fake = "قائمة مشتريات عادية جداً: حليب، خبز، شاي".encode("utf-8")
 
 # إنشاء الطبقة المخفية
 combined = pd.create_hidden_layer(
-    real_data=b"هذه البيانات الحقيقية لا يراها أحد بدون المفتاح",
+    real_data="هذه البيانات الحقيقية لا يراها أحد بدون المفتاح".encode("utf-8"),
     fake_data=fake,
     key=key,
 )
@@ -529,9 +533,11 @@ except ValueError as e:
 **مثال تشفير ملف ضخم:**
 
 ```python
+import os
 from zyracrypt import StreamingEncryption
 
-enc = StreamingEncryption(key_32_bytes)          # مفتاح خام 256 بت
+key_32_bytes = os.urandom(32)                    # مفتاح خام 256 بت
+enc = StreamingEncryption(key_32_bytes)
 meta = enc.encrypt_file("backup.tar", "backup.tar.zcs")
 print(meta["chunks"], "chunks,", meta["plaintext_bytes"], "bytes")
 
@@ -542,10 +548,18 @@ print(dec["plaintext_bytes"], "bytes, every chunk authenticated")
 **مثال تدفقات غير قابلة للبحث (شبكة، أنابيب):**
 
 ```python
+import io
 from zyracrypt import StreamingEncryption
 
 enc = StreamingEncryption.from_password("a long unique passphrase")
-meta = enc.encrypt_stream(socket_fileobj, upload_stream, chunk_size=1024 * 1024)
+
+# مثال قابل للتشغيل: مصدر ومقصد في الذاكرة — استبدلهما بالمقبس/الأنبوب لديك
+payload = b"network frame data " * 1000
+source = io.BytesIO(payload)
+sink = io.BytesIO()
+
+meta = enc.encrypt_stream(source, sink, chunk_size=1024 * 1024)
+print(meta["chunks"], "chunks encrypted in-memory")
 ```
 
 `encrypt_stream`/`decrypt_stream` يكفيهما `read` و`write` فقط — لا يشترطان القابلية للبحث، فيعملان على المقابس والأنابيب مباشرة.
@@ -642,23 +656,38 @@ except InvalidToken:
 ### 2. حماية الأمكنة الآمنة
 
 ```python
-# ✅ امسح الأسرار بعد الاستخدام
-enclave.clear_secrets()
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+
+guard = SideChannelGuard()
 
 # ✅ تحقق من شهادة المكان الآمن
 attestation = enclave.get_attestation()
-verify_attestation(attestation)
+assert attestation["enclave_id"] == enclave.enclave_id  # مطابقة المعرّف
+assert "measurement" in attestation and attestation["measurement"]      # القياس موجود
 
-# ❌ لا تترك الأسرار في الذاكرة
-# secret = enclave.retrieve_secret("key")
-# # استخدم السر ثم انساه!
+# ✅ استخدم مقارنات وقت ثابت لمقارنة الأسرار
+secret1 = "قيمة-سرية".encode("utf-8")
+secret2 = "قيمة-سرية".encode("utf-8")
+is_valid = guard.secure_compare(secret1, secret2)
+
+# ✅ امسح الأسرار بعد الانتهاء
+enclave.clear_secrets()
+
+# ❌ لا تستخدم == لمقارنة الأسرار
+# if secret1 == secret2:  # عرضة لهجمات التوقيت!
 ```
 
 ### 3. استخدام المقارنات الآمنة
 
 ```python
+from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+
+guard = SideChannelGuard()
+
 # ✅ استخدم مقارنات وقت ثابت للأسرار
-is_valid = SideChannelGuard.constant_time_compare(secret1, secret2)
+secret1 = "قيمة-سرية-أ".encode("utf-8")
+secret2 = "قيمة-سرية-أ".encode("utf-8")
+is_valid = guard.secure_compare(secret1, secret2)
 
 # ❌ لا تستخدم == للأسرار
 # if secret1 == secret2:  # عرضة لهجمات التوقيت!

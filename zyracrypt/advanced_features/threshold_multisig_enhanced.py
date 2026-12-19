@@ -143,7 +143,10 @@ class ShamirSecretSharing:
                 value=share_bytes,
                 threshold=threshold,
                 total_shares=total_shares,
-                scheme=ThresholdScheme.SHAMIR_SECRET_SHARING
+                scheme=ThresholdScheme.SHAMIR_SECRET_SHARING,
+                # Remember the exact original length so reconstruction can
+                # return the secret unchanged (any length up to 32 bytes).
+                metadata={"secret_length": len(secret)},
             )
             shares.append(share)
 
@@ -176,8 +179,19 @@ class ShamirSecretSharing:
         # Perform Lagrange interpolation to find f(0) = secret
         secret_int = self._lagrange_interpolation(points)
 
-        # Convert back to bytes
-        return secret_int.to_bytes(32, 'big')
+        # Restore the exact original length recorded at split time. Shares
+        # produced before this metadata existed (or stripped of it) keep the
+        # legacy fixed 32-byte output for backward compatibility.
+        secret_length = None
+        for share in selected_shares:
+            if share.metadata and "secret_length" in share.metadata:
+                secret_length = int(share.metadata["secret_length"])
+                break
+
+        if secret_length is None:
+            return secret_int.to_bytes(32, 'big')
+
+        return secret_int.to_bytes(secret_length, 'big')
 
     def _evaluate_polynomial(self, coefficients: list[int], x: int) -> int:
         """Evaluate polynomial at point x."""

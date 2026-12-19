@@ -71,10 +71,10 @@ from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 framework = EncryptionFramework()
 
 # المفتاح (32 بايت لـ AES-256)
-key = b"مفتاح-تشفير-سري-32-بايت-هنا!"
+key = b"ZyraCrypt-Example-Key-32-Bytes!!"  # المفتاح يجب أن يكون 32 بايت بالضبط لـ AES-256
 
 # البيانات المراد تشفيرها
-data = b"معلومات سرية للغاية"
+data = "معلومات سرية للغاية".encode("utf-8")
 
 # عملية التشفير
 algorithm, iv, ciphertext, tag = framework.encrypt(data, key, "AES-GCM")

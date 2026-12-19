@@ -19,10 +19,10 @@ from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 framework = EncryptionFramework()
 
 # المفتاح (يجب أن يكون 32 بايت لـ AES-256)
-key = b"مفتاح-سري-32-بايت-للتشفير!!"
+key = b"ZyraCrypt-Example-Key-32-Bytes!!"  # المفتاح يجب أن يكون 32 بايت بالضبط لـ AES-256
 
 # البيانات للتشفير
-plaintext = b"رسالة سرية جداً"
+plaintext = "رسالة سرية جداً".encode("utf-8")
 
 # التشفير
 algorithm, iv, ciphertext, tag = framework.encrypt(
@@ -51,8 +51,8 @@ from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 framework = EncryptionFramework()
 
 # مفتاح 32 بايت
-key = b"مفتاح-chacha20-32-بايت-هنا!!"
-plaintext = b"بيانات مهمة للحماية"
+key = b"ZyraCrypt-Example-Key-32-Bytes!!"  # مفتاح 32 بايت بالضبط لـ ChaCha20-Poly1305
+plaintext = "بيانات مهمة للحماية".encode("utf-8")
 
 # التشفير بـ ChaCha20
 algorithm, nonce, ciphertext, _ = framework.encrypt(
@@ -97,7 +97,7 @@ asymmetric = AsymmetricEncryption()
 private_key, public_key = asymmetric.generate_rsa_keypair(key_size=2048)
 
 # البيانات للتشفير (يجب أن تكون صغيرة لـ RSA)
-data = b"رسالة قصيرة"
+data = "رسالة قصيرة".encode("utf-8")
 
 # التشفير بالمفتاح العام
 ciphertext = asymmetric.encrypt_rsa(public_key, data)
@@ -118,7 +118,7 @@ asymmetric = AsymmetricEncryption()
 private_key, public_key = asymmetric.generate_ecdsa_keypair(curve="P-256")
 
 # الرسالة للتوقيع
-message = b"وثيقة مهمة تحتاج توقيع"
+message = "وثيقة مهمة تحتاج توقيع".encode("utf-8")
 
 # التوقيع
 signature = asymmetric.sign_ecdsa(private_key, message)
@@ -167,9 +167,9 @@ from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 
-key = b"مفتاح-32-بايت-للتشفير-aead!"
-plaintext = b"محتوى سري"
-associated_data = b"معلومات-هوية-المرسل"  # غير مشفرة لكن محمية
+key = b"ZyraCrypt-Example-Key-32-Bytes!!"  # مفتاح 32 بايت بالضبط
+plaintext = "محتوى سري".encode("utf-8")
+associated_data = "معلومات-هوية-المرسل".encode("utf-8")  # غير مشفرة لكن محمية
 
 # التشفير مع البيانات الإضافية
 algorithm, iv, ciphertext, tag = framework.encrypt(

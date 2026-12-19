@@ -368,7 +368,7 @@ def rotate_user_key(user_id):
 
 # تشغيل التطبيق
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=False, host='127.0.0.1', port=5000)
 ```
 
 ## المثال 4: نظام توقيع متعدد للمعاملات المالية

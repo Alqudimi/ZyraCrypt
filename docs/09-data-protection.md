@@ -20,30 +20,27 @@ data = ("بيانات كبيرة جداً تحتاج للضغط ".encode("utf-8"
 print(f"حجم البيانات الأصلية: {len(data)} بايت")
 
 # ضغط البيانات
-compressed_data = compressor.compress(data)
+compressed_data = compressor.compress_data(data)
 print(f"حجم البيانات المضغوطة: {len(compressed_data)} بايت")
 print(f"نسبة الضغط: {(1 - len(compressed_data)/len(data)) * 100:.1f}%")
 
 # فك الضغط
-decompressed_data = compressor.decompress(compressed_data)
+decompressed_data = compressor.decompress_data(compressed_data)
 print(f"البيانات متطابقة: {data == decompressed_data}")
 ```
 
 ### مستويات الضغط
 
 ```python
-# ضغط سريع (مستوى 1)
-fast_compressed = compressor.compress(data, level=1)
+# الوحدة تستخدم zlib بمستوى داخلي واحد — الضغط حتمي ومتكرر
+compressed_again = compressor.compress_data(data)
 
-# ضغط متوازن (مستوى 6 - افتراضي)
-balanced_compressed = compressor.compress(data, level=6)
+# الحتمية: نفس الدخل يعطي نفس الخرج دائمًا
+print(f"ضغط حتمي: {compressed_again == compressor.compress_data(data)}")
 
-# ضغط أقصى (مستوى 9)
-max_compressed = compressor.compress(data, level=9)
-
-print(f"ضغط سريع: {len(fast_compressed)} بايت")
-print(f"ضغط متوازن: {len(balanced_compressed)} بايت")
-print(f"ضغط أقصى: {len(max_compressed)} بايت")
+# دورة كاملة بلا فقد
+assert compressor.decompress_data(compressed_again) == data
+print(f"دورة الضغط/فك الضغط كاملة بلا فقد: {len(data)} بايت ← {len(compressed_again)} بايت ← {len(data)} بايت")
 ```
 
 ## وحدة الإخفاء (DataObfuscationUnit)
@@ -57,18 +54,18 @@ from zyracrypt.data_protection.data_obfuscation_unit import DataObfuscationUnit
 obfuscator = DataObfuscationUnit()
 
 # البيانات الأصلية
-plaintext = b"معلومات حساسة تحتاج للإخفاء"
+plaintext = "معلومات حساسة تحتاج للإخفاء".encode("utf-8")
 
 # مفتاح الإخفاء (يجب أن يكون عشوائي)
 import os
 obfuscation_key = os.urandom(32)
 
 # إخفاء البيانات
-obfuscated = obfuscator.obfuscate(plaintext, obfuscation_key)
+obfuscated = obfuscator.obfuscate_data(plaintext, obfuscation_key)
 print(f"البيانات المخفية: {obfuscated.hex()[:60]}...")
 
 # إلغاء الإخفاء
-revealed = obfuscator.deobfuscate(obfuscated, obfuscation_key)
+revealed = obfuscator.deobfuscate_data(obfuscated, obfuscation_key)
 print(f"البيانات الأصلية: {revealed.decode('utf-8')}")
 ```
 
@@ -81,11 +78,11 @@ framework = EncryptionFramework()
 obfuscator = DataObfuscationUnit()
 
 # البيانات الحساسة
-sensitive_data = b"بيانات سرية للغاية"
+sensitive_data = "بيانات سرية للغاية".encode("utf-8")
 
 # الطبقة الأولى: الإخفاء
 obfuscation_key = os.urandom(32)
-obfuscated_data = obfuscator.obfuscate(sensitive_data, obfuscation_key)
+obfuscated_data = obfuscator.obfuscate_data(sensitive_data, obfuscation_key)
 
 # الطبقة الثانية: التشفير
 encryption_key = os.urandom(32)
@@ -101,7 +98,7 @@ print(f"  2. تشفير AES-GCM")
 
 # فك الحماية بالترتيب العكسي
 decrypted = framework.decrypt(algo, encryption_key, iv, ciphertext, tag)
-original = obfuscator.deobfuscate(decrypted, obfuscation_key)
+original = obfuscator.deobfuscate_data(decrypted, obfuscation_key)
 
 print(f"البيانات الأصلية: {original.decode('utf-8')}")
 ```
@@ -112,9 +109,12 @@ print(f"البيانات الأصلية: {original.decode('utf-8')}")
 
 ```python
 from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+import os
 
 # إنشاء مدير حماية البيانات
 protection_manager = DataProtectionManager()
+framework = EncryptionFramework()
 
 # البيانات المعقدة
 data = {
@@ -128,19 +128,24 @@ data = {
     ]
 }
 
-# المفتاح
-key = os.urandom(32)
+# 1) التحضير: تسلسل + ضغط + إخفاء — يعيد البايتات ونوعها الأصلي
+obfuscation_key = os.urandom(32)
+prepared_data, original_type = protection_manager.prepare_data_for_encryption(
+    data, obfuscation_key
+)
+print(f"النوع الأصلي: {original_type}")
+print(f"البيانات المحضّرة: {len(prepared_data)} بايت")
 
-# معالجة كاملة: تسلسل + ضغط + إخفاء + تشفير
-protected_data = protection_manager.protect_data(data, key)
+# 2) التشفير فوق المحضّر
+encryption_key = os.urandom(32)
+algo, iv, ciphertext, tag = framework.encrypt(prepared_data, encryption_key, "AES-GCM")
 
-print(f"البيانات الأصلية: {len(str(data))} حرف")
-print(f"البيانات المحمية: {len(protected_data)} بايت")
+# 3) فك التشفير ثم الاستعادة (فك الإخفاء + فك الضغط + فك التسلسل)
+decrypted = framework.decrypt(algo, encryption_key, iv, ciphertext, tag)
+recovered_data = protection_manager.restore_data_after_decryption(
+    decrypted, original_type, obfuscation_key
+)
 
-# فك الحماية
-recovered_data = protection_manager.unprotect_data(protected_data, key)
-
-print(f"البيانات المستردة: {recovered_data}")
 print(f"البيانات متطابقة: {data == recovered_data}")
 ```
 
@@ -148,24 +153,26 @@ print(f"البيانات متطابقة: {data == recovered_data}")
 
 ```python
 import json
+import os
 
 # 1. التسلسل (Serialization)
 serialized = json.dumps(data).encode('utf-8')
 print(f"1. التسلسل: {len(serialized)} بايت")
 
 # 2. الضغط
-compressed = protection_manager.compression_unit.compress(serialized)
+compressed = protection_manager.compression_unit.compress_data(serialized)
 print(f"2. الضغط: {len(compressed)} بايت ({(1-len(compressed)/len(serialized))*100:.1f}% توفير)")
 
 # 3. الإخفاء
 obfuscation_key = os.urandom(32)
-obfuscated = protection_manager.obfuscation_unit.obfuscate(compressed, obfuscation_key)
+obfuscated = protection_manager.data_obfuscation_unit.obfuscate_data(compressed, obfuscation_key)
 print(f"3. الإخفاء: {len(obfuscated)} بايت")
 
 # 4. التشفير
 from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 framework = EncryptionFramework()
-algo, iv, ciphertext, tag = framework.encrypt(obfuscated, key, "AES-GCM")
+encryption_key = os.urandom(32)
+algo, iv, ciphertext, tag = framework.encrypt(obfuscated, encryption_key, "AES-GCM")
 print(f"4. التشفير: {len(ciphertext)} بايت")
 ```
 
@@ -184,35 +191,44 @@ binary_data = b"\x00\x01\x02\x03"
 json_data = '{"key": "value"}'
 xml_data = '<root><item>data</item></root>'
 
-print(f"نص: {type_manager.detect_data_type(text_data)}")
+print(f"نص: {type_manager.detect_data_type(text_data.encode('utf-8'))}")
 print(f"ثنائي: {type_manager.detect_data_type(binary_data)}")
-print(f"JSON: {type_manager.detect_data_type(json_data)}")
-print(f"XML: {type_manager.detect_data_type(xml_data)}")
+print(f"JSON: {type_manager.detect_data_type(json_data.encode('utf-8'))}")
+print(f"XML: {type_manager.detect_data_type(xml_data.encode('utf-8'))}")
 ```
 
 ### التسلسل وفك التسلسل
 
 ```python
-# تسلسل أنواع مختلفة
+# تسلسل الأنواع المدعومة: str وbytes وdict وXML — استخدم get_type_name لاسم النوع
+from xml.etree.ElementTree import Element, SubElement  # nosec B405 — بناء كائن فقط
+
+xml_root = Element('data')
+SubElement(xml_root, 'value').text = 'test'
+
 data_types = {
     'string': 'مرحباً بالعالم',
     'bytes': b'\xDE\xAD\xBE\xEF',
     'dict': {'name': 'أحمد', 'age': 30},
-    'list': [1, 2, 3, 4, 5],
-    'xml': '<data><value>test</value></data>'
+    'xml': xml_root,
 }
 
 for name, data in data_types.items():
+    original_type = type_manager.get_type_name(data)
     # تسلسل
     serialized = type_manager.serialize(data)
-    print(f"\n{name}:")
-    print(f"  الأصلي: {data}")
+    print(f"\n{name} ({original_type}):")
     print(f"  مسلسل: {serialized[:50]}...")
     
     # فك التسلسل
-    deserialized = type_manager.deserialize(serialized, type(data).__name__)
-    print(f"  مستعاد: {deserialized}")
+    deserialized = type_manager.deserialize(serialized, original_type)
     print(f"  متطابق: {data == deserialized}")
+
+# الأنواع غير المدعومة (مثل list) ترفع TypeError — التقطها صراحةً
+try:
+    type_manager.serialize([1, 2, 3])
+except TypeError as exc:
+    print(f"\nlist غير مدعوم كما هو متوقع: {exc}")
 ```
 
 ## المعالجة الآمنة للذاكرة (SecureMemoryHandling)
@@ -225,7 +241,7 @@ from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandlin
 memory_handler = SecureMemoryHandling()
 
 # بيانات حساسة في الذاكرة
-password = bytearray(b"كلمة-مرور-سرية-جداً")
+password = bytearray("كلمة-مرور-سرية-جداً".encode("utf-8"))
 api_key = bytearray(b"sk_live_1234567890abcdef")
 encryption_key = bytearray(os.urandom(32))
 
@@ -273,7 +289,7 @@ class SecureDataContext:
         print("✓ تم مسح البيانات تلقائياً")
 
 # الاستخدام
-with SecureDataContext(b"معلومات سرية") as secure_data:
+with SecureDataContext("معلومات سرية".encode("utf-8")) as secure_data:
     print(f"داخل السياق: {secure_data}")
     # ... استخدم البيانات
 
@@ -286,6 +302,9 @@ print(f"خارج السياق: {secure_data}")  # تم المسح
 
 ```python
 from zyracrypt.data_protection.data_protection_manager import DataProtectionManager
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+from zyracrypt.key_management.key_generator import KeyGenerator
+import os
 import json
 
 # ملف تكوين حساس
@@ -299,38 +318,52 @@ config = {
     },
     'api_keys': {
         'stripe': 'sk_live_xxxxxxxxxxxxxxxx',
-        'aws': 'AKIA...',
-        'sendgrid': 'SG...'
     },
-    'encryption': {
-        'master_key': 'master_key_value',
-        'salt': 'random_salt_value'
-    }
 }
 
-# حماية التكوين
+# اشتقاق مفتاح من كلمة مرور (ملح عشوائي يُحفظ مع الملف المحمي)
 protection_manager = DataProtectionManager()
-master_password = "كلمة-مرور-رئيسية-آمنة!"
-
-from zyracrypt.key_management.key_generator import KeyGenerator
+master_password = "Config-Master-2024!".encode("utf-8")
+salt = os.urandom(16)
 key_gen = KeyGenerator()
-key_material = key_gen.derive_key_from_password(master_password, "argon2")
+encryption_key = key_gen.derive_key_argon2(master_password, salt, length=32)
 
-# حفظ التكوين المحمي
-protected_config = protection_manager.protect_data(config, key_material['key'])
+# حفظ التكوين المحمي: تحضير (تسلسل+ضغط+إخفاء) ثم تشفير
+obfuscation_key = os.urandom(32)
+prepared, original_type = protection_manager.prepare_data_for_encryption(
+    config, obfuscation_key
+)
+algo, iv, ciphertext, tag = EncryptionFramework().encrypt(
+    prepared, encryption_key, "AES-GCM"
+)
 
-with open('config.protected', 'wb') as f:
-    f.write(protected_config)
+protected_file = {
+    'salt': salt.hex(),
+    'obfuscation_key': obfuscation_key.hex(),
+    'original_type': original_type,
+    'algo': algo, 'iv': iv.hex(),
+    'ciphertext': ciphertext.hex(), 'tag': tag.hex(),
+}
+with open('config.protected', 'w') as f:
+    json.dump(protected_file, f)
 
 print("✓ تم حفظ ملف التكوين المحمي")
 
-# قراءة التكوين
-with open('config.protected', 'rb') as f:
-    protected_data = f.read()
+# قراءة التكوين: فك التشفير ثم الاستعادة
+with open('config.protected') as f:
+    loaded = json.load(f)
 
-recovered_config = protection_manager.unprotect_data(
-    protected_data, 
-    key_material['key']
+enc_key2 = key_gen.derive_key_argon2(
+    master_password, bytes.fromhex(loaded['salt']), length=32
+)
+prepared2 = EncryptionFramework().decrypt(
+    loaded['algo'], enc_key2,
+    bytes.fromhex(loaded['iv']),
+    bytes.fromhex(loaded['ciphertext']),
+    bytes.fromhex(loaded['tag']),
+)
+recovered_config = protection_manager.restore_data_after_decryption(
+    prepared2, loaded['original_type'], bytes.fromhex(loaded['obfuscation_key'])
 )
 
 print(f"✓ تم استرجاع التكوين: {recovered_config['database']['host']}")
@@ -351,14 +384,14 @@ class SecureUserDataProcessor:
     def process_sensitive_data(self, user_data):
         """معالجة بيانات المستخدم بشكل آمن"""
         try:
-            # حماية البيانات
-            protected = self.protection_manager.protect_data(
+            # تحضير البيانات: تسلسل + ضغط + إخفاء (قبل تشفيرها والتخزين)
+            protected, original_type = self.protection_manager.prepare_data_for_encryption(
                 user_data,
-                bytes(self.encryption_key)
+                bytes(self.encryption_key),
             )
             
-            # حفظ في قاعدة البيانات
-            self.save_to_database(protected)
+            # حفظ في قاعدة البيانات (مع نوعها الأصلي للاستعادة لاحقًا)
+            self.save_to_database(protected, original_type)
             
             return True
         finally:
@@ -367,7 +400,7 @@ class SecureUserDataProcessor:
                 pwd_bytes = bytearray(user_data['password'].encode('utf-8'))
                 self.memory_handler.zeroize_data(pwd_bytes)
     
-    def save_to_database(self, data):
+    def save_to_database(self, data, original_type):
         # حفظ في قاعدة البيانات
         pass
     
@@ -408,11 +441,11 @@ class MultiLayerSecureStorage:
     def store(self, data, encryption_key, obfuscation_key):
         """تخزين بيانات مع حماية متعددة الطبقات"""
         # الطبقة 1: ضغط
-        compressed = self.compressor.compress(data)
+        compressed = self.compressor.compress_data(data)
         print(f"✓ الضغط: {len(data)} → {len(compressed)} بايت")
         
         # الطبقة 2: إخفاء
-        obfuscated = self.obfuscator.obfuscate(compressed, obfuscation_key)
+        obfuscated = self.obfuscator.obfuscate_data(compressed, obfuscation_key)
         print(f"✓ الإخفاء: تطبيق XOR")
         
         # الطبقة 3: تشفير
@@ -443,11 +476,11 @@ class MultiLayerSecureStorage:
         print(f"✓ فك التشفير")
         
         # فك الطبقة 2: الإخفاء
-        compressed = self.obfuscator.deobfuscate(obfuscated, obfuscation_key)
+        compressed = self.obfuscator.deobfuscate_data(obfuscated, obfuscation_key)
         print(f"✓ فك الإخفاء")
         
         # فك الطبقة 1: الضغط
-        data = self.compressor.decompress(compressed)
+        data = self.compressor.decompress_data(compressed)
         print(f"✓ فك الضغط: {len(data)} بايت")
         
         return data
@@ -456,7 +489,7 @@ class MultiLayerSecureStorage:
 storage = MultiLayerSecureStorage()
 
 # بيانات كبيرة
-large_data = b"بيانات مهمة جداً تحتاج لحماية قصوى " * 1000
+large_data = "بيانات مهمة جداً تحتاج لحماية قصوى ".encode("utf-8") * 1000
 
 # مفاتيح
 encryption_key = os.urandom(32)
@@ -477,17 +510,21 @@ print(f"\nالنتيجة: البيانات متطابقة = {large_data == retri
 
 ```python
 # 1. استخدم الضغط قبل التشفير
-data = "بيانات كبيرة...".encode("utf-8")
-compressed = compressor.compress(data)
-encrypted = encrypt(compressed)  # أصغر حجماً
+from zyracrypt.data_protection.compression_unit import CompressionUnit
+
+compressor = CompressionUnit()
+data = "بيانات كبيرة...".encode("utf-8") * 100
+compressed = compressor.compress_data(data)   # أصغر حجماً
 
 # 2. امسح البيانات الحساسة من الذاكرة
+from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandling
+
+memory_handler = SecureMemoryHandling()
 sensitive = bytearray("سري".encode("utf-8"))
 # ... استخدام
 memory_handler.zeroize_data(sensitive)
 
-# 3. استخدم طبقات حماية متعددة للبيانات الحساسة جداً
-protected = protection_manager.protect_data(critical_data, key)
+# 3. استخدم طبقات حماية متعددة للبيانات الحساسة جداً (انظر مثال MultiLayerSecureStorage أعلاه)
 ```
 
 ### ❌ لا تفعل هذا
@@ -495,7 +532,7 @@ protected = protection_manager.protect_data(critical_data, key)
 ```python
 # ❌ لا تضغط بيانات عشوائية (لن تنضغط)
 random_data = os.urandom(1024)
-compressed = compressor.compress(random_data)  # نفس الحجم!
+compressed = compressor.compress_data(random_data)  # نفس الحجم تقريبًا!
 
 # ❌ لا تترك بيانات حساسة في الذاكرة
 password = "كلمة-مرور"  # سيبقى في الذاكرة!

@@ -82,3 +82,76 @@ class TestSecurityHardeningAuditIntegrity:
         tampered = lines[0].replace("bad payload", "evil payload")
         log_file.write_text(tampered + "\n")
         assert sh.secure_logger.verify_log_integrity() is False
+
+
+class TestShamirReconstructPreservesLength:
+    """Reconstruction must return the exact original secret length.
+
+    Found by the 2026-12-20 docs round: ``reconstruct_secret`` always
+    returned 32 bytes (the field width), so a 16-byte key round-tripped to
+    32 bytes with 16 leading NUL bytes and every downstream decryption
+    broke. The original length is now stored in each share's metadata.
+    """
+
+    def test_round_trip_identity_for_various_lengths(self):
+        """Happy path: 1..32 byte secrets reconstruct byte-for-byte."""
+        from zyracrypt.advanced_features.threshold_multisig_enhanced import (
+            ShamirSecretSharing,
+        )
+
+        sss = ShamirSecretSharing()
+        for size in (1, 4, 16, 28, 32):
+            secret = bytes(range(1, size + 1)) if size < 32 else b"Z" * 32
+            shares = sss.split_secret(secret, 3, 5)
+            assert len(shares) == 5
+            reconstructed = sss.reconstruct_secret(shares[:3])
+            assert reconstructed == secret, f"length {size} round trip broken"
+
+    def test_leading_zero_bytes_are_preserved(self):
+        """Edge case: secrets starting with NUL bytes round-trip exactly."""
+        from zyracrypt.advanced_features.threshold_multisig_enhanced import (
+            ShamirSecretSharing,
+        )
+
+        sss = ShamirSecretSharing()
+        secret = b"\x00\x01\x02\x00important"
+        shares = sss.split_secret(secret, 2, 4)
+        assert sss.reconstruct_secret(shares[:2]) == secret
+
+    def test_any_share_subset_below_threshold_reconstructs(self):
+        """Happy path: any threshold-sized subset rebuilds the secret."""
+        from zyracrypt.advanced_features.threshold_multisig_enhanced import (
+            ShamirSecretSharing,
+        )
+
+        sss = ShamirSecretSharing()
+        secret = b"mini-secret"
+        shares = sss.split_secret(secret, 3, 5)
+        for combo in (shares[:3], shares[1:4], shares[2:5]):
+            assert sss.reconstruct_secret(combo) == secret
+
+    def test_legacy_shares_without_metadata_keep_32_byte_output(self):
+        """Backward compat: metadata-less shares still yield 32 bytes."""
+        from zyracrypt.advanced_features.threshold_multisig_enhanced import (
+            SecretShare,
+            ShamirSecretSharing,
+            ThresholdScheme,
+        )
+
+        sss = ShamirSecretSharing()
+        secret = b"A" * 16
+        shares = sss.split_secret(secret, 3, 5)
+        legacy = [
+            SecretShare(
+                share_id=s.share_id,
+                value=s.value,
+                threshold=s.threshold,
+                total_shares=s.total_shares,
+                scheme=ThresholdScheme.SHAMIR_SECRET_SHARING,
+                metadata=None,
+            )
+            for s in shares
+        ]
+        reconstructed = sss.reconstruct_secret(legacy[:3])
+        assert len(reconstructed) == 32
+        assert reconstructed.endswith(secret)

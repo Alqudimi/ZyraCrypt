@@ -116,9 +116,15 @@ class VaultKeyManager:
             secret={'key': new_key.decode('utf-8')}
         )
 
-# الاستخدام
-vault = VaultKeyManager('https://vault.example.com', token='...')
-master_key = vault.get_key('secret/encryption/master')
+# الاستخدام — يفشل الاتصال إذا لم يكن Vault متاحًا؛ تعامل معه صراحةً
+try:
+    vault = VaultKeyManager('https://vault.example.com', token='...')
+    master_key = vault.get_key('secret/encryption/master')
+except Exception as exc:
+    # انقطاع الشبكة أو عدم توفر Vault — ارجع لمفتاح من متغيرات البيئة
+    import os
+    master_key = os.environ.get('MASTER_ENCRYPTION_KEY', '').encode('utf-8') or os.urandom(32)
+    print(f"Vault غير متاح ({type(exc).__name__}) — تراجع لمتغير البيئة")
 ```
 
 ## تطبيق Flask للإنتاج
@@ -134,12 +140,18 @@ from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 from zyracrypt.key_management.key_manager import KeyManager
 import logging
 
-# إعداد السجلات
+# إعداد السجلات (في الإنتاج استخدم /var/log/myapp مع إنشاء المجلد وملكه للخدمة)
+import tempfile
+from pathlib import Path
+
+log_dir = Path(tempfile.gettempdir()) / "myapp-logs"
+log_dir.mkdir(parents=True, exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('/var/log/myapp/app.log'),
+        logging.FileHandler(log_dir / 'app.log'),
         logging.StreamHandler()
     ]
 )
@@ -512,11 +524,20 @@ sudo systemctl reload nginx
 
 ```python
 import logging
+import tempfile
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from flask import Flask
+
+# مثال قابل للتشغيل — في الإنتاج استخدم /var/log/myapp
+log_dir = Path(tempfile.gettempdir()) / "myapp-logs"
+log_dir.mkdir(parents=True, exist_ok=True)
+
+app = Flask(__name__)
 
 # سجل متناوب
 handler = RotatingFileHandler(
-    '/var/log/myapp/app.log',
+    log_dir / 'app.log',
     maxBytes=10*1024*1024,  # 10 ميجابايت
     backupCount=10
 )
@@ -531,7 +552,7 @@ app.logger.setLevel(logging.INFO)
 # سجل أمني منفصل
 security_logger = logging.getLogger('security')
 security_handler = RotatingFileHandler(
-    '/var/log/myapp/security.log',
+    log_dir / 'security.log',
     maxBytes=10*1024*1024,
     backupCount=20
 )
@@ -551,8 +572,10 @@ def encrypt_data():
 ### Prometheus للمراقبة
 
 ```python
+from flask import Flask
 from prometheus_flask_exporter import PrometheusMetrics
 
+app = Flask(__name__)
 metrics = PrometheusMetrics(app)
 
 # مقاييس مخصصة

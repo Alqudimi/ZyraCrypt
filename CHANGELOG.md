@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.9.0] — 2026-12-20
 
 ### Added
 - **`zyracrypt doctor` — environment diagnostics** (ROADMAP Week-4 item): a
@@ -65,6 +65,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key-distribution guard rails and a full Flask-route export→unwrap
   round trip. **Behaviour change**: consumers of the old insecure
   `temp_key` field must migrate to the wrapped schemes.
+
+### Fixed
+- **`ShamirSecretSharing.reconstruct_secret()` now returns the exact
+  original secret length** (`advanced_features/threshold_multisig_enhanced.py`,
+  found by the 2026-12-20 docs-example sweep). Reconstruction always
+  returned 32 bytes (the field width): a 16-byte key round-tripped to 32
+  bytes with 16 leading NUL bytes, so every downstream decryption on the
+  reconstructed key broke. `split_secret` now records the original length
+  in each share's metadata and `reconstruct_secret` restores it exactly
+  (round trip is identity for any length 1–32 bytes, any threshold-sized
+  share subset; secrets starting with NUL bytes included). Shares without
+  the metadata (produced by older versions) keep the legacy fixed 32-byte
+  output for backward compatibility. Pinned by four new tests in
+  `tests/test_doc_round_bugfixes.py` (length sweep, NUL-prefixed secret,
+  arbitrary share subsets, legacy-metadata shares). The existing
+  advanced-features test never caught this because its secret was exactly
+  32 bytes.
+
+### Documentation
+- **Docs & release round (2026-12-20)**:
+  - **Every documented example now actually runs.** A new example-accuracy
+    sweep executed all ~210 Python code blocks from `README.md`,
+    `README_AR.md`, `docs/01`–`docs/17` (both languages) and the Sphinx
+    landing pages in a fixture sandbox, plus every `zyracrypt` CLI command
+    line shown in the guides. The sweep found and fixed **41 broken
+    snippets across 12 files**: Python `bytes` literals may not contain
+    non-ASCII characters, and 15 docs (e.g. `docs/02-basic-encryption.md`,
+    `docs/04-advanced-features.md`, `docs/09-data-protection.md`) used
+    Arabic text inside `b"..."` — every such snippet raised `SyntaxError`
+    for anyone who copied it. Data strings now use
+    `"النص العربي".encode("utf-8")` (Arabic content preserved); the four
+    AES-256/ChaCha20 key examples now use a real 32-byte ASCII key
+    (`ZyraCrypt-Example-Key-32-Bytes!!`, length asserted) with an Arabic
+    comment stating the 32-byte requirement — previously those examples
+    would ALSO have crashed at runtime with a key-length error.
+  - **~90 more examples rewritten against the real API.** The same sweep
+    exposed systematic docs-vs-code API drift in the older chapters
+    (`docs/03`, `04`, `05`, `07`, `08`, `09`, `10`, `11`, `13`, `14`, `15`,
+    the FAQ and the API reference itself): non-existent methods
+    (`CompressionUnit.compress` → `compress_data`,
+    `DataObfuscationUnit.obfuscate` → `obfuscate_data`,
+    `DataProtectionManager.protect_data` → the real
+    `prepare_data_for_encryption`/`restore_data_after_decryption` pipeline,
+    `KeyGenerator.derive_key_from_password` → the real
+    `derive_key_argon2`/`derive_key_scrypt`/`derive_key_pbkdf2`,
+    `SideChannelGuard.constant_time_compare`/`secure_zero_memory` → the real
+    instance `secure_compare` + static `ConstantTimeOperations.secure_zero`,
+    `AsymmetricEncryption.generate_rsa_keypair`/`generate_ecdsa_keypair`/
+    `sign_ecdsa` → `generate_rsa_key_pair`/`generate_ecc_key_pair`/`sign_ecc`,
+    `ThresholdKeyPair.total_participants` → `total_shares`,
+    `SecurityProfile.MODERATE` → the three real profiles,
+    `SecurityLevel.LEVEL_*` → integer `security_level=`, hybrid-signature
+    attribute access → the real dict keys, Shamir `share.share_data` →
+    `share.value`, `SecureEnclave.secure_computation(computation_function=...)`
+    → `secure_computation(function=, input_key=, output_key=)`,
+    `PasswordValidator.generate_secure_password(use_symbols=...)` →
+    `include_symbols=` and `validate_password()` result keys
+    `strength`/`score` → the real `strength_score`/`entropy_bits`), missing
+    imports (`dataclass`, `Enum`, `time`, `BlockchainCryptographyFunctions`),
+    illustrative fragments made runnable, and `docs/07-api-reference.md`
+    rewritten where it documented a phantom
+    `KeyGenerator.derive_key_from_password` dict API plus wrong dataclass
+    shapes — the reference now introspects and prints the real enums and
+    dataclass fields.
+  - **Steganography examples now use PNG output** — JPEG is lossy and
+    destroys LSB-embedded data; the old `docs/10`/`docs/13` examples
+    embedded into `.jpg` outputs whose extraction then failed with
+    "No embedded data or delimiter not found".
+  - Deployment examples made runnable: the Vault integration shows the
+    explicit connection-failure fallback, logging handlers write to a
+    created temp dir (with the production `/var/log/myapp` path noted in
+    comments), and `MASTER_ENCRYPTION_KEY` usage matches the env-var flow.
+  - `docs/06-examples.md`: the Flask demo no longer runs with
+    `debug=True` on port 5000 (Werkzeug debugger RCE, the exact pattern
+    the 2026-12-16 security round removed elsewhere) — it now shows
+    `debug=False, host='127.0.0.1'`.
+  - `docs/16-cli-guide.md` + Arabic mirror: stale version displays fixed —
+    `zyracrypt --version` sample output said `2.2.0` and the `doctor`
+    sample said `2.8.3`; both now read `2.9.0`.
+  - `docs/ROADMAP-ar.md` sync: the `zyracrypt doctor` item (done
+    2026-12-19) had never been checked off in the Arabic roadmap; both it
+    and the new landing-page item are now marked done with full Arabic
+    annotations, matching the English roadmap.
+  - **Sphinx landing page Arabic toggle** (ROADMAP Week-4 item): new
+    `docs/sphinx/index-ar.rst` — a full Arabic landing page (installation,
+    SimpleCrypt + EncryptionFramework quickstarts, `zyracrypt doctor`,
+    Arabic feature map, links to every Arabic guide) wrapped in
+    `<div dir="rtl" lang="ar">`; the English landing page gained a
+    `Language: English | العربية` toggle and the furo sidebar an «العربية»
+    section; site still builds warning-free under `sphinx -W`.
 
 ### Tests
 - **2026-12-20 quality round** — full-suite coverage 76% → **86%**

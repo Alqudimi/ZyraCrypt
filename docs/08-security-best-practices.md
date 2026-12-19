@@ -15,20 +15,22 @@ from zyracrypt.key_management.key_generator import KeyGenerator
 # 1. استخدم مفاتيح عشوائية آمنة
 secure_key = os.urandom(32)  # 256 بت من /dev/urandom
 
-# 2. اشتق المفاتيح من كلمات مرور قوية
+# 2. اشتق المفاتيح من كلمات مرور قوية (ملح عشوائي لكل مفتاح)
 key_gen = KeyGenerator()
-derived = key_gen.derive_key_from_password(
-    password="كلمة-مرور-قوية-جداً-123!@#",
-    algorithm="argon2"  # الأفضل للأمان
+salt = os.urandom(16)
+derived = key_gen.derive_key_argon2(
+    "كلمة-مرور-قوية-جداً-123!@#".encode("utf-8"),
+    salt,
+    length=32,
 )
 
 # 3. احفظ الملح مع البيانات المشفرة
-salt = derived['salt']  # احفظ هذا!
+stored_salt = salt  # احفظ هذا!
 
 # 4. دوّر المفاتيح بانتظام
 def rotate_keys_if_needed(key_age_days):
     if key_age_days > 90:  # كل 3 أشهر
-        return generate_new_key()
+        return os.urandom(32)
 ```
 
 ### ❌ لا تفعل هذا
@@ -75,6 +77,13 @@ for i in range(100):
 #### 2. استخدم AEAD للتشفير المصادق
 
 ```python
+import os
+from zyracrypt import EncryptionFramework
+
+framework = EncryptionFramework()
+plaintext = "رسالة مهمة".encode("utf-8")
+key = os.urandom(32)
+
 # ✅ استخدم AES-GCM أو ChaCha20-Poly1305
 algo, iv, ciphertext, tag = framework.encrypt(
     plaintext, 
@@ -94,15 +103,16 @@ algo, iv, ciphertext, tag = framework.encrypt(
 #### 3. احم البيانات الحساسة في الذاكرة
 
 ```python
-from zyracrypt.advanced_features.side_channel_protection import SideChannelGuard
+from zyracrypt.advanced_features.side_channel_protection import ConstantTimeOperations
 
 # ✅ امسح البيانات الحساسة بعد الاستخدام
+password = "User-Secret-2024!"
 password_bytes = bytearray(password.encode('utf-8'))
 
 # ... استخدم كلمة المرور
 
 # امسح من الذاكرة
-SideChannelGuard.secure_zero_memory(password_bytes)
+ConstantTimeOperations.secure_zero(password_bytes)
 
 # التأكد من المسح
 assert all(b == 0 for b in password_bytes)
@@ -206,15 +216,16 @@ def unsafe_verify(provided, stored):
 
 ```python
 from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
+from cryptography.hazmat.primitives.asymmetric import ec
 
 asymmetric = AsymmetricEncryption()
 
-# ✅ استخدم ECDSA بدلاً من RSA للتوقيعات
-private_key, public_key = asymmetric.generate_ecdsa_keypair(curve="P-256")
+# ✅ استخدم ECC (P-256) للتوقيعات
+private_key, public_key = asymmetric.generate_ecc_key_pair(curve=ec.SECP256R1())
 
 # وقّع البيانات الكاملة
-message = b"عقد مهم: ..."
-signature = asymmetric.sign_ecdsa(private_key, message)
+message = "عقد مهم: ...".encode("utf-8")
+signature = asymmetric.sign_ecc(private_key, message)
 
 # ✅ احفظ التوقيع مع البيانات
 signed_document = {

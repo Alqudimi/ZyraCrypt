@@ -163,7 +163,7 @@ from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 stego = SteganographyUnit()
 
 # البيانات السرية للإخفاء
-secret_message = b"رسالة سرية مخفية في الصورة"
+secret_message = "رسالة سرية مخفية في الصورة".encode("utf-8")
 
 # إخفاء البيانات في صورة
 stego.embed_data(
@@ -190,7 +190,7 @@ framework = EncryptionFramework()
 stego = SteganographyUnit()
 
 # البيانات الحساسة
-sensitive_data = b"معلومات سرية للغاية - تقرير مالي"
+sensitive_data = "معلومات سرية للغاية - تقرير مالي".encode("utf-8")
 
 # الخطوة 1: تشفير البيانات
 encryption_key = os.urandom(32)
@@ -205,17 +205,17 @@ encrypted_package = iv + tag + ciphertext
 
 print(f"حجم البيانات المشفرة: {len(encrypted_package)} بايت")
 
-# الخطوة 2: إخفاء في صورة
+# الخطوة 2: إخفاء في صورة (المخرج PNG — صيغة غير مفقودة؛ ضغط JPEG يُخرّب بتات LSB)
 stego.embed_data(
     image_path='normal_photo.jpg',
     data=encrypted_package,
-    output_path='secret_photo.jpg'
+    output_path='secret_photo.png'
 )
 
 print("✓ تم إخفاء البيانات المشفرة في الصورة")
 
 # استخراج وفك التشفير
-extracted_package = stego.extract_data('secret_photo.jpg')
+extracted_package = stego.extract_data('secret_photo.png')
 
 # فصل المكونات
 iv_size = 12  # حجم IV لـ AES-GCM
@@ -562,13 +562,13 @@ key = os.urandom(32)
 covert.send_covert_message(
     message="اجتماع سري في الساعة 3 مساءً",
     cover_image="vacation_photo.jpg",
-    output_image="vacation_photo_with_message.jpg",
+    output_image="vacation_photo_with_message.png",
     encryption_key=key
 )
 
 # استقبال
 received = covert.receive_covert_message(
-    stego_image="vacation_photo_with_message.jpg",
+    stego_image="vacation_photo_with_message.png",
     encryption_key=key
 )
 

@@ -1,6 +1,8 @@
 ZyraCrypt — enterprise-grade cryptography, made simple
 ======================================================
 
+**Language:** English | `العربية <index-ar.html>`_
+
 ZyraCrypt is a comprehensive Python cryptographic library providing advanced
 encryption services: symmetric and asymmetric encryption, post-quantum
 cryptography, key management, threshold signatures, secure enclaves, and a
@@ -102,6 +104,12 @@ reference for every public class and function is the :doc:`API reference <api>`.
    :caption: Reference
 
    api
+
+.. toctree::
+   :maxdepth: 1
+   :caption: العربية
+
+   index-ar
 
 Indices and tables
 ------------------

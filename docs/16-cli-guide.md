@@ -11,7 +11,7 @@ files, and inspect your installation without writing any Python.
 
 ```console
 $ zyracrypt --version
-zyracrypt 2.2.0
+zyracrypt 2.9.0
 ```
 
 ---
@@ -189,7 +189,7 @@ P-256 sign/verify and a complete `SimpleCrypt` password round trip.
 ```console
 $ zyracrypt doctor
 ZyraCrypt doctor — environment diagnostics
-  zyracrypt       : 2.8.3
+  zyracrypt       : 2.9.0
   Python          : 3.12.16 (CPython, supported)
   platform        : Linux-6.8.0-x86_64-with-glibc2.41
   cryptography    : 51.0.1
