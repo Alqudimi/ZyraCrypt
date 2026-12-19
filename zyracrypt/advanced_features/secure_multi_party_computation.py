@@ -55,7 +55,7 @@ class AdditiveSecretSharing:
     without revealing individual values.
     """
 
-    def __init__(self, modulus: int = 2**64):
+    def __init__(self, modulus: int = 2**64) -> None:
         """Initialize with a modulus for finite field operations."""
         self.modulus = modulus
 
@@ -128,9 +128,9 @@ class PrivateSetIntersection:
     without revealing non-intersecting elements.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize PSI protocol."""
-        self.hash_key = None
+        self.hash_key: bytes | None = None
 
     def setup_protocol(self) -> bytes:
         """Setup PSI protocol with a random key.
@@ -242,7 +242,7 @@ class SecureComparison:
     Allows parties to compare values without revealing them.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize secure comparison protocol."""
         self.sharing = AdditiveSecretSharing()
 
@@ -290,12 +290,12 @@ class SecureAggregation:
     without revealing individual contributions.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize secure aggregation protocol."""
         self.sharing = AdditiveSecretSharing()
         self.participants: dict[str, dict[str, Any]] = {}
 
-    def register_participant(self, participant_id: str, public_key: bytes = None):
+    def register_participant(self, participant_id: str, public_key: bytes | None = None) -> None:
         """Register a participant for aggregation.
 
         Args:
@@ -386,7 +386,7 @@ class SecureMultiPartyComputation:
     - Aggregation
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize MPC system."""
         self.additive_sharing = AdditiveSecretSharing()
         self.psi = PrivateSetIntersection()

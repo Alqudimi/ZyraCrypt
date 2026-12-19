@@ -2,6 +2,7 @@
 
 
 import json
+from typing import cast
 from xml.etree.ElementTree import Element  # nosec B405 — type/isinstance only; parsing uses defusedxml
 
 import defusedxml.ElementTree as DefusedET  # hardened parsing — all XML parsing goes through it
@@ -9,7 +10,7 @@ import defusedxml.ElementTree as DefusedET  # hardened parsing — all XML parsi
 
 class DataTypeManager:
     """Serializes supported Python types to bytes and restores the original type afterwards."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the type manager."""
         pass
 
@@ -22,7 +23,7 @@ class DataTypeManager:
         elif isinstance(data, dict):
             return json.dumps(data).encode("utf-8")
         elif isinstance(data, Element):
-            return DefusedET.tostring(data, encoding="utf-8")
+            return cast(bytes, DefusedET.tostring(data, encoding="utf-8"))
         else:
             raise TypeError(f"Unsupported data type for serialization: {type(data)}")
 
@@ -33,9 +34,9 @@ class DataTypeManager:
         elif original_type == "bytes":
             return data_bytes
         elif original_type == "dict":
-            return json.loads(data_bytes.decode("utf-8"))
+            return cast(dict, json.loads(data_bytes.decode("utf-8")))
         elif original_type == "xml":
-            return DefusedET.fromstring(data_bytes.decode("utf-8"))
+            return cast(Element, DefusedET.fromstring(data_bytes.decode("utf-8")))
         else:
             raise ValueError(f"Unsupported original_type for deserialization: {original_type}")
 

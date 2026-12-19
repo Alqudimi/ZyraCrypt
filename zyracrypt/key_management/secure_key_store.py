@@ -10,7 +10,7 @@ from typing import Any
 
 class SecureKeyStore:
     """Stores named keys in a JSON file and enforces expiration on retrieval."""
-    def __init__(self, storage_path: str = "./key_store.json"):
+    def __init__(self, storage_path: str = "./key_store.json") -> None:
         """Initialize the keystore.
 
         Args:
@@ -48,7 +48,7 @@ class SecureKeyStore:
             )
         return data
 
-    def _save_keys(self):
+    def _save_keys(self) -> None:
         """Persist the store atomically (write to a temp file, then replace)."""
         directory = os.path.dirname(os.path.abspath(self.storage_path))
         fd, tmp_path = tempfile.mkstemp(
@@ -63,7 +63,9 @@ class SecureKeyStore:
                 os.unlink(tmp_path)
             raise
 
-    def store_key(self, key_id: str, key_material: bytes, expiration_days: int = None):
+    def store_key(
+        self, key_id: str, key_material: bytes, expiration_days: int | None = None
+    ) -> None:
         """Stores a key securely with an optional expiration date."""
         expiration_date = None
         if expiration_days:
@@ -90,7 +92,7 @@ class SecureKeyStore:
 
         return bytes.fromhex(key_info["key_material"])
 
-    def delete_key(self, key_id: str):
+    def delete_key(self, key_id: str) -> None:
         """Deletes a key from the store."""
         if key_id in self.keys:
             del self.keys[key_id]

@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
 class AsymmetricEncryption:
     """RSA-OAEP encryption/decryption and ECC key generation, signing and verification."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the asymmetric encryption helpers."""
         pass
 

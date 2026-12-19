@@ -52,12 +52,12 @@ class MultisigPolicy:
     threshold_type: ThresholdType
     threshold: int          # m in m-of-n
     total_signers: int      # n in m-of-n
-    required_signers: set[str] = None  # Optional: specific required signers
+    required_signers: set[str] | None = None  # Optional: specific required signers
     timeout_seconds: int | None = None
     description: str | None = None
     created_at: float = 0
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Apply defaults and validate the threshold/signer configuration."""
         if self.created_at == 0:
             self.created_at = time.time()
@@ -73,7 +73,7 @@ class MultisigPolicy:
         result = asdict(self)
         result['signature_scheme'] = self.signature_scheme.value
         result['threshold_type'] = self.threshold_type.value
-        result['required_signers'] = list(self.required_signers)
+        result['required_signers'] = list(self.required_signers or set())
         return result
 
     @classmethod
@@ -228,7 +228,7 @@ class Ed25519ThresholdSigner(ThresholdSigner):
 class ECDSAThresholdSigner(ThresholdSigner):
     """ECDSA-based threshold signer."""
 
-    def __init__(self, curve=ec.SECP256R1()):
+    def __init__(self, curve=ec.SECP256R1()) -> None:
         """Initialize the ECDSA threshold signer.
 
         Args:
@@ -258,7 +258,9 @@ class ECDSAThresholdSigner(ThresholdSigner):
     def sign(self, private_key: bytes, message: bytes) -> bytes:
         """Sign message with ECDSA."""
         ecdsa_key = serialization.load_der_private_key(private_key, password=None)
-        signature = ecdsa_key.sign(message, ec.ECDSA(hashes.SHA256()))
+        # sign/verify dispatch dynamically on the loaded key type; only EC keys
+        # are supported by this signer (others raise at runtime).
+        signature = ecdsa_key.sign(message, ec.ECDSA(hashes.SHA256()))  # type: ignore[union-attr,call-arg,arg-type]
         return signature
 
     @timing_safe
@@ -266,7 +268,7 @@ class ECDSAThresholdSigner(ThresholdSigner):
         """Verify ECDSA signature."""
         try:
             ecdsa_key = serialization.load_der_public_key(public_key)
-            ecdsa_key.verify(signature, message, ec.ECDSA(hashes.SHA256()))
+            ecdsa_key.verify(signature, message, ec.ECDSA(hashes.SHA256()))  # type: ignore[union-attr,call-arg,arg-type]
             return True
         except Exception:
             return False
@@ -293,7 +295,7 @@ class ECDSAThresholdSigner(ThresholdSigner):
 class ShamirSecretSharing:
     """Shamir's Secret Sharing implementation for threshold schemes."""
 
-    def __init__(self, prime: int = None):
+    def __init__(self, prime: int | None = None) -> None:
         # Use a large prime for the finite field
         """Initialize Shamir secret sharing over a large finite field.
 
@@ -308,7 +310,7 @@ class ShamirSecretSharing:
             a = (a % m + m) % m
 
         # Extended Euclidean Algorithm
-        def extended_gcd(a, b):
+        def extended_gcd(a: int, b: int) -> tuple[int, int, int]:
             if a == 0:
                 return b, 0, 1
             gcd, x1, y1 = extended_gcd(b % a, a)
@@ -392,7 +394,7 @@ class ShamirSecretSharing:
 class MultisigManager:
     """Manager for multi-signature operations and threshold schemes."""
 
-    def __init__(self, storage_path: str = "./multisig_data.json"):
+    def __init__(self, storage_path: str = "./multisig_data.json") -> None:
         """Initialize the multi-signature manager.
 
         Args:
@@ -416,7 +418,7 @@ class MultisigManager:
         # Load existing data
         self._load_data()
 
-    def _load_data(self):
+    def _load_data(self) -> None:
         """Load multisig data from storage."""
         if os.path.exists(self.storage_path):
             try:
@@ -444,7 +446,7 @@ class MultisigManager:
             except Exception:
                 logger.exception("Error loading multisig data from %s", self.storage_path)
 
-    def _save_data(self):
+    def _save_data(self) -> None:
         """Save multisig data to storage."""
         data = {
             'policies': {k: v.to_dict() for k, v in self.policies.items()},

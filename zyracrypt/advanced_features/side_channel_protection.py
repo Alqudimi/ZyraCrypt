@@ -12,10 +12,14 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
+from typing import ParamSpec, TypeVar
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import constant_time
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 
 class TimingAttackProtection:
@@ -51,7 +55,7 @@ class TimingAttackProtection:
         return TimingAttackProtection.constant_time_compare(a.encode(), b.encode())
 
     @staticmethod
-    def secure_random_delay(min_ms: int = 1, max_ms: int = 10):
+    def secure_random_delay(min_ms: int = 1, max_ms: int = 10) -> None:
         """Add random delay to prevent timing analysis.
 
         Args:
@@ -112,7 +116,7 @@ class ConstantTimeOperations:
         return bytes(result)
 
     @staticmethod
-    def constant_time_memset(data: bytearray, value: int, length: int):
+    def constant_time_memset(data: bytearray, value: int, length: int) -> None:
         """Constant-time memory set operation.
 
         Args:
@@ -125,7 +129,7 @@ class ConstantTimeOperations:
             data[i] = value
 
     @staticmethod
-    def secure_zero(data: bytearray):
+    def secure_zero(data: bytearray) -> None:
         """Securely zero out memory in constant time.
 
         Args:
@@ -138,7 +142,7 @@ class ConstantTimeOperations:
 class RSABlindingProtection:
     """RSA blinding to protect against timing and fault attacks."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize RSA blinding helpers with the default cryptography backend."""
         self.backend = default_backend()
 
@@ -253,7 +257,7 @@ class CacheAttackProtection:
         return bytes(result)
 
     @staticmethod
-    def memory_barrier():
+    def memory_barrier() -> None:
         """Insert memory barrier to prevent cache optimizations."""
         # Python doesn't have direct memory barriers, but this forces memory access
         dummy = os.urandom(1)
@@ -263,9 +267,9 @@ class CacheAttackProtection:
 class SecureMemoryManager:
     """Secure memory management with zeroization."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize an empty registry of sensitive allocations."""
-        self.sensitive_allocations = set()
+        self.sensitive_allocations: set[int] = set()
         self.lock = threading.Lock()
 
     def allocate_secure(self, size: int) -> bytearray:
@@ -285,7 +289,7 @@ class SecureMemoryManager:
 
         return data
 
-    def secure_free(self, data: bytearray):
+    def secure_free(self, data: bytearray) -> None:
         """Securely free memory by zeroizing it.
 
         Args:
@@ -298,14 +302,14 @@ class SecureMemoryManager:
             with self.lock:
                 self.sensitive_allocations.discard(id(data))
 
-    def cleanup_all(self):
+    def cleanup_all(self) -> None:
         """Cleanup all tracked secure allocations."""
         # Note: In Python, we can't directly access memory by ID after GC
         # This is more of a conceptual cleanup
         with self.lock:
             self.sensitive_allocations.clear()
 
-    def __del__(self):
+    def __del__(self) -> None:
         """Ensure cleanup on destruction."""
         self.cleanup_all()
 
@@ -315,7 +319,7 @@ class SideChannelGuard:
     """
 
     def __init__(self, protect_timing: bool = True, protect_cache: bool = True,
-                 secure_memory: bool = True, random_delay: bool = False):
+                 secure_memory: bool = True, random_delay: bool = False) -> None:
         """Initialize side-channel countermeasures.
 
         Args:
@@ -331,14 +335,14 @@ class SideChannelGuard:
         self.memory_manager = SecureMemoryManager() if secure_memory else None
         self.logger = logging.getLogger(__name__)
 
-    def __enter__(self):
+    def __enter__(self) -> "SideChannelGuard":
         """Enter side-channel protected context."""
         if self.protect_cache:
             CacheAttackProtection.memory_barrier()
 
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         """Exit side-channel protected context."""
         if self.secure_memory and self.memory_manager:
             self.memory_manager.cleanup_all()
@@ -349,9 +353,9 @@ class SideChannelGuard:
         if self.protect_cache:
             CacheAttackProtection.memory_barrier()
 
-    def __call__(self, func: Callable) -> Callable:
+    def __call__(self, func: Callable[_P, _R]) -> Callable[_P, _R]:
         """Decorator for side-channel protection."""
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
             with self:
                 return func(*args, **kwargs)
 
@@ -375,7 +379,7 @@ class PowerAnalysisProtection:
     """Protection against power analysis attacks."""
 
     @staticmethod
-    def dummy_operations(count: int = 5):
+    def dummy_operations(count: int = 5) -> None:
         """Perform dummy cryptographic operations to mask power consumption.
 
         Args:
@@ -396,7 +400,7 @@ class PowerAnalysisProtection:
             _ = encryptor.update(dummy_data) + encryptor.finalize()
 
     @staticmethod
-    def randomize_execution_path():
+    def randomize_execution_path() -> None:
         """Randomize execution path to prevent power analysis."""
         # Perform random number of no-op operations
         noop_count = secrets.randbelow(10) + 1
@@ -441,17 +445,19 @@ secure_memory = SecureMemoryManager()
 
 
 # Decorators for easy side-channel protection
-def timing_safe(func: Callable) -> Callable:
+
+
+def timing_safe(func: Callable[_P, _R]) -> Callable[_P, _R]:
     """Decorator for timing attack protection."""
     return SideChannelGuard(protect_timing=True, protect_cache=False)(func)
 
 
-def cache_safe(func: Callable) -> Callable:
+def cache_safe(func: Callable[_P, _R]) -> Callable[_P, _R]:
     """Decorator for cache attack protection."""
     return SideChannelGuard(protect_timing=False, protect_cache=True)(func)
 
 
-def side_channel_safe(func: Callable) -> Callable:
+def side_channel_safe(func: Callable[_P, _R]) -> Callable[_P, _R]:
     """Decorator for comprehensive side-channel protection."""
     return SideChannelGuard(
         protect_timing=True,
@@ -461,9 +467,9 @@ def side_channel_safe(func: Callable) -> Callable:
     )(func)
 
 
-def power_analysis_safe(func: Callable) -> Callable:
-    """Decorator for power analysis protection."""
-    def wrapper(*args, **kwargs):
+def power_analysis_safe(func: Callable[_P, _R]) -> Callable[_P, _R]:
+    """Decorator masking power-consumption patterns around the call."""
+    def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
         PowerAnalysisProtection.randomize_execution_path()
         result = func(*args, **kwargs)
         PowerAnalysisProtection.randomize_execution_path()

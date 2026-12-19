@@ -21,6 +21,7 @@ import json
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
@@ -40,7 +41,7 @@ class LookupTableGenerator:
     Lookup tables hide key material by pre-computing operations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize lookup table generator."""
         self.tables: dict[str, list[bytes]] = {}
 
@@ -148,7 +149,7 @@ class WhiteBoxAES:
     requires much more complex table networks.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize white-box AES."""
         self.table_gen = LookupTableGenerator()
         self.tables: dict[str, list[list[int]]] = {}
@@ -300,7 +301,7 @@ class KeyObfuscator:
     """Obfuscates cryptographic keys to make extraction difficult.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize key obfuscator."""
         self.obfuscation_data: dict[str, bytes] = {}
 
@@ -315,7 +316,7 @@ class KeyObfuscator:
             Tuple of (obfuscated_key, deobfuscation_data)
 
         """
-        current = bytearray(key)
+        current = bytes(key)
         transformations = []
 
         for layer in range(complexity):
@@ -365,7 +366,7 @@ class KeyObfuscator:
         # Parse transformations
         transformations = json.loads(deobfuscation_data.decode('utf-8'))
 
-        current = bytearray(obfuscated_key)
+        current = bytes(obfuscated_key)
 
         # Reverse transformations in reverse order
         for transform_type, param_hex in reversed(transformations):
@@ -396,7 +397,7 @@ class WhiteBoxCryptography:
     Provides key protection and obfuscated encryption operations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize white-box cryptography system."""
         self.wb_aes = WhiteBoxAES()
         self.obfuscator = KeyObfuscator()
@@ -477,7 +478,7 @@ class WhiteBoxCryptography:
         """
         return self.obfuscator.deobfuscate_key(obfuscated_key, deobfuscation_data)
 
-    def export_white_box_key(self, white_box_key_id: str) -> dict[str, any]:
+    def export_white_box_key(self, white_box_key_id: str) -> dict[str, Any]:
         """Export white-box key for storage or transmission.
 
         Args:
@@ -500,7 +501,7 @@ class WhiteBoxCryptography:
             'key_size': wb_key.key_size
         }
 
-    def import_white_box_key(self, key_data: dict[str, any]) -> str:
+    def import_white_box_key(self, key_data: dict[str, Any]) -> str:
         """Import white-box key from exported data.
 
         Args:
@@ -528,7 +529,7 @@ class DRMProtection:
     Protects content encryption keys in software players.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize DRM protection system."""
         self.wb_crypto = WhiteBoxCryptography()
         self.content_keys: dict[str, str] = {}  # content_id -> wb_key_id

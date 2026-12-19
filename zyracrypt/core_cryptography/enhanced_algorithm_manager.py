@@ -61,7 +61,7 @@ class AlgorithmRecommendation:
     """Recommendation for cryptographic algorithm selection."""
 
     def __init__(self, algorithm: str, key_size: int, rationale: str,
-                 performance_score: float, security_score: float):
+                 performance_score: float, security_score: float) -> None:
         """Initialize a recommendation record.
 
         Args:
@@ -83,7 +83,7 @@ class EnhancedAlgorithmManager:
     """Enhanced algorithm manager with intelligent selection capabilities."""
 
     def __init__(self, key_manager: EnhancedKeyManager | None = None,
-                 ibe_manager: IBEKeyManager | None = None):
+                 ibe_manager: IBEKeyManager | None = None) -> None:
         """Initialize the enhanced algorithm manager.
 
         Args:
@@ -271,7 +271,7 @@ class EnhancedAlgorithmManager:
 
     def create_hybrid_encryption_scheme(self, security_level: SecurityLevel) -> dict[str, Any]:
         """Create a hybrid encryption scheme combining multiple algorithms."""
-        scheme = {
+        scheme: dict[str, Any] = {
             'timestamp': time.time(),
             'security_level': security_level.value,
             'components': {}
@@ -354,6 +354,14 @@ class EnhancedAlgorithmManager:
                     'ciphertext': ciphertext.hex(),
                     'rationale': recommendation.rationale
                 }
+            else:
+                # Unreachable with the current registry: symmetric
+                # recommendations are restricted to AES-GCM and
+                # ChaCha20-Poly1305. Fail loudly instead of returning None.
+                raise RuntimeError(
+                    f"No encryption path for recommended algorithm "
+                    f"{recommendation.algorithm!r}"
+                )
 
     def get_algorithm_comparison(self,
         purpose: CryptographicPurpose) -> list[AlgorithmRecommendation]:
@@ -369,9 +377,9 @@ class EnhancedAlgorithmManager:
 
         return sorted(recommendations, key=lambda x: x.overall_score, reverse=True)
 
-    def validate_algorithm_compatibility(self, algorithms: list[str]) -> dict[str, bool]:
+    def validate_algorithm_compatibility(self, algorithms: list[str]) -> dict[str, Any]:
         """Validate compatibility between different algorithms."""
-        compatibility = {}
+        compatibility: dict[str, Any] = {}
 
         for algorithm in algorithms:
             compatibility[algorithm] = {

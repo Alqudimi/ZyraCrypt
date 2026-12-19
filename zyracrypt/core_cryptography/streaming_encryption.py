@@ -200,6 +200,10 @@ class StreamingEncryption:
         nonce_seed = os.urandom(_NONCE_SEED_LEN)
         header = self._build_header(kdf_id, algo_id, chunk_size, nonce_seed)
         if kdf_id == KDF_SCRYPT:
+            if self._password is None:
+                raise StreamFormatError(
+                    "stream is password-based but this instance holds a raw key."
+                )
             salt = os.urandom(_SALT_LEN)
             header += salt
             key = self._scrypt_derive(self._password, salt)

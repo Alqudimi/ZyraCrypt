@@ -3,11 +3,11 @@
 
 class SecureMemoryHandling:
     """Zeroizes bytearrays so secrets do not linger in memory."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the memory handling helper."""
         pass
 
-    def zeroize_data(self, data: bytearray):
+    def zeroize_data(self, data: bytearray) -> None:
         """Zeroizes a bytearray in memory to prevent sensitive data leakage."""
         for i in range(len(data)):
             data[i] = 0

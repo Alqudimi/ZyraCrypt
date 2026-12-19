@@ -11,7 +11,7 @@ import hashlib
 import json
 import os
 import time
-from typing import Any
+from typing import Any, cast
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 class IBEMasterKey:
     """Master key for IBE system."""
 
-    def __init__(self, master_secret: bytes, system_params: dict[str, Any]):
+    def __init__(self, master_secret: bytes, system_params: dict[str, Any]) -> None:
         """Initialize the master key record.
 
         Args:
@@ -59,7 +59,7 @@ class IBEPrivateKey:
     """Private key for a specific identity in IBE system."""
 
     def __init__(self, identity: str, private_key_data: bytes,
-                 system_params: dict[str, Any]):
+                 system_params: dict[str, Any]) -> None:
         """Initialize an identity-based private key record.
 
         Args:
@@ -106,7 +106,7 @@ class SimplifiedIBE:
     pairing-based cryptography with proper mathematical foundations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the simplified IBE scheme with a 256-bit security parameter."""
         self.security_parameter = 256  # bits
 
@@ -271,7 +271,7 @@ class SimplifiedIBE:
 class IBEKeyManager:
     """Manager for IBE keys and operations."""
 
-    def __init__(self, storage_path: str):
+    def __init__(self, storage_path: str) -> None:
         """Initialize the IBE key manager.
 
         Args:
@@ -281,7 +281,7 @@ class IBEKeyManager:
         self.ibe = SimplifiedIBE()
         self._ensure_storage_directory()
 
-    def _ensure_storage_directory(self):
+    def _ensure_storage_directory(self) -> None:
         """Ensure storage directory exists."""
         os.makedirs(self.storage_path, exist_ok=True)
 
@@ -308,7 +308,7 @@ class IBEKeyManager:
             return None
 
         with open(params_file) as f:
-            return json.load(f)
+            return cast(dict[str, Any], json.load(f))
 
     def load_master_key(self) -> IBEMasterKey | None:
         """Load master key."""

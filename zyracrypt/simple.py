@@ -59,6 +59,7 @@ from __future__ import annotations
 import os
 import secrets
 from pathlib import Path
+from typing import Any, BinaryIO
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -361,11 +362,11 @@ class SimpleCrypt:
     # ------------------------------------------------------------------
     def encrypt_stream(
         self,
-        reader,
-        writer,
+        reader: BinaryIO,
+        writer: BinaryIO,
         *,
-        algorithm=None,
-        chunk_size=None,
+        algorithm: str | None = None,
+        chunk_size: int | None = None,
     ) -> dict:
         """Stream-encrypt from ``reader`` to ``writer`` with constant memory.
 
@@ -405,14 +406,14 @@ class SimpleCrypt:
                 ``algorithm`` is unknown.
         """
         self._validate_stream_args(reader, writer)
-        options = {}
+        options: dict[str, Any] = {}
         if algorithm is not None:
             options["algorithm"] = algorithm
         if chunk_size is not None:
             options["chunk_size"] = chunk_size
         return self._stream_encryptor().encrypt_stream(reader, writer, **options)
 
-    def decrypt_stream(self, reader, writer) -> dict:
+    def decrypt_stream(self, reader: BinaryIO, writer: BinaryIO) -> dict:
         """Decrypt a ZCS stream from ``reader`` into ``writer``.
 
         The counterpart of :meth:`encrypt_stream`. Every chunk is
@@ -458,7 +459,7 @@ class SimpleCrypt:
     # Helpers
     # ------------------------------------------------------------------
     @staticmethod
-    def _validate_stream_args(reader, writer) -> None:
+    def _validate_stream_args(reader: BinaryIO, writer: BinaryIO) -> None:
         """Validate that reader/writer look like blocking binary streams.
 
         Raises:

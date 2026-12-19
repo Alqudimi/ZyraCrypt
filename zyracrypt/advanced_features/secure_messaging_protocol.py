@@ -9,7 +9,7 @@ from ..key_management.key_manager import KeyManager
 
 class SecureMessagingProtocol:
     """Sends and receives messages protected by ephemeral ECDH session keys and AES-GCM."""
-    def __init__(self, key_manager: KeyManager, encryption_framework: EncryptionFramework):
+    def __init__(self, key_manager: KeyManager, encryption_framework: EncryptionFramework) -> None:
         """Initialize the messaging protocol.
 
         Args:

@@ -5,6 +5,7 @@ and digital signatures, offering protection against quantum computer attacks.
 """
 
 import os
+from typing import cast
 
 try:
     import oqs
@@ -27,7 +28,7 @@ class PQCKeyEncapsulation:
     """Post-Quantum Key Encapsulation Mechanism (KEM) using ML-KEM (Kyber).
     """
 
-    def __init__(self, algorithm: str = "Kyber512"):
+    def __init__(self, algorithm: str = "Kyber512") -> None:
         """Initialize the PQC KEM with the specified algorithm.
 
         Args:
@@ -77,14 +78,14 @@ class PQCKeyEncapsulation:
         kem = oqs.KeyEncapsulation(self.algorithm)
         kem.load_secret_key(private_key)
         shared_secret = kem.decap_secret(ciphertext)
-        return shared_secret
+        return cast(bytes, shared_secret)
 
 
 class PQCDigitalSignature:
     """Post-Quantum Digital Signature using ML-DSA (Dilithium).
     """
 
-    def __init__(self, algorithm: str = "Dilithium2"):
+    def __init__(self, algorithm: str = "Dilithium2") -> None:
         """Initialize the PQC digital signature with the specified algorithm.
 
         Args:
@@ -121,7 +122,7 @@ class PQCDigitalSignature:
         sig = oqs.Signature(self.algorithm)
         sig.load_secret_key(private_key)
         signature = sig.sign(message)
-        return signature
+        return cast(bytes, signature)
 
     def verify(self, public_key: bytes, message: bytes, signature: bytes) -> bool:
         """Verify a digital signature using the public key.
@@ -138,7 +139,7 @@ class PQCDigitalSignature:
         try:
             # Create a new signature instance
             sig = oqs.Signature(self.algorithm)
-            return sig.verify(message, signature, public_key)
+            return cast(bool, sig.verify(message, signature, public_key))
         except Exception:
             return False
 
@@ -147,7 +148,7 @@ class PQCHybridEncryption:
     """Hybrid encryption combining PQC KEM with symmetric encryption.
     """
 
-    def __init__(self, kem_algorithm: str = "Kyber512"):
+    def __init__(self, kem_algorithm: str = "Kyber512") -> None:
         """Initialize hybrid encryption with specified KEM algorithm.
 
         Args:
@@ -236,14 +237,14 @@ class PQCHybridEncryption:
 
 
 # Utility functions for algorithm selection
-def get_available_kem_algorithms() -> list:
+def get_available_kem_algorithms() -> list[str]:
     """Get list of available KEM algorithms."""
-    return oqs.get_enabled_KEM_mechanisms()
+    return cast(list[str], oqs.get_enabled_KEM_mechanisms())
 
 
-def get_available_signature_algorithms() -> list:
+def get_available_signature_algorithms() -> list[str]:
     """Get list of available signature algorithms."""
-    return oqs.get_enabled_sig_mechanisms()
+    return cast(list[str], oqs.get_enabled_sig_mechanisms())
 
 
 def select_pqc_algorithm(security_level: str = "medium") -> tuple[str, str]:

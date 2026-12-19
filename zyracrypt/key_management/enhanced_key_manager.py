@@ -8,7 +8,7 @@ import json
 import os
 import secrets
 import time
-from typing import Any
+from typing import Any, cast
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
@@ -21,7 +21,7 @@ class KeyMetadata:
     """Metadata for cryptographic keys."""
 
     def __init__(self, key_id: str, algorithm: str, purpose: str,
-                 created_at: float, expires_at: float | None = None):
+                 created_at: float, expires_at: float | None = None) -> None:
         """Initialize key metadata.
 
         Args:
@@ -37,9 +37,9 @@ class KeyMetadata:
         self.created_at = created_at
         self.expires_at = expires_at
         self.usage_count = 0
-        self.last_used = None
+        self.last_used: float | None = None
         self.is_revoked = False
-        self.revoked_at = None
+        self.revoked_at: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert metadata to dictionary for serialization."""
@@ -83,7 +83,7 @@ class SecureKeyStorage:
     LEGACY_PBKDF2_ITERATIONS = 100000
     PBKDF2_ITERATIONS = 600000
 
-    def __init__(self, storage_path: str, master_password: str):
+    def __init__(self, storage_path: str, master_password: str) -> None:
         """Initialize encrypted key storage and derive the master key.
 
         Args:
@@ -164,7 +164,7 @@ class SecureKeyStorage:
         )
         return kdf.derive(password.encode())
 
-    def _ensure_storage_directory(self):
+    def _ensure_storage_directory(self) -> None:
         """Ensure storage directory exists."""
         os.makedirs(self.storage_path, exist_ok=True)
 
@@ -186,7 +186,7 @@ class SecureKeyStorage:
         decryptor = cipher.decryptor()
         return decryptor.update(ciphertext) + decryptor.finalize()
 
-    def store_key(self, key_id: str, key_data: bytes, metadata: KeyMetadata):
+    def store_key(self, key_id: str, key_data: bytes, metadata: KeyMetadata) -> None:
         """Store a key with its metadata."""
         # Encrypt and store key data
         encrypted_key = self._encrypt_key_data(key_data)
@@ -208,7 +208,7 @@ class SecureKeyStorage:
 
         return self._decrypt_key_data(encrypted_key)
 
-    def delete_key(self, key_id: str):
+    def delete_key(self, key_id: str) -> None:
         """Securely delete a key."""
         key_file = os.path.join(self.storage_path, f"{key_id}.key")
         if os.path.exists(key_file):
@@ -218,7 +218,7 @@ class SecureKeyStorage:
                 f.write(os.urandom(file_size))
             os.remove(key_file)
 
-    def _update_metadata(self, metadata: KeyMetadata):
+    def _update_metadata(self, metadata: KeyMetadata) -> None:
         """Update key metadata."""
         all_metadata = self._load_all_metadata()
         all_metadata[metadata.key_id] = metadata.to_dict()
@@ -232,7 +232,7 @@ class SecureKeyStorage:
             return {}
 
         with open(self.metadata_file) as f:
-            return json.load(f)
+            return cast(dict[str, dict[Any, Any]], json.load(f))
 
     def get_metadata(self, key_id: str) -> KeyMetadata | None:
         """Get metadata for a specific key."""
@@ -266,7 +266,7 @@ class SecureKeyStorage:
 class EnhancedKeyManager:
     """Enhanced key management system with lifecycle management."""
 
-    def __init__(self, storage_path: str, master_password: str):
+    def __init__(self, storage_path: str, master_password: str) -> None:
         """Initialize the manager on top of encrypted storage.
 
         Args:
@@ -333,7 +333,7 @@ class EnhancedKeyManager:
 
         return self.storage.retrieve_key(key_id)
 
-    def revoke_key(self, key_id: str, reason: str = ""):
+    def revoke_key(self, key_id: str, reason: str = "") -> None:
         """Revoke a key."""
         metadata = self.storage.get_metadata(key_id)
         if not metadata:
@@ -366,7 +366,7 @@ class EnhancedKeyManager:
 
         return new_key_id, new_key_data
 
-    def cleanup_expired_keys(self):
+    def cleanup_expired_keys(self) -> None:
         """Remove expired keys from storage."""
         current_time = time.time()
         all_keys = self.storage.list_keys(include_revoked=True)
@@ -381,7 +381,7 @@ class EnhancedKeyManager:
         """Get statistics about stored keys."""
         all_keys = self.storage.list_keys(include_revoked=True)
 
-        stats = {
+        stats: dict[str, Any] = {
             'total_keys': len(all_keys),
             'active_keys': len([k for k in all_keys if not k.is_revoked]),
             'revoked_keys': len([k for k in all_keys if k.is_revoked]),

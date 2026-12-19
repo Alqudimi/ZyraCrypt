@@ -9,7 +9,7 @@ import hashlib
 import os
 import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 # Side-channel resistance
 import nacl.secret
@@ -54,30 +54,30 @@ class _PqcryptoKemAdapter:
     independent of the installed release family.
     """
 
-    def __init__(self, module: Any):
+    def __init__(self, module: Any) -> None:
         self._module = module
 
     def generate_keypair(self) -> tuple[bytes, bytes]:
         """Return (public_key, secret_key) bytes."""
         if hasattr(self._module, "generate_keypair"):
-            return self._module.generate_keypair()
-        return self._module.keygen()
+            return cast(tuple[bytes, bytes], self._module.generate_keypair())
+        return cast(tuple[bytes, bytes], self._module.keygen())
 
     keygen = generate_keypair  # the pqcrypto >= 1.0 spelling
 
     def encrypt(self, public_key: bytes) -> tuple[bytes, bytes]:
         """Encapsulate: return (ciphertext, shared_secret)."""
         if hasattr(self._module, "encrypt"):
-            return self._module.encrypt(public_key)
-        return self._module.encaps(public_key)
+            return cast(tuple[bytes, bytes], self._module.encrypt(public_key))
+        return cast(tuple[bytes, bytes], self._module.encaps(public_key))
 
     encapsulate = encrypt
 
     def decrypt(self, secret_key: bytes, ciphertext: bytes) -> bytes:
         """Decapsulate: return the shared secret."""
         if hasattr(self._module, "decrypt"):
-            return self._module.decrypt(secret_key, ciphertext)
-        return self._module.decaps(secret_key, ciphertext)
+            return cast(bytes, self._module.decrypt(secret_key, ciphertext))
+        return cast(bytes, self._module.decaps(secret_key, ciphertext))
 
     decapsulate = decrypt
 
@@ -90,24 +90,24 @@ class _PqcryptoDssAdapter:
     the pqcrypto convention: it returns on success and raises on failure.
     """
 
-    def __init__(self, module: Any):
+    def __init__(self, module: Any) -> None:
         self._module = module
 
     def generate_keypair(self) -> tuple[bytes, bytes]:
         """Return (public_key, secret_key) bytes."""
         if hasattr(self._module, "generate_keypair"):
-            return self._module.generate_keypair()
-        return self._module.keygen()
+            return cast(tuple[bytes, bytes], self._module.generate_keypair())
+        return cast(tuple[bytes, bytes], self._module.keygen())
 
     keygen = generate_keypair
 
     def sign(self, secret_key: bytes, message: bytes) -> bytes:
         """Sign ``message`` with ``secret_key``."""
-        return self._module.sign(secret_key, message)
+        return cast(bytes, self._module.sign(secret_key, message))
 
     def verify(self, public_key: bytes, message: bytes, signature: bytes) -> None:
         """Verify ``signature``; raises on mismatch (pqcrypto convention)."""
-        return self._module.verify(public_key, message, signature)
+        self._module.verify(public_key, message, signature)
 
 
 @dataclass
@@ -120,7 +120,7 @@ class HybridKeyMaterial:
     pq_ciphertext: bytes
     classical_public_key: bytes
     pq_public_key: bytes
-    algorithm_info: dict[str, str]
+    algorithm_info: dict[str, str | None]
     timestamp: float
     version: str = "1.0"
 
@@ -148,7 +148,7 @@ class HybridPQCEngine:
         256: SecurityLevel("secp521r1", "ML-KEM-1024", 256, True)
     }
 
-    def __init__(self, security_level: int = 128):
+    def __init__(self, security_level: int = 128) -> None:
         """Initialize with specified security level."""
         if security_level not in self.SECURITY_LEVELS:
             raise ValueError(f"Unsupported security level: {security_level}")
@@ -167,9 +167,9 @@ class HybridPQCEngine:
         if not hasattr(self, 'pq_kem') or self.pq_kem is None:
             raise RuntimeError("Failed to initialize post-quantum algorithm handles")
 
-    def _init_pq_algorithms(self):
+    def _init_pq_algorithms(self) -> None:
         """Initialize post-quantum algorithm handles."""
-        self.pq_kem = None
+        self.pq_kem: Any = None
         self.pq_dss = None
         self.library_used = None
 
@@ -285,11 +285,12 @@ class HybridPQCEngine:
         # (_deserialize_classical_public_key), so a mismatched curve produced
         # a point-not-on-curve ValueError at security level 256 (secp521r1
         # was previously downgraded to secp384r1 here).
-        ephemeral_curve = {
+        curve_map: dict[str, type[ec.SECP256R1] | type[ec.SECP384R1] | type[ec.SECP521R1]] = {
             "secp256r1": ec.SECP256R1,
             "secp384r1": ec.SECP384R1,
             "secp521r1": ec.SECP521R1,
-        }.get(self.security_config.classical_curve, ec.SECP256R1)
+        }
+        ephemeral_curve = curve_map.get(self.security_config.classical_curve, ec.SECP256R1)
         ephemeral_private = ec.generate_private_key(ephemeral_curve(), self.backend)
 
         # Reconstruct recipient's classical public key
@@ -401,8 +402,11 @@ class HybridPQCEngine:
 
         return hkdf.derive(combined_input)
 
-    def _deserialize_classical_public_key(self, public_key_bytes: bytes):
+    def _deserialize_classical_public_key(
+        self, public_key_bytes: bytes
+    ) -> ec.EllipticCurvePublicKey:
         """Deserialize classical public key from bytes."""
+        curve: ec.EllipticCurve
         if self.security_config.classical_curve == "secp256r1":
             curve = ec.SECP256R1()
             coord_size = 32
@@ -422,7 +426,7 @@ class HybridPQCEngine:
         public_numbers = ec.EllipticCurvePublicNumbers(x, y, curve)
         return public_numbers.public_key(self.backend)
 
-    def generate_hybrid_signature_keypair(self) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    def generate_hybrid_signature_keypair(self) -> tuple[dict[str, Any], dict[str, Any]]:
         """Generate hybrid signature keypair (classical ECDSA + ML-DSA).
         """
         # Generate classical ECDSA keypair
@@ -522,17 +526,17 @@ class HybridPQCEngine:
             )
 
             # Verify post-quantum signature: real ML-DSA/Dilithium when a
-            # scheme handle exists (verification either returns a falsy
-            # failure marker or raises — both collapse to pq_valid=False),
+            # scheme handle exists (verification returns None on success and
+            # raises on mismatch — exceptions collapse to pq_valid=False),
             # the matching hash placeholder otherwise.
             if self.pq_dss is not None and hasattr(self.pq_dss, 'verify'):
                 try:
-                    pq_result = self.pq_dss.verify(
+                    self.pq_dss.verify(
                         public_keys['pq'],
                         message,
                         signatures['pq']
                     )
-                    pq_valid = pq_result is not False
+                    pq_valid = True
                 except Exception:
                     pq_valid = False
             else:
@@ -573,7 +577,7 @@ class SideChannelResistant:
         return nacl.utils.random(length)
 
     @staticmethod
-    def secure_zero_memory(data: bytearray):
+    def secure_zero_memory(data: bytearray) -> None:
         """Attempt to securely zero memory (best effort in Python)."""
         for i in range(len(data)):
             data[i] = 0

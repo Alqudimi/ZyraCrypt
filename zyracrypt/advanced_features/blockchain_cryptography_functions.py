@@ -8,7 +8,7 @@ import time
 
 class BlockchainCryptographyFunctions:
     """Collection of blockchain cryptography helpers (no per-instance state)."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the blockchain cryptography helpers."""
         pass
 

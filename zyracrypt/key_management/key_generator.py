@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 class KeyGenerator:
     """Generates random keys and derives key material from passwords (PBKDF2/scrypt/Argon2)."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the key generator with default password-hashing parameters."""
         self.ph = PasswordHasher()
 

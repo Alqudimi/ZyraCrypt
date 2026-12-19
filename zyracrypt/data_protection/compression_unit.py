@@ -7,7 +7,7 @@ import zlib
 
 class CompressionUnit:
     """Compresses and decompresses payloads with zlib."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the compression unit."""
         pass
 

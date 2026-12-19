@@ -12,7 +12,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import Any, cast
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -178,7 +178,7 @@ class LocalDevKMSProvider(KMSProvider):
     WARNING: Only use for development, not production!
     """
 
-    def __init__(self, storage_path: str = "./dev_kms_keys.json"):
+    def __init__(self, storage_path: str = "./dev_kms_keys.json") -> None:
         """Initialize the local development KMS.
 
         Args:
@@ -203,12 +203,12 @@ class LocalDevKMSProvider(KMSProvider):
         if os.path.exists(self.storage_path):
             try:
                 with open(self.storage_path) as f:
-                    return json.load(f)
+                    return cast(dict[str, dict[str, Any]], json.load(f))
             except Exception:
                 return {}
         return {}
 
-    def _save_keys(self):
+    def _save_keys(self) -> None:
         """Save keys to local storage."""
         os.makedirs(
             os.path.dirname(self.storage_path)
@@ -372,7 +372,9 @@ class EnvelopeKeyManager:
     Root Key (KMS/HSM) -> Key Encryption Key (KEK) -> Data Encryption Key (DEK)
     """
 
-    def __init__(self, kms_provider: KMSProvider, storage_path: str = "./envelope_keys.json"):
+    def __init__(
+        self, kms_provider: KMSProvider, storage_path: str = "./envelope_keys.json"
+    ) -> None:
         """Initialize envelope key management.
 
         Args:
@@ -397,7 +399,7 @@ class EnvelopeKeyManager:
                 return {}
         return {}
 
-    def _save_wrapped_keys(self):
+    def _save_wrapped_keys(self) -> None:
         """Save wrapped keys to storage."""
         os.makedirs(
             os.path.dirname(self.storage_path)
@@ -615,7 +617,7 @@ class EnvelopeKeyManager:
         """List all managed keys with optional metadata."""
         result = []
         for key_id, wrapped_key in self.wrapped_keys.items():
-            key_info = {
+            key_info: dict[str, Any] = {
                 'key_id': key_id,
                 'algorithm': wrapped_key.metadata.algorithm,
                 'purpose': wrapped_key.metadata.purpose.value,

@@ -7,7 +7,7 @@ import hashlib
 
 class TamperResistantDataStructures:
     """Builds and verifies hash chains, Merkle trees and Merkle membership proofs."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the tamper-evident structure helpers."""
         pass
 

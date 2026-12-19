@@ -2,12 +2,14 @@
 
 
 
+from typing import Any
+
 from PIL import Image
 
 
 class SteganographyUnit:
     """Hides/extracts byte payloads in image pixels via LSB steganography."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the steganography unit."""
         pass
 
@@ -22,11 +24,11 @@ class SteganographyUnit:
             byte_array.append(int(binary_string[i:i+8], 2))
         return bytes(byte_array)
 
-    def embed_data(self, image_path: str, data: bytes, output_path: str):
+    def embed_data(self, image_path: str, data: bytes, output_path: str) -> None:
         """Embeds data into an image using LSB (Least Significant Bit) method."""
         img = Image.open(image_path).convert("RGB")
         width, height = img.size
-        pixels = img.load()
+        pixels: Any = img.load()  # Pillow's RGB PixelAccess; stubs widen to None
 
         # Add a delimiter to mark the end of the data
         data_to_embed = data + b"#####END#####"
@@ -64,7 +66,7 @@ class SteganographyUnit:
         """Extracts embedded data from an image."""
         img = Image.open(image_path).convert("RGB")
         width, height = img.size
-        pixels = img.load()
+        pixels: Any = img.load()  # Pillow's RGB PixelAccess; stubs widen to None
 
         extracted_binary_data = []
         for y in range(height):

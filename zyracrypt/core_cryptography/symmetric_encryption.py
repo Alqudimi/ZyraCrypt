@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 
 class SymmetricEncryption:
     """AES-GCM and ChaCha20-Poly1305 authenticated encryption built on ``cryptography``."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the symmetric encryption helpers."""
         pass
 

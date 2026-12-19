@@ -99,7 +99,7 @@ class ShamirSecretSharing:
     # Prime modulus for finite field operations (256-bit prime)
     PRIME = 2**256 - 189
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize Shamir's Secret Sharing."""
         pass
 
@@ -233,7 +233,7 @@ class ShamirSecretSharing:
             a = (a % m + m) % m
 
         # Extended Euclidean Algorithm
-        def extended_gcd(a, b):
+        def extended_gcd(a: int, b: int) -> tuple[int, int, int]:
             if a == 0:
                 return b, 0, 1
             gcd, x1, y1 = extended_gcd(b % a, a)
@@ -252,7 +252,7 @@ class ThresholdECDSA:
     """Threshold ECDSA implementation for distributed signatures.
     """
 
-    def __init__(self, curve=ec.SECP256R1()):
+    def __init__(self, curve=ec.SECP256R1()) -> None:
         """Initialize threshold ECDSA with specified curve."""
         self.curve = curve
         self.backend = default_backend()
@@ -401,6 +401,11 @@ class ThresholdECDSA:
             share = keypair.shares[partial_sig.share_id]
             message_hash = hashlib.sha256(message).digest()
 
+            # Legacy/serialized signatures may carry nonce=None; they can
+            # never verify (the hashing below requires bytes).
+            if partial_sig.nonce is None:
+                return False
+
             # Recreate the signature input
             signature_input = share.value + message_hash + partial_sig.nonce
             expected_signature = hashlib.sha256(signature_input).digest()
@@ -452,7 +457,7 @@ class MultisigManager:
     """Manager for multisig and threshold signature operations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize multisig manager."""
         self.shamir = ShamirSecretSharing()
         self.threshold_ecdsa = ThresholdECDSA()
@@ -499,7 +504,7 @@ class MultisigManager:
         except ValueError:
             return None
 
-    def add_partial_signature(self, key_id: str, partial_signature: PartialSignature):
+    def add_partial_signature(self, key_id: str, partial_signature: PartialSignature) -> None:
         """Add a partial signature to pending collection.
         """
         if key_id not in self.pending_signatures:
@@ -594,7 +599,7 @@ class MultisigManager:
 
         return json.dumps(export_data, indent=2)
 
-    def cleanup_expired_signatures(self, max_age_seconds: int = 3600):
+    def cleanup_expired_signatures(self, max_age_seconds: int = 3600) -> None:
         """Clean up expired partial signatures.
         """
         current_time = time.time()

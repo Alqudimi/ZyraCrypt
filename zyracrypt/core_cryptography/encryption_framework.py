@@ -20,7 +20,7 @@ except ImportError:
 
 class EncryptionFramework:
     """Facade over algorithm selection, symmetric/asymmetric encryption and PQC."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the framework components and the PQC unit when liboqs is available."""
         self.algo_manager = AlgorithmManager()
         self.symmetric_enc = SymmetricEncryption()
@@ -30,14 +30,13 @@ class EncryptionFramework:
         self.custom_symmetric_algorithms: dict = {}
         self.custom_asymmetric_algorithms: dict = {}
         # Initialize PQC unit
+        self.pqc_unit: PostQuantumCryptographyUnit | None = None
         if PQC_IMPORT_AVAILABLE:
             try:
                 self.pqc_unit = PostQuantumCryptographyUnit()
             except Exception as e:
                 warnings.warn(f"PQC unit initialization failed: {e}")
                 self.pqc_unit = None
-        else:
-            self.pqc_unit = None
 
     def encrypt(self, data: bytes, key: bytes, encryption_type: str = "auto",
         associated_data: bytes | None = None) -> tuple[str, bytes, bytes, bytes]:
@@ -104,7 +103,7 @@ class EncryptionFramework:
         ).derive(shared_secret)
 
     def encrypt_hybrid(self, data: bytes, recipient_pqc_public_key: bytes, pqc_algorithm: str,
-        symmetric_key_length: int = 32) -> tuple[str, bytes, bytes, bytes, bytes]:
+        symmetric_key_length: int = 32) -> tuple[str, bytes, str, bytes, bytes, bytes]:
         """Encrypts data using a hybrid approach: PQC KEM for key exchange, symmetric for data."""
         if self.pqc_unit is None:
             raise NotImplementedError(

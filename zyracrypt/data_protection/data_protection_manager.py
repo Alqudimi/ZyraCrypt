@@ -2,6 +2,8 @@
 
 
 
+from xml.etree.ElementTree import Element  # nosec B405 — type only
+
 from .compression_unit import CompressionUnit
 from .data_obfuscation_unit import DataObfuscationUnit
 from .data_type_manager import DataTypeManager
@@ -10,7 +12,7 @@ from .secure_memory_handling import SecureMemoryHandling
 
 class DataProtectionManager:
     """Prepares Python data for encryption (serialize, compress, obfuscate) and restores it."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the data protection pipeline components."""
         self.data_type_manager = DataTypeManager()
         self.compression_unit = CompressionUnit()
@@ -32,7 +34,7 @@ class DataProtectionManager:
             return compressed_data, original_type
 
     def restore_data_after_decryption(self, processed_data: bytes, original_type: str,
-        obfuscation_key: bytes | None = None) -> str | bytes | dict:
+        obfuscation_key: bytes | None = None) -> str | bytes | dict | Element:
         """De-obfuscates, decompresses, and deserializes data after decryption."""
         if obfuscation_key:
             deobfuscated_data = self.data_obfuscation_unit.deobfuscate_data(processed_data,
@@ -44,7 +46,7 @@ class DataProtectionManager:
         restored_data = self.data_type_manager.deserialize(decompressed_data, original_type)
         return restored_data
 
-    def zeroize_sensitive_data(self, data: bytearray):
+    def zeroize_sensitive_data(self, data: bytearray) -> None:
         """Zeroizes sensitive data in memory."""
         self.secure_memory_handling.zeroize_data(data)
 

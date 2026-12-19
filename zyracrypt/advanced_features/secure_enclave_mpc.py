@@ -54,9 +54,9 @@ class EnclaveCapabilities:
     can_seal_unseal: bool = False
     supports_remote_attestation: bool = False
     max_key_size: int | None = None
-    supported_algorithms: list[str] = None
+    supported_algorithms: list[str] | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Apply dataclass defaults and validate threshold/signer consistency."""
         if self.supported_algorithms is None:
             self.supported_algorithms = []
@@ -153,7 +153,7 @@ class SoftwareEnclaveSimulator(SecureEnclaveProvider):
     WARNING: This is NOT secure and should only be used for development!
     """
 
-    def __init__(self, enclave_id: str = None):
+    def __init__(self, enclave_id: str | None = None) -> None:
         """Initialize the simulated enclave.
 
         Args:
@@ -344,7 +344,7 @@ class SoftwareEnclaveSimulator(SecureEnclaveProvider):
 class MPCParticipant:
     """Participant in a multi-party computation protocol."""
 
-    def __init__(self, participant_id: str, enclave_provider: SecureEnclaveProvider):
+    def __init__(self, participant_id: str, enclave_provider: SecureEnclaveProvider) -> None:
         """Initialize an MPC participant bound to an enclave provider.
 
         Args:
@@ -372,7 +372,7 @@ class MPCParticipant:
 
         return shares
 
-    def receive_secret_share(self, secret_id: str, share: tuple[int, int]):
+    def receive_secret_share(self, secret_id: str, share: tuple[int, int]) -> None:
         """Receive a secret share from another participant."""
         if secret_id not in self.shared_secrets:
             self.shared_secrets[secret_id] = {'received_shares': []}
@@ -437,13 +437,13 @@ class MPCParticipant:
 class SecureEnclaveManager:
     """Manager for secure enclave operations and MPC protocols."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the registries of enclaves, MPC participants and active computations."""
         self.enclaves: dict[str, SecureEnclaveProvider] = {}
         self.mpc_participants: dict[str, MPCParticipant] = {}
         self.active_computations: dict[str, dict[str, Any]] = {}
 
-    def register_enclave(self, name: str, provider: SecureEnclaveProvider):
+    def register_enclave(self, name: str, provider: SecureEnclaveProvider) -> None:
         """Register a secure enclave provider."""
         self.enclaves[name] = provider
 

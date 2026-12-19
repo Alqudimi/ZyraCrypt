@@ -121,7 +121,7 @@ class KDFParameters:
 class KMSPepperProvider:
     """Provider for KMS-backed pepper values for enhanced KDF security."""
 
-    def __init__(self, kms_provider=None):
+    def __init__(self, kms_provider=None) -> None:
         """Initialize the pepper provider.
 
         Args:
@@ -185,7 +185,7 @@ class KMSPepperProvider:
         except Exception as e:
             raise RuntimeError(f"KMS pepper derivation failed: {e}")
 
-    def rotate_pepper(self, context: str = "default"):
+    def rotate_pepper(self, context: str = "default") -> None:
         """Force rotation of pepper for a context."""
         if context in self._pepper_cache:
             del self._pepper_cache[context]
@@ -196,7 +196,7 @@ class KMSPepperProvider:
 class EnhancedKDF:
     """Enhanced Key Derivation Function with modern security practices."""
 
-    def __init__(self, kms_provider=None, enable_pepper: bool = True):
+    def __init__(self, kms_provider=None, enable_pepper: bool = True) -> None:
         """Initialize the enhanced KDF.
 
         Args:
@@ -263,15 +263,46 @@ class EnhancedKDF:
         else:
             raise ValueError(f"Unsupported algorithm: {parameters.algorithm}")
 
+    @staticmethod
+    def _require_iterations(parameters: KDFParameters) -> int:
+        """Return ``iterations``; raise a clear error when unset.
+
+        PBKDF2 consumes only the iteration count, so its hand-built
+        KDFParameters may legitimately leave memory_cost/parallelism empty.
+        """
+        if parameters.iterations is None:
+            raise ValueError(
+                f"Incomplete KDF parameters for {parameters.algorithm.value}: "
+                "iterations is required"
+            )
+        return parameters.iterations
+
+    @staticmethod
+    def _require_params(parameters: KDFParameters) -> tuple[int, int, int]:
+        """Return (iterations, memory_cost, parallelism); raise if any is unset.
+
+        get_secure_defaults() always fills these for Argon2/scrypt; a
+        hand-built KDFParameters missing one now fails fast here instead of
+        crashing inside the backend primitive.
+        """
+        if (parameters.iterations is None or parameters.memory_cost is None
+                or parameters.parallelism is None):
+            raise ValueError(
+                f"Incomplete KDF parameters for {parameters.algorithm.value}: "
+                "iterations, memory_cost and parallelism are all required"
+            )
+        return parameters.iterations, parameters.memory_cost, parameters.parallelism
+
     def _derive_argon2id(self, password: bytes, salt: bytes,
                         parameters: KDFParameters) -> bytes:
         """Derive key using Argon2id."""
+        iterations, memory_cost, parallelism = self._require_params(parameters)
         return low_level.hash_secret_raw(
             secret=password,
             salt=salt,
-            time_cost=parameters.iterations,
-            memory_cost=parameters.memory_cost,
-            parallelism=parameters.parallelism,
+            time_cost=iterations,
+            memory_cost=memory_cost,
+            parallelism=parallelism,
             hash_len=parameters.output_length,
             type=low_level.Type.ID
         )
@@ -279,12 +310,13 @@ class EnhancedKDF:
     def _derive_argon2i(self, password: bytes, salt: bytes,
                        parameters: KDFParameters) -> bytes:
         """Derive key using Argon2i."""
+        iterations, memory_cost, parallelism = self._require_params(parameters)
         return low_level.hash_secret_raw(
             secret=password,
             salt=salt,
-            time_cost=parameters.iterations,
-            memory_cost=parameters.memory_cost,
-            parallelism=parameters.parallelism,
+            time_cost=iterations,
+            memory_cost=memory_cost,
+            parallelism=parallelism,
             hash_len=parameters.output_length,
             type=low_level.Type.I
         )
@@ -292,12 +324,13 @@ class EnhancedKDF:
     def _derive_argon2d(self, password: bytes, salt: bytes,
                        parameters: KDFParameters) -> bytes:
         """Derive key using Argon2d."""
+        iterations, memory_cost, parallelism = self._require_params(parameters)
         return low_level.hash_secret_raw(
             secret=password,
             salt=salt,
-            time_cost=parameters.iterations,
-            memory_cost=parameters.memory_cost,
-            parallelism=parameters.parallelism,
+            time_cost=iterations,
+            memory_cost=memory_cost,
+            parallelism=parallelism,
             hash_len=parameters.output_length,
             type=low_level.Type.D
         )
@@ -305,11 +338,12 @@ class EnhancedKDF:
     def _derive_pbkdf2(self, password: bytes, salt: bytes,
                       parameters: KDFParameters, hash_algo) -> bytes:
         """Derive key using PBKDF2."""
+        iterations = self._require_iterations(parameters)
         kdf = PBKDF2HMAC(
             algorithm=hash_algo,
             length=parameters.output_length,
             salt=salt,
-            iterations=parameters.iterations,
+            iterations=iterations,
             backend=default_backend()
         )
         return kdf.derive(password)
@@ -317,12 +351,13 @@ class EnhancedKDF:
     def _derive_scrypt(self, password: bytes, salt: bytes,
                       parameters: KDFParameters) -> bytes:
         """Derive key using scrypt."""
+        iterations, memory_cost, parallelism = self._require_params(parameters)
         kdf = Scrypt(
             salt=salt,
             length=parameters.output_length,
-            n=parameters.iterations,
-            r=parameters.memory_cost,
-            p=parameters.parallelism,
+            n=iterations,
+            r=memory_cost,
+            p=parallelism,
             backend=default_backend()
         )
         return kdf.derive(password)
@@ -398,6 +433,11 @@ class EnhancedKDF:
 
         # Start with base parameters and adjust
         current_params = base_params
+        if current_params.iterations is None:
+            raise ValueError(
+                f"Benchmark target algorithm requires iterations to be set "
+                f"(got {current_params.iterations!r})"
+            )
 
         # Test current performance
         start_time = time.time()
@@ -427,7 +467,7 @@ class PAKEProtocol:
     without revealing the password to the server.
     """
 
-    def __init__(self, kdf: EnhancedKDF):
+    def __init__(self, kdf: EnhancedKDF) -> None:
         """Initialize the PAKE protocol.
 
         Args:

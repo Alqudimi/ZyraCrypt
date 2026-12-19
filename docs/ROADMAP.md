@@ -45,7 +45,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🔴 Coverage badge + upload coverage report in CI (done 2026-12-19: the test job emits `coverage.xml` + `htmlcov/` and uploads them as a `coverage-report` artifact (7-day retention, Python 3.12 run); a new `coverage-badge` job runs after the test job on pushes to `main`, generates a shields-style SVG from the report via the new `ci/coverage_badge.py`, and pushes it to the `badges` branch — orphan-created when missing, idempotent no-op when unchanged, never touching the `gh-pages` Sphinx site — and the README/README_AR Coverage badges point at `raw.githubusercontent.com/Alqudimi/ZyraCrypt/badges/coverage.svg`; the generator accepts both Cobertura attribute shapes (integer `lines-covered`/`lines-valid` and float `line-rate`), clamps to 0-100, colors at 90/75/60/40 bands, and exits non-zero on missing/malformed/empty/attribute-less reports; 30 new tests in `tests/test_coverage_badge.py` cover the happy path (end-to-end against a genuine pytest-cov report), every failure path, and a `ci.yml` wiring contract; suite 664 passed + 4 skipped, coverage 84%)
 - [x] 🟠 `zyracrypt doctor` command: environment diagnostics (versions, backend, openssl, liboqs presence) (done 2026-12-19: new CLI subcommand + `zyracrypt/doctor.py` with `collect_diagnostics()`/`format_diagnostics()` re-exported from the top-level package; reports Python with the supported-range verdict (below 3.10 = error, above 3.13 = warning), zyracrypt/cryptography/OpenSSL-backend versions and every hard dependency, liboqs probed via a direct `oqs` import (availability + enabled KEM/signature mechanisms) plus the api/database/email extras, and runs four real self-tests (AES-256-GCM round trip, ChaCha20-Poly1305 round trip, ECDSA P-256 sign/verify, full SimpleCrypt password round trip); `--json` prints the exact report dict; exit 0 only when every core check passed — missing optional components never fail; 26 new tests in `tests/test_doctor.py` cover the happy path and every failure path; the CI doctest step now includes doctor.py with a minimum-example guard; docs: 16-cli-guide EN+AR (incl. fixing a broken TOC anchor in both), 07-api-reference, sphinx api.rst, both READMEs, cli_demo.sh; suite 690 passed + 4 skipped)
 - [x] 🟠 GitHub Pages landing page with quickstart + Arabic toggle (done 2026-12-20: new `docs/sphinx/index-ar.rst` — a full Arabic landing page with its own installation section, SimpleCrypt + EncryptionFramework quickstarts, a `zyracrypt doctor` section, Arabic prose, per-subpackage feature map in Arabic and direct links to all Arabic guides (README_AR, GUIDE_AR, 16-cli-guide-ar, 17-simplecrypt-guide-ar, ROADMAP-ar); the page body is wrapped in `<div dir="rtl" lang="ar">` via raw-HTML directives so the browser renders right-to-left; the English landing page gained a `Language: English | العربية` toggle line and the furo sidebar gained an «العربية» caption section holding `index-ar` — the Arabic page toggles back the same way; the site still builds warning-free under `sphinx -W`)
-- [ ] 🟠 Type hints completion; `mypy` clean run in CI
+- [x] 🟠 Type hints completion; `mypy` clean run in CI (done 2026-12-20: `mypy zyracrypt` is clean over all 59 modules under `warn_return_any` + `warn_unused_ignores` + `warn_redundant_casts` with the config living in `pyproject.toml`; 100% of functions/methods package-wide now carry return annotations (186 pre-existing mypy errors fixed — 59 `no-any-return` eliminated at the root by typing the `timing_safe`/`cache_safe`/`side_channel_safe`/`power_analysis_safe` decorators and `SideChannelGuard.__call__` with ParamSpec so decorated functions keep their signatures, plus Optional-parameter defaults, container annotations, honest `cast`s on untyped third-party calls and two justified targeted `type: ignore[code]` comments on dynamic key-dispatch lines); PBKDF2/scrypt/Argon2 derive paths fail fast with a clear `ValueError` when a hand-built `KDFParameters` misses a required field (iterations-only for PBKDF2, all three for Argon2/scrypt); new `mypy` CI job installs the package with its real dependencies and runs `mypy zyracrypt`; 8 new tests in `tests/test_typing.py` pin the wiring contract (config + CI job), the no-unannotated-defs invariant, full beginner-API parameter/return annotations and that the gate actually rejects un-annotated/Any-leaking code; suite 722 passed + 7 justified skips)
 - [ ] 🟢 Packaging extras review; trim heavy dependencies (make `pillow` optional — only needed for steganography)
 - [x] 🟢 Prepare v2.2.0 release with feature summary + announcement text (released: PyPI 2.2.0, tag v2.2.0, GitHub Release with CHANGELOG-derived notes)
 
@@ -800,3 +800,22 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   incl. the PAKE registration/auth happy and failure paths. Suite:
   **727 passed + 4 skipped**. No PyPI release in this round (3/3 owns
   releases — the version stays 2.8.3 until then).
+- **2026-12-20** — development round (1/3): **Type hints completion; `mypy`
+  clean run in CI** (the last open Week-4 item) — `mypy zyracrypt` is clean
+  over all 59 modules with the strictness flags (`warn_return_any`,
+  `warn_unused_ignores`, `warn_redundant_casts`) in `pyproject.toml`; all
+  186 pre-existing mypy errors fixed at the root (the biggest single win:
+  typing the side-channel decorators + `SideChannelGuard.__call__` with
+  `ParamSpec` so every `@timing_safe`-decorated function keeps its real
+  signature instead of degrading to `Callable[..., Any]`); 100% of defs
+  package-wide now have return annotations (AST-guarded by
+  `tests/test_typing.py`); KDF derive paths fail fast on incomplete
+  `KDFParameters`; new CI `mypy` job (installs the package with real
+  dependencies first); 8 new tests (wiring contract, no-unannotated-defs
+  invariant, beginner-API annotations, gate-rejects-bad-code failure
+  paths). Also committed the work stranded by the interrupted 02:00
+  release round (docs accuracy sweep, Arabic Sphinx landing page, Shamir
+  exact-length fix, version 2.9.0 prep) after verifying it green — so
+  tonight's 3/3 round can publish it. Suite: **722 passed + 7 justified
+  skips**; ruff clean; black (CI scope) clean; docstring doctests 12
+  passed. No PyPI release in this round (3/3 owns releases).

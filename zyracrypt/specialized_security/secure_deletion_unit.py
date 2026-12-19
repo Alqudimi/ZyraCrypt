@@ -8,12 +8,12 @@ logger = logging.getLogger(__name__)
 
 class SecureDeletionUnit:
     """Overwrites files with random or patterned passes (e.g. DoD 5220.22-M) before deletion."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the secure deletion unit."""
         pass
 
     def _overwrite_file(self, filepath: str, passes: int, block_size: int = 4096,
-        overwrite_byte: bytes = None):
+        overwrite_byte: bytes | None = None) -> None:
         """Overwrites a file with random data or a specific byte multiple times."""
         file_size = os.path.getsize(filepath)
         with open(filepath, "r+b") as f:
@@ -30,7 +30,7 @@ class SecureDeletionUnit:
             f.flush()
             os.fsync(f.fileno()) # Ensure data is written to disk
 
-    def dod_5220_22_m_erase(self, filepath: str):
+    def dod_5220_22_m_erase(self, filepath: str) -> None:
         """Securely erases a file using DoD 5220.22-M standard (3 passes)."""
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"File not found: {filepath}")

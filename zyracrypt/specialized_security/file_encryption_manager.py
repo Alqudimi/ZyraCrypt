@@ -16,7 +16,7 @@ class FileEncryptionManager:
     already unrecoverable in those cases, so no migration path is needed.
     """
 
-    def __init__(self, encryption_framework):
+    def __init__(self, encryption_framework) -> None:
         """Initialize the manager.
 
         Args:
@@ -55,7 +55,7 @@ class FileEncryptionManager:
         output_filepath: str,
         key: bytes,
         associated_data: bytes | None = None,
-    ):
+    ) -> None:
         """Encrypts a file into a length-prefixed container.
 
         Args:
@@ -83,7 +83,7 @@ class FileEncryptionManager:
         output_filepath: str,
         key: bytes,
         associated_data: bytes | None = None,
-    ):
+    ) -> None:
         """Decrypts a length-prefixed container back to the original content.
 
         Args:

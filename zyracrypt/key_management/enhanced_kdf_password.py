@@ -72,7 +72,7 @@ class PasswordPolicy:
     require_lowercase: bool = True
     require_digits: bool = True
     require_symbols: bool = True
-    forbidden_patterns: list = None
+    forbidden_patterns: list[str] | None = None
     min_entropy_bits: float = 50.0
     check_common_passwords: bool = True
 
@@ -144,7 +144,7 @@ class EnhancedKDF:
         }
     }
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize enhanced KDF."""
         self.backend = default_backend()
 
@@ -362,7 +362,7 @@ class EnhancedKDF:
                     memlimit=derived_material.parameters['memory_cost']
                 )
             elif derived_material.algorithm == KDFAlgorithm.SCRYPT:
-                kdf = Scrypt(
+                kdf: Scrypt | PBKDF2HMAC = Scrypt(
                     length=len(derived_material.key),
                     salt=derived_material.salt,
                     n=derived_material.parameters['n'],
@@ -400,7 +400,7 @@ class PasswordValidator:
     """Advanced password validation with entropy analysis.
     """
 
-    def __init__(self, policy: PasswordPolicy | None = None):
+    def __init__(self, policy: PasswordPolicy | None = None) -> None:
         """Initialize with password policy."""
         self.policy = policy or PasswordPolicy()
 
@@ -415,7 +415,7 @@ class PasswordValidator:
 
         Returns validation results with recommendations
         """
-        results = {
+        results: dict[str, Any] = {
             'valid': True,
             'errors': [],
             'warnings': [],
@@ -515,7 +515,7 @@ class PasswordValidator:
             charset_size += 32  # common symbols
 
         # Calculate frequency-based entropy
-        char_counts = {}
+        char_counts: dict[str, int] = {}
         for char in password:
             char_counts[char] = char_counts.get(char, 0) + 1
 
@@ -575,7 +575,7 @@ class SecurePasswordStore:
 
     def __init__(self,
                  algorithm: KDFAlgorithm = KDFAlgorithm.ARGON2ID,
-                 security_profile: SecurityProfile = SecurityProfile.SENSITIVE):
+                 security_profile: SecurityProfile = SecurityProfile.SENSITIVE) -> None:
         """Initialize secure password store."""
         self.kdf = EnhancedKDF()
         self.algorithm = algorithm

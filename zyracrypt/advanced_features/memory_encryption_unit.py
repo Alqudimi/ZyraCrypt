@@ -14,7 +14,7 @@ import warnings
 
 class MemoryEncryptionUnit:
     """Placeholder for memory-region encryption; warns and returns data unmodified."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the memory encryption placeholder."""
         pass
 
@@ -39,7 +39,7 @@ class MemoryEncryptionUnit:
         )
         return encrypted_data # Return original data as a placeholder
 
-    def zeroize_data_in_memory(self, data: bytearray):
+    def zeroize_data_in_memory(self, data: bytearray) -> None:
         """Zeroizes a bytearray in memory to prevent sensitive data leakage."""
         for i in range(len(data)):
             data[i] = 0

@@ -1,6 +1,8 @@
 """Unified key management facade: generate, store, exchange and delete keys."""
 
 
+from cryptography.hazmat.primitives.asymmetric import dh, ec
+
 from .key_exchange import KeyExchange
 from .key_generator import KeyGenerator
 from .secure_key_store import SecureKeyStore
@@ -11,12 +13,12 @@ try:
 except ImportError:
     PostQuantumCryptographyUnit = None
     PQC_AVAILABLE = False
-from typing import Literal
+from typing import Literal, cast
 
 
 class KeyManager:
     """Facade over key generation, secure storage and exchange; PQC when liboqs present."""
-    def __init__(self, key_store_path: str = "./key_store.json"):
+    def __init__(self, key_store_path: str = "./key_store.json") -> None:
         """Initialize the key manager.
 
         Args:
@@ -25,10 +27,12 @@ class KeyManager:
         self.key_generator = KeyGenerator()
         self.key_store = SecureKeyStore(key_store_path)
         self.key_exchange = KeyExchange()
-        self.pqc_unit = PostQuantumCryptographyUnit() if PQC_AVAILABLE else None
+        self.pqc_unit: PostQuantumCryptographyUnit | None = (
+            PostQuantumCryptographyUnit() if PQC_AVAILABLE else None
+        )
 
     def generate_and_store_symmetric_key(self, key_id: str, bit_strength: int,
-        expiration_days: int = None) -> bytes:
+        expiration_days: int | None = None) -> bytes:
         """Generates a symmetric key and stores it."""
         key = self.key_generator.generate_symmetric_key(bit_strength)
         self.key_store.store_key(key_id, key, expiration_days)
@@ -38,7 +42,7 @@ class KeyManager:
         """Retrieves a symmetric key from the store."""
         return self.key_store.get_key(key_id)
 
-    def delete_key(self, key_id: str):
+    def delete_key(self, key_id: str) -> None:
         """Deletes a key from the store."""
         self.key_store.delete_key(key_id)
 
@@ -58,7 +62,9 @@ class KeyManager:
         else:
             raise ValueError("Unsupported KDF type.")
 
-    def generate_ecdh_key_pair(self):
+    def generate_ecdh_key_pair(
+        self
+    ) -> tuple[ec.EllipticCurvePrivateKey, ec.EllipticCurvePublicKey]:
         """Generates an ECDH key pair."""
         return self.key_exchange.generate_ecdh_key_pair()
 
@@ -66,11 +72,13 @@ class KeyManager:
         """Derives a shared secret using ECDH."""
         return self.key_exchange.derive_shared_secret_ecdh(private_key, peer_public_key, length)
 
-    def generate_dh_parameters(self, prime_length: int = 2048):
+    def generate_dh_parameters(self, prime_length: int = 2048) -> dh.DHParameters:
         """Generates Diffie-Hellman parameters."""
         return self.key_exchange.generate_dh_parameters(prime_length)
 
-    def generate_dh_key_pair(self, parameters):
+    def generate_dh_key_pair(self, parameters: dh.DHParameters) -> tuple[
+        dh.DHPrivateKey, dh.DHPublicKey
+    ]:
         """Generates a Diffie-Hellman key pair from parameters."""
         return self.key_exchange.generate_dh_key_pair(parameters)
 
@@ -80,10 +88,17 @@ class KeyManager:
 
     def generate_pqc_key_pair(self, algorithm_name: str) -> tuple[bytes, bytes]:
         """Generates a PQC KEM key pair."""
-        return self.pqc_unit.generate_kem_key_pair(algorithm_name)
+        if self.pqc_unit is None:
+            raise NotImplementedError("PQC unit is not available in this environment.")
+        # The legacy absolute import above resolves only under the pre-2.1
+        # layout, so mypy sees the unit as Any; the unit's own annotations
+        # guarantee these shapes.
+        return cast(tuple[bytes, bytes], self.pqc_unit.generate_kem_key_pair(algorithm_name))
 
     def simulate_qkd(self, length: int = 32) -> bytes:
         """Simulates Quantum Key Distribution (QKD) by generating a random key."""
-        return self.pqc_unit.simulate_qkd(length)
+        if self.pqc_unit is None:
+            raise NotImplementedError("PQC unit is not available in this environment.")
+        return cast(bytes, self.pqc_unit.simulate_qkd(length))
 
 

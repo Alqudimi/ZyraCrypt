@@ -4,7 +4,7 @@
 
 class DataObfuscationUnit:
     """Applies reversible XOR obfuscation; a deterrent, not encryption."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the obfuscation unit."""
         pass
 

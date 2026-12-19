@@ -72,7 +72,7 @@ class MPCParticipant:
     participant_id: str
     public_key: bytes
     endpoint: str | None = None
-    capabilities: list[MPCProtocol] = None
+    capabilities: list[MPCProtocol] | None = None
     trust_level: int = 0  # 0-100 trust score
 
 
@@ -96,7 +96,7 @@ class SecureEnclave:
     Provides memory protection and execution isolation
     """
 
-    def __init__(self, enclave_type: EnclaveType = EnclaveType.SOFTWARE_ENCLAVE):
+    def __init__(self, enclave_type: EnclaveType = EnclaveType.SOFTWARE_ENCLAVE) -> None:
         """Initialize secure enclave."""
         self.enclave_type = enclave_type
         self.enclave_id = hashlib.sha256(
@@ -180,7 +180,7 @@ class SecureEnclave:
             except Exception:
                 return False
 
-    def seal_enclave(self):
+    def seal_enclave(self) -> None:
         """Seal enclave to prevent further modifications.
         """
         with self._lock:
@@ -199,7 +199,7 @@ class SecureEnclave:
             'access_count': len(self._access_log)
         }
 
-    def _log_access(self, operation: str, target: str):
+    def _log_access(self, operation: str, target: str) -> None:
         """Log access for audit purposes."""
         self._access_log.append((time.time(), operation, target))
 
@@ -207,7 +207,7 @@ class SecureEnclave:
         if len(self._access_log) > 1000:
             self._access_log = self._access_log[-500:]
 
-    def clear_secrets(self):
+    def clear_secrets(self) -> None:
         """Securely clear all stored secrets.
         """
         with self._lock:
@@ -224,13 +224,13 @@ class MPCCoordinator:
     """Coordinator for multi-party computation protocols.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize MPC coordinator."""
         self.active_computations: dict[str, SecureComputation] = {}
         self.registered_participants: dict[str, MPCParticipant] = {}
         self.enclave = SecureEnclave()
 
-    def register_participant(self, participant: MPCParticipant):
+    def register_participant(self, participant: MPCParticipant) -> None:
         """Register a participant for MPC.
         """
         self.registered_participants[participant.participant_id] = participant
@@ -395,7 +395,7 @@ class MPCCoordinator:
 
         return reconstructed_secret
 
-    def _check_computation_ready(self, computation_id: str):
+    def _check_computation_ready(self, computation_id: str) -> None:
         """Check if computation has all required shares.
         """
         computation = self.active_computations[computation_id]
@@ -448,7 +448,7 @@ class SecureKeyGeneration:
     """Secure key generation using MPC and enclaves.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize secure key generation."""
         self.mpc_coordinator = MPCCoordinator()
         self.enclave = SecureEnclave()

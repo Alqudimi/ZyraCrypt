@@ -9,7 +9,7 @@ from datetime import datetime
 
 class CryptographicAuditLog:
     """Records audit events as JSON lines in a log file for tamper-evident review."""
-    def __init__(self, log_file: str = "./audit.log"):
+    def __init__(self, log_file: str = "./audit.log") -> None:
         """Initialize the audit log.
 
         Args:
@@ -17,12 +17,14 @@ class CryptographicAuditLog:
         """
         self.log_file = log_file
 
-    def _write_log(self, entry: dict):
+    def _write_log(self, entry: dict) -> None:
         """Writes a log entry to the audit log file."""
         with open(self.log_file, "a") as f:
             f.write(json.dumps(entry) + "\n")
 
-    def log_event(self, event_type: str, user_id: str = "system", details: dict = None):
+    def log_event(
+        self, event_type: str, user_id: str = "system", details: dict | None = None
+    ) -> None:
         """Logs a cryptographic event."""
         log_entry = {
             "timestamp": datetime.now().isoformat(),

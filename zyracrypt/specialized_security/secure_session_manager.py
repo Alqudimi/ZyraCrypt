@@ -8,7 +8,7 @@ from typing import Any
 
 class SecureSessionManager:
     """Creates and stores session records keyed by cryptographically random IDs."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize an empty session registry."""
         self.sessions: dict[str, dict[str, Any]] = {}
 
@@ -24,13 +24,13 @@ class SecureSessionManager:
             raise KeyError(f"Session ID {session_id} not found.")
         return self.sessions[session_id]
 
-    def set_session_data(self, session_id: str, data: dict[str, Any]):
+    def set_session_data(self, session_id: str, data: dict[str, Any]) -> None:
         """Sets or updates data for a given session ID."""
         if session_id not in self.sessions:
             raise KeyError(f"Session ID {session_id} not found. Create session first.")
         self.sessions[session_id].update(data)
 
-    def destroy_session(self, session_id: str):
+    def destroy_session(self, session_id: str) -> None:
         """Destroys a session, removing all its data."""
         if session_id in self.sessions:
             del self.sessions[session_id]

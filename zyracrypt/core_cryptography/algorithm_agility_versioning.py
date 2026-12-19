@@ -10,7 +10,7 @@ import time
 import warnings
 from dataclasses import asdict, dataclass
 from enum import Enum, IntEnum
-from typing import Any
+from typing import Any, cast
 
 # Core cryptography
 import nacl.secret
@@ -86,7 +86,7 @@ class AlgorithmRegistry:
     """Registry of supported cryptographic algorithms with versioning.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize algorithm registry."""
         self.algorithms: dict[str, AlgorithmSpec] = {}
         self.algorithm_history: dict[str, list[AlgorithmSpec]] = {}
@@ -95,7 +95,7 @@ class AlgorithmRegistry:
         # Initialize with default algorithms
         self._register_default_algorithms()
 
-    def _register_default_algorithms(self):
+    def _register_default_algorithms(self) -> None:
         """Register default cryptographic algorithms."""
         # Symmetric encryption algorithms
         self.register_algorithm(AlgorithmSpec(
@@ -170,7 +170,7 @@ class AlgorithmRegistry:
             replacement_algorithm="aes-256-gcm-v1"
         ))
 
-    def register_algorithm(self, spec: AlgorithmSpec):
+    def register_algorithm(self, spec: AlgorithmSpec) -> None:
         """Register a new algorithm specification."""
         # Store current version
         self.algorithms[spec.algorithm_id] = spec
@@ -233,7 +233,7 @@ class CryptographicProtocol:
     """Base class for versioned cryptographic protocols.
     """
 
-    def __init__(self, registry: AlgorithmRegistry):
+    def __init__(self, registry: AlgorithmRegistry) -> None:
         """Initialize with algorithm registry."""
         self.registry = registry
         self.backend = default_backend()
@@ -477,7 +477,7 @@ class VersionedEncryption(CryptographicProtocol):
                 "encrypted_data has neither 'wrapped_key' (requires wrapping_key) "
                 "nor a legacy plaintext 'key'"
             )
-        return key
+        return cast(bytes, key)
 
     def _encrypt_aes_gcm(self, data: bytes, context: CryptographicContext,
                          wrapping_key: bytes | None = None) -> dict[str, Any]:
@@ -489,7 +489,7 @@ class VersionedEncryption(CryptographicProtocol):
         encryptor = cipher.encryptor()
         ciphertext = encryptor.update(data) + encryptor.finalize()
 
-        entry = {
+        entry: dict[str, Any] = {
             'algorithm': context.algorithm_spec.algorithm_id,
             'iv': iv,
             'ciphertext': ciphertext,
@@ -533,7 +533,7 @@ class VersionedEncryption(CryptographicProtocol):
         nonce = encrypted[:nacl.secret.SecretBox.NONCE_SIZE]
         ciphertext = encrypted[nacl.secret.SecretBox.NONCE_SIZE:]
 
-        entry = {
+        entry: dict[str, Any] = {
             'algorithm': context.algorithm_spec.algorithm_id,
             'nonce': nonce,
             'ciphertext': ciphertext,
@@ -568,7 +568,7 @@ class AlgorithmMigrationManager:
     """Manages migration between algorithm versions.
     """
 
-    def __init__(self, registry: AlgorithmRegistry):
+    def __init__(self, registry: AlgorithmRegistry) -> None:
         """Initialize migration manager."""
         self.registry = registry
         self.encryption = VersionedEncryption(registry)

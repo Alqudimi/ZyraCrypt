@@ -156,6 +156,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `Language: English | العربية` toggle and the furo sidebar an «العربية»
     section; site still builds warning-free under `sphinx -W`.
 
+### Typing
+- **Type hints completion; `mypy` clean run in CI** (ROADMAP Week-4 item,
+  2026-12-20 dev round). `mypy zyracrypt` now exits clean over all 59
+  modules — zero errors under `warn_return_any`, `warn_unused_ignores` and
+  `warn_redundant_casts`, with the configuration living in `pyproject.toml`
+  (`ignore_missing_imports` covers the optional backends liboqs/pqcrypto/
+  quantcrypt/boto3/defusedxml that the code guards at runtime). All 186
+  pre-existing mypy errors were fixed at the root: the 59 `no-any-return`
+  findings were eliminated by typing the `timing_safe`/`cache_safe`/
+  `side_channel_safe`/`power_analysis_safe` decorators and
+  `SideChannelGuard.__call__` with `ParamSpec`, so decorated functions keep
+  their real signatures instead of degrading to `Callable[..., Any]`; the
+  rest were Optional-parameter defaults (`dict[str, Any] | None = None`
+  instead of a `None` default on a required type), container annotations,
+  honest `cast`s on untyped third-party returns (boto3, oqs, defusedxml)
+  and two justified targeted `type: ignore[code]` comments on dynamic
+  key-dispatch lines (`ECDSAThresholdSigner` sign/verify and the
+  ECIES `exchange()` on a loaded key union). 100% of functions and methods
+  package-wide now carry return annotations. Behaviour-preserving
+  robustness fix surfaced by the typing work: PBKDF2/scrypt/Argon2 derive
+  paths fail fast with a clear `ValueError` when a hand-built
+  `KDFParameters` misses a required field (iterations only for PBKDF2,
+  all three for Argon2/scrypt) instead of crashing inside the backend
+  primitive; `encrypt_with_recommended_algorithm` raises
+  `RuntimeError` on an unknown symmetric algorithm instead of silently
+  returning `None`. CI gained a dedicated `mypy` job that installs the
+  package with its real dependencies and runs `mypy zyracrypt`. 8 new
+  tests in `tests/test_typing.py` pin the wiring contract (config + CI
+  job), the no-unannotated-defs invariant, full beginner-API
+  parameter/return annotations and the failure paths (the gate rejects
+  un-annotated defs and Any-leaking returns). Suite: **722 passed +
+  7 justified skips** (PQC/bare-env).
+
 ### Tests
 - **2026-12-20 quality round** — full-suite coverage 76% → **86%**
   (missing statements 1509 → 882): `group_e2e_api` 2% → 92%,

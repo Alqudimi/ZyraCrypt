@@ -103,7 +103,7 @@ def _prompt_password() -> str:
 
 
 def _get_password(args: argparse.Namespace) -> str:
-    password = getattr(args, "password", None)
+    password: str | None = getattr(args, "password", None)
     if password:
         return password
     return _prompt_password()

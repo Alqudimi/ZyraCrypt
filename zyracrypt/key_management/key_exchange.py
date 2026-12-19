@@ -39,7 +39,7 @@ def _warn_legacy_dh() -> None:
 
 class KeyExchange:
     """ECDH (recommended) and finite-field DH key exchange helpers."""
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the key exchange helpers."""
         pass
 

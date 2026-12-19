@@ -20,12 +20,12 @@ class CryptoVersion(Enum):
     V2_0 = "2.0"
 
     @classmethod
-    def latest(cls):
+    def latest(cls) -> "CryptoVersion":
         """Return the newest supported protocol version."""
         return cls.V2_0
 
     @classmethod
-    def from_string(cls, version: str):
+    def from_string(cls, version: str) -> "CryptoVersion":
         """Parse a version string into a :class:`CryptoVersion` member.
 
         Raises:
@@ -159,13 +159,13 @@ class CryptographicEnvelope:
 class CryptoSuiteRegistry:
     """Registry for managing cryptographic algorithm suites."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the suite registry and load the built-in default suites."""
         self._suites: dict[str, CryptoSuite] = {}
         self._default_suites_initialized = False
         self._initialize_default_suites()
 
-    def _initialize_default_suites(self):
+    def _initialize_default_suites(self) -> None:
         """Initialize default cryptographic suites."""
         if self._default_suites_initialized:
             return
@@ -242,7 +242,7 @@ class CryptoSuiteRegistry:
 
         self._default_suites_initialized = True
 
-    def register_suite(self, suite: CryptoSuite):
+    def register_suite(self, suite: CryptoSuite) -> None:
         """Register a new cryptographic suite."""
         self._suites[suite.suite_id] = suite
 
@@ -257,7 +257,7 @@ class CryptoSuiteRegistry:
             suites = [s for s in suites if not s.deprecated]
         return sorted(suites, key=lambda x: (x.min_security_level, x.suite_id))
 
-    def deprecate_suite(self, suite_id: str):
+    def deprecate_suite(self, suite_id: str) -> None:
         """Mark a suite as deprecated."""
         if suite_id in self._suites:
             self._suites[suite_id].deprecated = True

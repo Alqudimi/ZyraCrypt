@@ -5,8 +5,9 @@
 
 import base64
 import logging
+from typing import Any
 
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
 from ..core_cryptography.encryption_framework import EncryptionFramework
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 class GroupE2EAPI:
     """واجهة برمجة التطبيقات لنظام تشفير المجموعات."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the Flask app, CORS, group encryption components and routes."""
         self.app = Flask(__name__)
         CORS(self.app)  # تمكين CORS للتطبيقات الخارجية
@@ -34,18 +35,18 @@ class GroupE2EAPI:
         # تسجيل المسارات
         self._register_routes()
 
-    def _register_routes(self):
+    def _register_routes(self) -> None:
         """تسجيل مسارات API."""
 
         @self.app.route("/api/health", methods=["GET"])
-        def health_check():
+        def health_check() -> Response | tuple[Response, int]:
             """فحص حالة الخدمة."""
             return jsonify(
                 {"status": "healthy", "service": "Group E2E Encryption API", "version": "1.0.0"}
             )
 
         @self.app.route("/api/groups", methods=["POST"])
-        def create_group():
+        def create_group() -> Response | tuple[Response, int]:
             """إنشاء مجموعة جديدة."""
             try:
                 data = request.get_json()
@@ -67,7 +68,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>/members", methods=["POST"])
-        def add_member(group_id):
+        def add_member(group_id) -> Response | tuple[Response, int]:
             """إضافة عضو إلى المجموعة."""
             try:
                 data = request.get_json()
@@ -103,7 +104,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>/members/<member_id>", methods=["DELETE"])
-        def remove_member(group_id, member_id):
+        def remove_member(group_id, member_id) -> Response | tuple[Response, int]:
             """إزالة عضو من المجموعة."""
             try:
                 data = request.get_json()
@@ -121,7 +122,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>/messages", methods=["POST"])
-        def send_message(group_id):
+        def send_message(group_id) -> Response | tuple[Response, int]:
             """إرسال رسالة مشفرة للمجموعة."""
             try:
                 data = request.get_json()
@@ -151,7 +152,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>/messages/<int:message_counter>", methods=["GET"])
-        def decrypt_message(group_id, message_counter):
+        def decrypt_message(group_id, message_counter) -> Response | tuple[Response, int]:
             """فك تشفير رسالة من المجموعة."""
             try:
                 recipient_id = request.args.get("recipient_id")
@@ -190,7 +191,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>", methods=["GET"])
-        def get_group_info(group_id):
+        def get_group_info(group_id) -> Response | tuple[Response, int]:
             """الحصول على معلومات المجموعة."""
             try:
                 result = self.group_encryption.get_group_info(group_id)
@@ -201,7 +202,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>/messages", methods=["GET"])
-        def get_message_history(group_id):
+        def get_message_history(group_id) -> Response | tuple[Response, int]:
             """الحصول على تاريخ رسائل المجموعة."""
             try:
                 limit = request.args.get("limit", 50, type=int)
@@ -221,7 +222,7 @@ class GroupE2EAPI:
                 return jsonify({"error": str(e)}), 500
 
         @self.app.route("/api/groups/<group_id>/key-export/<member_id>", methods=["GET"])
-        def export_group_key(group_id, member_id):
+        def export_group_key(group_id, member_id) -> Response | tuple[Response, int]:
             """تصدير مفتاح المجموعة للعضو."""
             try:
                 # الحصول على المفتاح العام للعضو من المجموعة
@@ -247,7 +248,7 @@ class GroupE2EAPI:
 
     def _encode_binary_data(self, data: dict) -> dict:
         """تحويل البيانات الثنائية إلى base64 للإرسال عبر JSON."""
-        encoded_data = {}
+        encoded_data: dict[str, Any] = {}
 
         for key, value in data.items():
             if isinstance(value, bytes):
@@ -270,7 +271,7 @@ class GroupE2EAPI:
             "encrypted_wrap_key",
             "ephemeral_public_key",
         ]
-        decoded_data = {}
+        decoded_data: dict[str, Any] = {}
 
         for key, value in data.items():
             if isinstance(value, str) and key in binary_fields:
@@ -283,7 +284,7 @@ class GroupE2EAPI:
 
         return decoded_data
 
-    def run(self, host="127.0.0.1", port=5000, debug=False):
+    def run(self, host="127.0.0.1", port=5000, debug=False) -> None:
         """تشغيل خادم API (الافتراضي localhost — لا تربط بكل الواجهات في الإنتاج)."""
         self.app.run(host=host, port=port, debug=debug)
 

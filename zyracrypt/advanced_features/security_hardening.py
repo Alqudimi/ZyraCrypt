@@ -56,7 +56,7 @@ class SecurityEvent:
 class BruteForceProtection:
     """Protection against brute force attacks."""
 
-    def __init__(self, max_attempts: int = 5, lockout_duration: int = 300):
+    def __init__(self, max_attempts: int = 5, lockout_duration: int = 300) -> None:
         """Initialize brute-force protection.
 
         Args:
@@ -65,8 +65,8 @@ class BruteForceProtection:
         """
         self.max_attempts = max_attempts
         self.lockout_duration = lockout_duration  # seconds
-        self.attempts = defaultdict(list)  # IP -> list of attempt timestamps
-        self.locked_ips = {}  # IP -> lockout timestamp
+        self.attempts: dict[str, list[float]] = defaultdict(list)
+        self.locked_ips: dict[str, float] = {}  # IP -> lockout timestamp
         # RLock: get_remaining_attempts() calls is_locked() while holding the
         # lock — a plain Lock would self-deadlock on every such call.
         self.lock = threading.RLock()
@@ -142,19 +142,19 @@ class BruteForceProtection:
 class AnomalyDetector:
     """Detect anomalous behavior patterns."""
 
-    def __init__(self, window_size: int = 100):
+    def __init__(self, window_size: int = 100) -> None:
         """Initialize the anomaly detector.
 
         Args:
             window_size: Number of recent operations kept for baseline analysis.
         """
         self.window_size = window_size
-        self.operation_history = deque(maxlen=window_size)
-        self.baseline_metrics = {}
+        self.operation_history: deque[dict[str, Any]] = deque(maxlen=window_size)
+        self.baseline_metrics: dict[str, dict[str, float]] = {}
         self.lock = threading.Lock()
 
     def record_operation(self, operation_type: str, duration: float,
-                        success: bool, metadata: dict[str, Any] = None):
+                        success: bool, metadata: dict[str, Any] | None = None) -> None:
         """Record a cryptographic operation."""
         with self.lock:
             operation = {
@@ -167,7 +167,7 @@ class AnomalyDetector:
             self.operation_history.append(operation)
             self._update_baseline()
 
-    def _update_baseline(self):
+    def _update_baseline(self) -> None:
         """Update baseline metrics from operation history."""
         if len(self.operation_history) < 10:
             return
@@ -188,7 +188,7 @@ class AnomalyDetector:
 
     def detect_anomalies(self) -> list[dict[str, Any]]:
         """Detect anomalous patterns in recent operations."""
-        anomalies = []
+        anomalies: list[dict[str, Any]] = []
 
         with self.lock:
             if len(self.operation_history) < 20:
@@ -239,7 +239,7 @@ class AnomalyDetector:
 class SecureLogger:
     """Secure logging with integrity protection."""
 
-    def __init__(self, log_file: str, integrity_key: bytes):
+    def __init__(self, log_file: str, integrity_key: bytes) -> None:
         """Initialize the integrity-protected log.
 
         Args:
@@ -256,7 +256,7 @@ class SecureLogger:
         if log_dir:
             os.makedirs(log_dir, exist_ok=True)
 
-    def log_security_event(self, event: SecurityEvent):
+    def log_security_event(self, event: SecurityEvent) -> None:
         """Log a security event with integrity protection."""
         with self.lock:
             log_entry = {
@@ -324,7 +324,7 @@ class SecureLogger:
 class SecurityHardeningManager:
     """Main security hardening manager."""
 
-    def __init__(self, config: dict[str, Any] = None):
+    def __init__(self, config: dict[str, Any] | None = None) -> None:
         """Initialize the hardening manager and its components.
 
         Args:
@@ -354,7 +354,7 @@ class SecurityHardeningManager:
         self.event_handlers: dict[SecurityEventType, list[Callable]] = defaultdict(list)
 
         # Security metrics
-        self.metrics = {
+        self.metrics: dict[str, Any] = {
             'total_events': 0,
             'events_by_type': defaultdict(int),
             'events_by_threat_level': defaultdict(int),
@@ -363,7 +363,7 @@ class SecurityHardeningManager:
         }
 
     def register_event_handler(self, event_type: SecurityEventType,
-                             handler: Callable[[SecurityEvent], None]):
+                             handler: Callable[[SecurityEvent], None]) -> None:
         """Register a handler for specific security events."""
         self.event_handlers[event_type].append(handler)
 
@@ -372,7 +372,7 @@ class SecurityHardeningManager:
                             description: str,
                             source_ip: str | None = None,
                             user_id: str | None = None,
-                            metadata: dict[str, Any] = None):
+                            metadata: dict[str, Any] | None = None) -> None:
         """Report a security event."""
         event = SecurityEvent(
             event_type=event_type,
@@ -405,13 +405,13 @@ class SecurityHardeningManager:
         elif threat_level == ThreatLevel.HIGH:
             self._handle_high_threat(event)
 
-    def _handle_critical_threat(self, event: SecurityEvent):
+    def _handle_critical_threat(self, event: SecurityEvent) -> None:
         """Handle critical security threats."""
         if event.source_ip:
             self.metrics['blocked_ips'].add(event.source_ip)
             logging.critical(f"CRITICAL THREAT: {event.description} from {event.source_ip}")
 
-    def _handle_high_threat(self, event: SecurityEvent):
+    def _handle_high_threat(self, event: SecurityEvent) -> None:
         """Handle high-level security threats."""
         logging.warning(f"HIGH THREAT: {event.description}")
 
@@ -457,7 +457,7 @@ class SecurityHardeningManager:
         return True
 
     def monitor_operation(self, operation_type: str, duration: float,
-                         success: bool, metadata: dict[str, Any] = None):
+                         success: bool, metadata: dict[str, Any] | None = None) -> None:
         """Monitor a cryptographic operation for anomalies."""
         self.anomaly_detector.record_operation(operation_type, duration, success, metadata)
 

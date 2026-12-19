@@ -14,7 +14,7 @@ import time
 import warnings
 from dataclasses import asdict, dataclass
 from enum import Enum
-from typing import Any
+from typing import Any, cast
 
 import nacl.encoding
 
@@ -78,7 +78,7 @@ class EnvelopeEncryptionManager:
     Implements hierarchical key management with defense-in-depth
     """
 
-    def __init__(self, kms_region: str = 'us-west-2', use_hsm: bool = False):
+    def __init__(self, kms_region: str = 'us-west-2', use_hsm: bool = False) -> None:
         """Initialize with KMS configuration."""
         self.backend = default_backend()
         self.use_hsm = use_hsm
@@ -92,15 +92,15 @@ class EnvelopeEncryptionManager:
             self.kms_available = False
 
         # Initialize master key
-        self.master_key_id = None
-        self.local_master_key = None
+        self.master_key_id: str | None = None
+        self.local_master_key: bytes | None = None
         self._init_master_key()
 
         # Key cache for performance (with secure cleanup)
         self._key_cache: dict[str, tuple[bytes, float]] = {}
         self._cache_ttl = 300  # 5 minutes
 
-    def _init_master_key(self):
+    def _init_master_key(self) -> None:
         """Initialize master key (KMS or local)."""
         if self.kms_available:
             try:
@@ -127,7 +127,7 @@ class EnvelopeEncryptionManager:
             for key in response['Keys']:
                 key_detail = self.kms_client.describe_key(KeyId=key['KeyId'])
                 if key_detail['KeyMetadata'].get('Description') == key_description:
-                    return key['KeyId']
+                    return cast(str, key['KeyId'])
         except ClientError:
             pass
 
@@ -142,11 +142,11 @@ class EnvelopeEncryptionManager:
             # Enable key rotation
             self.kms_client.enable_key_rotation(KeyId=response['KeyMetadata']['KeyId'])
 
-            return response['KeyMetadata']['KeyId']
+            return cast(str, response['KeyMetadata']['KeyId'])
         except ClientError as e:
             raise RuntimeError(f"Failed to create master key: {e}")
 
-    def _create_local_master_key(self):
+    def _create_local_master_key(self) -> None:
         """Create local master key for environments without KMS."""
         # This is a fallback - in production, always use KMS/HSM
         self.local_master_key = nacl.utils.random(32)  # 256-bit key
@@ -223,7 +223,7 @@ class EnvelopeEncryptionManager:
                 KeyId=self.master_key_id,
                 Plaintext=key_material
             )
-            return response['CiphertextBlob']
+            return cast(bytes, response['CiphertextBlob'])
         except ClientError as e:
             raise RuntimeError(f"KMS encryption failed: {e}")
 
@@ -276,7 +276,7 @@ class EnvelopeEncryptionManager:
         """Unwrap key using AWS KMS."""
         try:
             response = self.kms_client.decrypt(CiphertextBlob=wrapped_key)
-            return response['Plaintext']
+            return cast(bytes, response['Plaintext'])
         except ClientError as e:
             raise RuntimeError(f"KMS decryption failed: {e}")
 
@@ -415,7 +415,7 @@ class EnvelopeEncryptionManager:
     def export_wrapped_key(self, wrapped_key: WrappedKey) -> str:
         """Export wrapped key as JSON string for storage.
         """
-        export_data = {
+        export_data: dict[str, Any] = {
             'wrapped_key': nacl.encoding.Base64Encoder.encode(wrapped_key.wrapped_key).decode(),
             'wrapping_algorithm': wrapped_key.wrapping_algorithm,
             'metadata': asdict(wrapped_key.metadata),
@@ -461,7 +461,7 @@ class EnvelopeEncryptionManager:
             envelope_version=data['envelope_version']
         )
 
-    def cleanup_cache(self):
+    def cleanup_cache(self) -> None:
         """Clean up expired entries from key cache."""
         current_time = time.time()
         expired_keys = [
@@ -492,7 +492,7 @@ class SecureKeyStore:
     """Secure key storage interface with automatic cleanup.
     """
 
-    def __init__(self, storage_path: str = "secure_keystore"):
+    def __init__(self, storage_path: str = "secure_keystore") -> None:
         """Initialize secure key store."""
         self.storage_path = storage_path
         self.envelope_manager = EnvelopeEncryptionManager()
@@ -500,7 +500,7 @@ class SecureKeyStore:
         # Create storage directory if it doesn't exist
         os.makedirs(storage_path, exist_ok=True)
 
-    def store_key(self, key_id: str, wrapped_key: WrappedKey):
+    def store_key(self, key_id: str, wrapped_key: WrappedKey) -> None:
         """Store a wrapped key securely."""
         key_file = os.path.join(self.storage_path, f"{key_id}.key")
         exported_key = self.envelope_manager.export_wrapped_key(wrapped_key)
@@ -525,7 +525,7 @@ class SecureKeyStore:
 
         return self.envelope_manager.import_wrapped_key(exported_key)
 
-    def delete_key(self, key_id: str):
+    def delete_key(self, key_id: str) -> None:
         """Securely delete a key."""
         key_file = os.path.join(self.storage_path, f"{key_id}.key")
 

@@ -13,6 +13,7 @@ This enables computation on encrypted data without decryption, useful for:
 
 import secrets
 from dataclasses import dataclass
+from typing import Any
 
 
 def is_prime(n: int, k: int = 10) -> bool:
@@ -146,7 +147,7 @@ class PaillierCiphertext:
     Supports homomorphic operations.
     """
 
-    def __init__(self, ciphertext: int, public_key: PaillierPublicKey):
+    def __init__(self, ciphertext: int, public_key: PaillierPublicKey) -> None:
         """Initialize ciphertext.
 
         Args:
@@ -215,7 +216,7 @@ class HomomorphicEncryption:
     Supports additive homomorphism and scalar multiplication on encrypted data.
     """
 
-    def __init__(self, key_size: int = 2048):
+    def __init__(self, key_size: int = 2048) -> None:
         """Initialize Paillier encryption system.
 
         Args:
@@ -393,13 +394,13 @@ class SecureVotingSystem:
     Votes are encrypted, tallied in encrypted form, then decrypted for final count.
     """
 
-    def __init__(self, key_size: int = 1024):
+    def __init__(self, key_size: int = 1024) -> None:
         """Initialize voting system with smaller key for performance."""
         self.he = HomomorphicEncryption(key_size)
         self.public_key, self.private_key = self.he.generate_keypair()
-        self.encrypted_votes = []
+        self.encrypted_votes: list[Any] = []
 
-    def cast_vote(self, vote: int):
+    def cast_vote(self, vote: int) -> None:
         """Cast an encrypted vote.
 
         Args:
@@ -439,7 +440,7 @@ class PrivateDataAnalytics:
     Allows computing statistics on encrypted data.
     """
 
-    def __init__(self, key_size: int = 1024):
+    def __init__(self, key_size: int = 1024) -> None:
         """Initialize analytics system."""
         self.he = HomomorphicEncryption(key_size)
         self.public_key, self.private_key = self.he.generate_keypair()

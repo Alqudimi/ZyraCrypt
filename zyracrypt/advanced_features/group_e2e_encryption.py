@@ -6,6 +6,7 @@
 import json
 import os
 import time
+from typing import cast
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
@@ -26,7 +27,7 @@ class GroupE2EEncryption:
     يستخدم مفاتيح مشتركة للمجموعة مع إدارة آمنة للأعضاء
     """
 
-    def __init__(self, key_manager: KeyManager, encryption_framework: EncryptionFramework):
+    def __init__(self, key_manager: KeyManager, encryption_framework: EncryptionFramework) -> None:
         """Initialize group end-to-end encryption.
 
         Args:
@@ -306,7 +307,9 @@ class GroupE2EEncryption:
         return {"scheme": scheme, "iv": iv, "ciphertext": ciphertext, "tag": tag, **scheme_fields}
 
 
-def _load_member_public_key(member_public_key):
+def _load_member_public_key(
+    member_public_key: bytes | str | ec.EllipticCurvePublicKey | rsa.RSAPublicKey
+) -> ec.EllipticCurvePublicKey | rsa.RSAPublicKey:
     """Normalise a member public key to a ``cryptography`` key object.
 
     Args:
@@ -379,7 +382,11 @@ def decrypt_exported_group_key(encrypted_key_data: dict, member_private_key) -> 
         ephemeral_public = serialization.load_der_public_key(
             encrypted_key_data["ephemeral_public_key"]
         )
-        shared_secret = member_private_key.exchange(ec.ECDH(), ephemeral_public)
+        # load_der_public_key returns the general key union; the caller pinned
+        # the scheme to an EC key above, and .exchange() dispatches dynamically.
+        shared_secret = member_private_key.exchange(
+            ec.ECDH(), ephemeral_public  # type: ignore[arg-type]
+        )
         wrap_key = HKDF(
             algorithm=hashes.SHA256(),
             length=32,
@@ -398,7 +405,7 @@ def decrypt_exported_group_key(encrypted_key_data: dict, member_private_key) -> 
         encrypted_key_data["ciphertext"],
         encrypted_key_data["tag"],
     )
-    return json.loads(plaintext.decode())
+    return cast(dict, json.loads(plaintext.decode()))
 
 
 class GroupKeyDistribution:
@@ -407,7 +414,7 @@ class GroupKeyDistribution:
     يدير توزيع مفاتيح المجموعة بشكل آمن للأعضاء الجدد
     """
 
-    def __init__(self, group_encryption: GroupE2EEncryption):
+    def __init__(self, group_encryption: GroupE2EEncryption) -> None:
         """Initialize key distribution on top of a group encryption instance.
 
         Args:
@@ -449,11 +456,11 @@ class GroupKeyDistribution:
 class GroupMessageHistory:
     """إدارة تاريخ رسائل المجموعة مع الحفاظ على التشفير."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize an empty in-memory message history."""
         self.message_history: dict[str, list[dict]] = {}
 
-    def store_encrypted_message(self, group_id: str, encrypted_message: dict):
+    def store_encrypted_message(self, group_id: str, encrypted_message: dict) -> None:
         """حفظ الرسالة المشفرة في التاريخ."""
         if group_id not in self.message_history:
             self.message_history[group_id] = []
@@ -468,7 +475,7 @@ class GroupMessageHistory:
         # إرجاع آخر الرسائل
         return self.message_history[group_id][-limit:]
 
-    def clear_group_history(self, group_id: str):
+    def clear_group_history(self, group_id: str) -> None:
         """مسح تاريخ رسائل المجموعة."""
         if group_id in self.message_history:
             del self.message_history[group_id]

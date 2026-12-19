@@ -9,7 +9,7 @@ OQS_AVAILABLE = False # Force disable OQS for now
 
 class PostQuantumCryptographyUnit:
     """Placeholder KEM/signature API mirroring liboqs; returns dummy values."""
-    def __init__(self):
+    def __init__(self) -> None:
         # Supported KEMs by liboqs-python (example, actual list might vary)
         """Initialize the unit and record the supported post-quantum algorithm names."""
         self.supported_kems = [
