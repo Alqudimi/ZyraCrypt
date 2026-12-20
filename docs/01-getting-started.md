@@ -36,14 +36,9 @@ pip install -e ".[dev]"
 
 بعد التثبيت، يمكنك التحقق من نجاح العملية:
 
-```python
-# افتح Python Shell
-python3
-
-# جرب استيراد المكتبة
->>> from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
->>> framework = EncryptionFramework()
->>> print("تم التثبيت بنجاح!")
+```bash
+# افتح Python Shell ثم جرب الاستيراد
+python3 -c "from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework; framework = EncryptionFramework(); print('تم التثبيت بنجاح!')"
 ```
 
 ## التبعيات المثبتة تلقائياً

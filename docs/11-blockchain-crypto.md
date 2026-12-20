@@ -373,20 +373,20 @@ adv_blockchain = AdvancedBlockchain()
 asymmetric = AsymmetricEncryption()
 
 # محفظة أحمد
-ahmad_private, ahmad_public = asymmetric.generate_ecdsa_keypair()
+ahmad_private, ahmad_public = asymmetric.generate_ecc_key_pair()
 
 # محفظة محمد  
-mohamed_private, mohamed_public = asymmetric.generate_ecdsa_keypair()
+mohamed_private, mohamed_public = asymmetric.generate_ecc_key_pair()
 
 # إنشاء معاملات
-tx1 = tx_system.create_signed_transaction(
+tx1 = adv_blockchain.tx_system.create_signed_transaction(
     ahmad_private,
     "محفظة_أحمد",
     "محفظة_محمد",
     50.0
 )
 
-tx2 = tx_system.create_signed_transaction(
+tx2 = adv_blockchain.tx_system.create_signed_transaction(
     mohamed_private,
     "محفظة_محمد",
     "محفظة_فاطمة",

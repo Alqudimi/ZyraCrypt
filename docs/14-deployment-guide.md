@@ -63,7 +63,9 @@ def get_master_key():
     import base64
     return base64.b64decode(key_b64)
 
-# في بيئة الإنتاج
+# في بيئة الإنتاج يضبط نظام النشر هذا المتغير — مثال محلي للتوضيح:
+import base64
+os.environ['MASTER_ENCRYPTION_KEY'] = base64.b64encode(os.urandom(32)).decode('utf-8')
 master_key = get_master_key()
 ```
 

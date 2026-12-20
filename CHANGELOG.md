@@ -177,6 +177,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `<div dir="rtl" lang="ar">`; the English landing page gained a
     `Language: English | العربية` toggle and the furo sidebar an «العربية»
     section; site still builds warning-free under `sphinx -W`.
+  - **Example-accuracy re-sweep (2026-12-21 release round)**: every Python
+    code block in `README.md`, `README_AR.md` and `docs/00`–`docs/18` plus
+    every `zyracrypt` CLI command block was executed against the installed
+    package — **297 Python + 8 CLI blocks, 0 failures** (3 justified skips:
+    two long-running server demos and one liboqs-gated example). Two files
+    the 2026-12-20 sweep had not covered deeply (`docs/12-troubleshooting.md`,
+    `docs/18-comprehensive-code-analysis.md`) yielded **47 broken or
+    drifted example blocks fixed across 10 files** (docs/01, 02, 03, 04, 11,
+    12, 14, 17 EN+AR, 18): invented method names replaced with the real API
+    (`generate_rsa_keypair` → `generate_rsa_key_pair` + `encrypt_rsa_oaep`,
+    `compute_ecdh_shared_secret` → `derive_shared_secret_ecdh`,
+    `create_deniable_container` → `create_hidden_layer`/`reveal_hidden_layer`,
+    `KMSProvider.create(...)` → `LocalDevKMSProvider`, `KeyManager.create_key`
+    → `generate_and_store_symmetric_key`, `SymmetricEncryption.encrypt` →
+    `encrypt_aes_gcm`, `SecurityProfile.MODERATE` → `SENSITIVE`,
+    `ThresholdECDSA` kwarg `share_index` → `share_id`, …), non-ASCII bytes
+    literals converted to `.encode("utf-8")`, missing imports added
+    (`SimpleCrypt`, `os`), continuation snippets made self-contained, an
+    AEAD example that dropped its `associated_data` on decrypt (guaranteed
+    `InvalidTag` for any reader), a Shamir example exceeding the 32-byte
+    field limit, and the envelope-rotation example corrected to show that
+    rotation issues a **new** data-encryption key (old ciphertext stays
+    readable through the old wrapped key). A type-hints note was added to
+    the API-reference intro documenting the 2.9.0 typing completion.
 
 ### Typing
 - **Type hints completion; `mypy` clean run in CI** (ROADMAP Week-4 item,

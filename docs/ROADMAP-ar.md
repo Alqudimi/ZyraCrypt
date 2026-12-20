@@ -611,3 +611,30 @@
   (مسار سليم وفاشل لكل منها). المجموعة: **808 ناجحًا + 6 تخطيات مبررة**؛
   ruff وblack (نطاق CI) وmypy (59 وحدة) نظيفة. لا نشر على PyPI في هذه
   الجولة (جولة 3/3 تتولى الإصدار).
+- **2026-12-21** — **إصدار v2.9.0** (جولة التوثيق والنشر، 3/3): PyPI الآن
+  يقدّم 2.9.0 (وسم `v2.9.0` + إصدار GitHub؛ وتم التحقق من `publish.yml`).
+  يحمل الإصدار الجولات الثلاث اللاحقة لـ 2.8.3 التي أجّلت النشر عمدًا: CLI
+  `zyracrypt doctor` + إصلاح أمني لتصدير مفاتيح المجموعة (تحضير الرقم
+  2026-12-20)، إكمال تلميحات الأنواع (mypy نظيف على 59 وحدة + بوابة CI)،
+  وجولة الجودة (تغطية 86% -> 90% + إصلاح تسرب تحذير FFDH عند الاستيراد).
+  إعادة مسح دقة الأمثلة لهذه الجولة: **كل كتل بايثون البالغة 297 وكل كتل
+  أوامر `zyracrypt` الثمانية في README.md وREADME_AR.md وdocs/00-18
+  تُنفَّذ فعليًا ضد الحزمة المثبتة** (3 تخطيات مبررة: عرضان خادمان طويلا
+  التشغيل ومثال واحد مقيّد بـ liboqs). المسح — الذي غطى
+  `docs/12-troubleshooting.md` و`docs/18-comprehensive-code-analysis.md`
+  ضد واجهة API الحقيقية لأول مرة — أصلح **47 كتلة مثال مكسورة أو
+  منحرفة عبر 10 ملفات** (docs/01، 02، 03، 04، 11، 12، 14، 17 EN+AR، 18):
+  أسماء طرق مخترعة استُبدلت بالحقيقية (`generate_rsa_keypair` ->
+  `generate_rsa_key_pair` + `encrypt_rsa_oaep`،
+  `compute_ecdh_shared_secret` -> `derive_shared_secret_ecdh`،
+  `create_deniable_container` -> `create_hidden_layer` /
+  `reveal_hidden_layer`، `KMSProvider.create` -> `LocalDevKMSProvider`،
+  `KeyManager.create_key` -> `generate_and_store_symmetric_key`،
+  `SecurityProfile.MODERATE` -> `SENSITIVE`، `share_index` -> `share_id`)،
+  نصوص bytes غير ASCII -> `.encode("utf-8")`، استيرادات ناقصة أُضيفت
+  (`SimpleCrypt`، `os`)، المقتطفات التكميلية صارت مكتفية ذاتيًا، مثال AEAD
+  كان يُسقط `associated_data` عند فك التشفير (`InvalidTag` مضمون)، مثال
+  Shamir تجاوز حد 32 بايت، ومثال تدوير المغلف صُحّح (التدوير يصدر مفتاح
+  بيانات جديدًا؛ النص القديم يبقى مقروءًا بالمفتاح المغلف القديم). أُضيفت
+  ملاحظة تلميحات الأنواع إلى مقدمة مرجع API. أعيد التحقق بعد التعديلات:
+  pytest أخضر، وruff / black (نطاق CI) / mypy نظيفة.

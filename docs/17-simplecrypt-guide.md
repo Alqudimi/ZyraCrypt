@@ -204,10 +204,13 @@ open("settings.json", "w").write(json.dumps(cfg))
 **Encrypting a folder:**
 
 ```python
+import os
 from pathlib import Path
 from zyracrypt import SimpleCrypt
 
-crypt = SimpleCrypt(read_pw_from_somewhere())
+# Read the password from your secret store (an env var is shown here as an example)
+crypt = SimpleCrypt(os.environ["ZYRA_PRIVATE_PW"])
+Path("./private").mkdir(exist_ok=True)
 for f in Path("./private").iterdir():
     if f.is_file():
         crypt.encrypt_file(f)

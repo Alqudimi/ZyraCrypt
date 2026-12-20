@@ -28,12 +28,11 @@ key = os.urandom(32)
 # أو اشتق من كلمة مرور
 from zyracrypt.key_management.key_generator import KeyGenerator
 key_gen = KeyGenerator()
-key_data = key_gen.derive_key_from_password(
-    password="كلمة-مرور-قوية",
-    algorithm="argon2",
-    key_length=32
+key = key_gen.derive_key_argon2(
+    password="كلمة-مرور-قوية".encode("utf-8"),
+    salt=os.urandom(16),
+    length=32,
 )
-key = key_data['key']
 ```
 
 ### خطأ: Authentication tag verification failed
@@ -47,6 +46,8 @@ cryptography.exceptions.InvalidTag: Authentication tag verification failed
 **الحل**:
 
 ```python
+import os
+
 # تأكد من:
 # 1. استخدام نفس المفتاح للتشفير وفك التشفير
 # 2. استخدام نفس IV
@@ -57,6 +58,7 @@ from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
 framework = EncryptionFramework()
 key = os.urandom(32)
+data = "رسالة مهمة".encode("utf-8")
 
 # التشفير
 algo, iv, ciphertext, tag = framework.encrypt(data, key, "AES-GCM")
@@ -90,15 +92,20 @@ Warning: Nonce reused with the same key!
 **الحل**:
 
 ```python
-# ❌ خطأ: إعادة استخدام IV
-iv = b"same_iv_always"
-for data in messages:
-    framework.encrypt(data, key, "AES-GCM")  # خطير!
+import os
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 
-# ✅ صحيح: IV جديد لكل عملية (تلقائي)
+framework = EncryptionFramework()
+key = os.urandom(32)
+messages = ["رسالة أولى".encode("utf-8"), "رسالة ثانية".encode("utf-8")]
+
+# ❌ مفهوم خاطئ: إعادة استخدام IV يدويًا
+static_iv = b"same_iv_always_16bx"  # لا تعيد استخدام IV نفسه مع نفس المفتاح أبدًا
+
+# ✅ صحيح: IV جديد لكل عملية (يولَّد تلقائيًا ويُعاد مع النتيجة)
 for data in messages:
     algo, iv, ciphertext, tag = framework.encrypt(data, key, "AES-GCM")
-    # IV مختلف في كل مرة
+    print(f"IV مختلف في كل مرة: {iv.hex()[:16]}...")
 ```
 
 ## أخطاء إدارة المفاتيح
@@ -127,8 +134,7 @@ if not result['valid']:
 # ✅ توليد كلمة مرور قوية
 strong_password = validator.generate_secure_password(
     length=20,
-    use_symbols=True,
-    use_numbers=True
+    include_symbols=True
 )
 
 print(f"كلمة مرور قوية: {strong_password}")
@@ -190,7 +196,7 @@ def get_image_capacity(image_path):
     return bytes_capacity - len(b"#####END#####")
 
 capacity = get_image_capacity('photo.jpg')
-data = b"بيانات كبيرة..."
+data = "بيانات كبيرة...".encode("utf-8")
 
 if len(data) > capacity:
     print(f"⚠️ البيانات ({len(data)} بايت) أكبر من السعة ({capacity} بايت)")
@@ -198,7 +204,7 @@ if len(data) > capacity:
     # الحل 1: ضغط البيانات
     from zyracrypt.data_protection.compression_unit import CompressionUnit
     compressor = CompressionUnit()
-    compressed = compressor.compress(data)
+    compressed = compressor.compress_data(data)
     
     if len(compressed) <= capacity:
         print(f"✓ الضغط نجح: {len(compressed)} بايت")
@@ -254,7 +260,7 @@ keypair = threshold_ecdsa.generate_threshold_keypair(
     participants=participants
 )
 
-message = b"معاملة مهمة"
+message = "معاملة مهمة".encode("utf-8")
 partial_sigs = []
 
 # جمع التوقيعات
@@ -327,7 +333,7 @@ kem_algorithms = ["Kyber512", "Kyber768", "Kyber1024"]
 signature_algorithms = ["Dilithium2", "Dilithium3", "Dilithium5"]
 
 # استخدم واحدة من المدعومة
-public_key, private_key = pqc.generate_keypair_kem("Kyber768")
+public_key, private_key = pqc.generate_kem_key_pair("Kyber768")
 ```
 
 ## أخطاء الأداء
@@ -363,7 +369,7 @@ fast_key = kdf.derive_key(
 faster_key = kdf.derive_key(
     password="password",
     algorithm=KDFAlgorithm.SCRYPT,
-    security_profile=SecurityProfile.MODERATE
+    security_profile=SecurityProfile.SENSITIVE
 )
 ```
 
@@ -404,6 +410,7 @@ def encrypt_large_file_chunked(input_file, output_file, key, chunk_size=1024*102
                 print(f"تم تشفير الجزء {chunk_num}")
 
 # الاستخدام
+import os
 key = os.urandom(32)
 encrypt_large_file_chunked('large_file.bin', 'large_file.enc', key)
 ```

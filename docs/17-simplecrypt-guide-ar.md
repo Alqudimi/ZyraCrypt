@@ -196,10 +196,13 @@ open("settings.json", "w").write(json.dumps(cfg))
 **تشفير مجلد:**
 
 ```python
+import os
 from pathlib import Path
 from zyracrypt import SimpleCrypt
 
-crypt = SimpleCrypt(read_pw_from_somewhere())
+# اقرأ كلمة المرور من مخزن أسرارك (متغير بيئة هنا كمثال)
+crypt = SimpleCrypt(os.environ["ZYRA_PRIVATE_PW"])
+Path("./private").mkdir(exist_ok=True)
 for f in Path("./private").iterdir():
     if f.is_file():
         crypt.encrypt_file(f)

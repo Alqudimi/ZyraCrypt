@@ -16,8 +16,9 @@ from zyracrypt.advanced_features.threshold_multisig_enhanced import ShamirSecret
 # إنشاء كائن مشاركة السر
 sss = ShamirSecretSharing()
 
-# السر الأصلي (مثلاً مفتاح تشفير)
-secret = "مفتاح-تشفير-سري-جداً-32-بايت".encode("utf-8")
+# السر الأصلي (مثلاً مفتاح تشفير — الحد الأقصى لحقل المشاركة 32 بايت)
+import os
+secret = os.urandom(32)
 
 # تقسيم السر إلى 5 أجزاء، يحتاج 3 منها لإعادة البناء
 threshold = 3
@@ -68,7 +69,7 @@ print("\nإنشاء التوقيعات الجزئية:")
 for i, participant in enumerate(participants[:threshold]):
     partial_sig = threshold_ecdsa.create_partial_signature(
         keypair=keypair,
-        share_index=i + 1,
+        share_id=i + 1,
         message=message,
         participant_id=participant
     )
@@ -162,7 +163,7 @@ attestation = enclave.get_attestation()
 print(f"\nشهادة المكان الآمن:")
 print(f"  المعرّف: {attestation['enclave_id']}")
 print(f"  القياس: {attestation['measurement'][:40]}...")
-print(f"  الوقت: {attestation['timestamp']}")
+print(f"  الوقت: {attestation['created_at']}")
 
 # تنظيف
 enclave.clear_secrets()
@@ -200,8 +201,8 @@ function_spec = {
 
 computation_id = coordinator.create_computation(
     protocol=MPCProtocol.SECRET_SHARING,
-    function_specification=function_spec,
-    participants=participants_list[:3]
+    function_spec=function_spec,
+    required_participants=participants_list[:3]
 )
 
 print(f"\nمعرّف الحساب: {computation_id}")
@@ -209,7 +210,7 @@ print(f"\nمعرّف الحساب: {computation_id}")
 # الحصول على حالة الحساب
 status = coordinator.get_computation_status(computation_id)
 print(f"البروتوكول: {status['protocol']}")
-print(f"الحالة: {status['state']}")
+print(f"الحالة: {status['status']}")
 print(f"المشاركون: {len(status['participants'])}")
 ```
 

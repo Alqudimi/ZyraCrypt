@@ -94,16 +94,16 @@ from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncrypti
 asymmetric = AsymmetricEncryption()
 
 # توليد زوج مفاتيح RSA
-private_key, public_key = asymmetric.generate_rsa_keypair(key_size=2048)
+private_key, public_key = asymmetric.generate_rsa_key_pair(key_size=2048)
 
 # البيانات للتشفير (يجب أن تكون صغيرة لـ RSA)
 data = "رسالة قصيرة".encode("utf-8")
 
 # التشفير بالمفتاح العام
-ciphertext = asymmetric.encrypt_rsa(public_key, data)
+ciphertext = asymmetric.encrypt_rsa_oaep(public_key, data)
 
 # فك التشفير بالمفتاح الخاص
-decrypted = asymmetric.decrypt_rsa(private_key, ciphertext)
+decrypted = asymmetric.decrypt_rsa_oaep(private_key, ciphertext)
 print(f"البيانات الأصلية: {decrypted.decode('utf-8')}")
 ```
 
@@ -114,18 +114,18 @@ from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncrypti
 
 asymmetric = AsymmetricEncryption()
 
-# توليد زوج مفاتيح ECDSA
-private_key, public_key = asymmetric.generate_ecdsa_keypair(curve="P-256")
+# توليد زوج مفاتيح ECC (منحنى P-256 افتراضيًا)
+private_key, public_key = asymmetric.generate_ecc_key_pair()
 
 # الرسالة للتوقيع
 message = "وثيقة مهمة تحتاج توقيع".encode("utf-8")
 
 # التوقيع
-signature = asymmetric.sign_ecdsa(private_key, message)
+signature = asymmetric.sign_ecc(private_key, message)
 print(f"التوقيع: {signature.hex()}")
 
 # التحقق من التوقيع
-is_valid = asymmetric.verify_ecdsa(public_key, message, signature)
+is_valid = asymmetric.verify_ecc(public_key, message, signature)
 print(f"التوقيع صحيح: {is_valid}")
 ```
 
@@ -137,19 +137,19 @@ from zyracrypt.key_management.key_exchange import KeyExchange
 key_exchange = KeyExchange()
 
 # الطرف الأول (أليس)
-alice_private, alice_public = key_exchange.generate_ecdh_keypair()
+alice_private, alice_public = key_exchange.generate_ecdh_key_pair()
 
 # الطرف الثاني (بوب)
-bob_private, bob_public = key_exchange.generate_ecdh_keypair()
+bob_private, bob_public = key_exchange.generate_ecdh_key_pair()
 
 # أليس تحسب المفتاح المشترك
-alice_shared = key_exchange.compute_ecdh_shared_secret(
+alice_shared = key_exchange.derive_shared_secret_ecdh(
     alice_private, 
     bob_public
 )
 
 # بوب يحسب نفس المفتاح المشترك
-bob_shared = key_exchange.compute_ecdh_shared_secret(
+bob_shared = key_exchange.derive_shared_secret_ecdh(
     bob_private, 
     alice_public
 )
@@ -234,13 +234,15 @@ with open('encrypted.json', 'w') as f:
 with open('encrypted.json', 'r') as f:
     loaded_data = json.load(f)
     
-# فك التشفير
+# فك التشفير — يجب تقديم نفس البيانات الإضافية المرتبطة بالضبط
+associated_data = "معلومات-هوية-المرسل".encode("utf-8")
 decrypted = framework.decrypt(
     loaded_data['algorithm'],
     key,
     base64.b64decode(loaded_data['iv']),
     base64.b64decode(loaded_data['ciphertext']),
-    base64.b64decode(loaded_data['tag'])
+    base64.b64decode(loaded_data['tag']),
+    associated_data=associated_data
 )
 ```
 

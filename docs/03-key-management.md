@@ -184,9 +184,13 @@ from zyracrypt.key_management.envelope_encryption_kms import EnvelopeEncryptionM
 
 manager = EnvelopeEncryptionManager()
 
-# المفتاح الحالي (المخزَّن في القسم السابق)
-old_key_id = key_id
-old_wrapped_key = secure_store.load_key(old_key_id)
+# توليد المفتاح الحالي وتشفير البيانات به
+old_key_id, old_wrapped_key = manager.generate_data_encryption_key(
+    purpose="user_data_encryption"
+)
+encrypted_data = manager.encrypt_with_wrapped_key(
+    old_wrapped_key, "بيانات حساسة".encode("utf-8")
+)
 
 # تدوير المفتاح
 new_key_id, new_wrapped_key = manager.rotate_key(old_wrapped_key)
@@ -217,7 +221,7 @@ new_encrypted_data = re_encrypt_data(
 لتدوير المفاتيح في مخزن JSON البسيط (`key_management/secure_key_store.py`) استخدم `rotate`: يستبدل مادة المفتاح **ذرّيًا** (كتابة مؤقتة ثم استبدال — انقطاع العملية لا يفسد المخزن)، ويحفظ الإصدار السابق في سجل محدود (`keep_history`، افتراضي 1) بحيث تبقى البيانات المشفرة بالإصدار القديم قابلة لفك التشفير وإعادة التشفير خلال نافذة الهجرة، ويحفظ مستوى قوة المفتاح عند التوليد التلقائي (بايتات عشوائية بنفس الطول)، ويمكن تحديث الصلاحية مع كل تدوير أو الإبقاء عليها.
 
 ```python
-from zyracrypt import SecureKeyStore
+from zyracrypt import SecureKeyStore, SimpleCrypt
 
 store = SecureKeyStore("./my_keys.json")
 store.store_key("db-key", SimpleCrypt.generate_key())
@@ -355,14 +359,27 @@ algo, iv, ciphertext, tag = framework.encrypt(plaintext, encryption_key, "AES-GC
 
 ```python
 # 1. استخدم Argon2 لاشتقاق المفاتيح من كلمات المرور
+import os
+from zyracrypt.key_management.key_generator import KeyGenerator
+
+key_gen = KeyGenerator()
+password = "كلمة-مرور-رئيسية-قوية".encode("utf-8")
+salt = os.urandom(16)
 key = key_gen.derive_key_argon2(password, salt, length=32)
 
 # 2. احفظ الملح مع البيانات المشفرة (هنا بصيغة hex)
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
+
+framework = EncryptionFramework()
+algo, iv, ciphertext, tag = framework.encrypt(
+    "بيانات سرية".encode("utf-8"), key, "AES-GCM"
+)
 stored_data = {
     'salt': salt.hex(),
     'ciphertext': ciphertext.hex(),
     'iv': iv.hex(),
     'tag': tag.hex(),
+    'algorithm': algo,
 }
 
 # 3. دوّر المفاتيح بانتظام (كل 90 يوم مثلاً) — انظر قسم تدوير المفاتيح أعلاه

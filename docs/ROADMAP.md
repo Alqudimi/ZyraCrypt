@@ -861,3 +861,32 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   pins 69 behaviors (happy + failure paths each). Suite: **808 passed +
   6 justified skips**; ruff, black (CI scope), mypy (59 modules) clean.
   No PyPI release in this round (3/3 owns releases).
+- **2026-12-21** — **v2.9.0 released** (docs & release round, 3/3): PyPI
+  now serves 2.9.0 (tag `v2.9.0` + GitHub Release; `publish.yml` verified).
+  The release ships the three post-2.8.3 rounds that had deferred
+  publishing: the `zyracrypt doctor` CLI + group-key export security fix
+  (bump prepared 2026-12-20), the typing completion (mypy clean over all
+  59 modules + CI gate), and the quality round (coverage 86% -> 90%,
+  FFDH import-time warning leak fix). Docs-accuracy re-sweep for this
+  round: **all 297 Python code blocks and all 8 `zyracrypt` CLI blocks in
+  README.md, README_AR.md and docs/00-18 execute against the installed
+  package** (3 justified skips: two long-running server demos, one
+  liboqs-gated). The sweep — covering `docs/12-troubleshooting.md` and
+  `docs/18-comprehensive-code-analysis.md` against the real API for the
+  first time — fixed **47 broken or drifted example blocks across 10
+  files** (docs/01, 02, 03, 04, 11, 12, 14, 17 EN+AR, 18): invented method
+  names replaced with the real ones (`generate_rsa_keypair` ->
+  `generate_rsa_key_pair` + `encrypt_rsa_oaep`,
+  `compute_ecdh_shared_secret` -> `derive_shared_secret_ecdh`,
+  `create_deniable_container` -> `create_hidden_layer` /
+  `reveal_hidden_layer`, `KMSProvider.create` -> `LocalDevKMSProvider`,
+  `KeyManager.create_key` -> `generate_and_store_symmetric_key`,
+  `SecurityProfile.MODERATE` -> `SENSITIVE`, `share_index` -> `share_id`),
+  non-ASCII bytes literals -> `.encode("utf-8")`, missing imports added
+  (`SimpleCrypt`, `os`), continuation snippets made self-contained, an
+  AEAD example that dropped `associated_data` on decrypt (guaranteed
+  `InvalidTag`), a Shamir example exceeding the 32-byte field, and the
+  envelope-rotation example corrected (rotation issues a NEW data key;
+  old ciphertext stays readable via the old wrapped key). A type-hints
+  note added to the API-reference intro. Re-verified after the edits:
+  pytest green, ruff / black (CI scope) / mypy clean.

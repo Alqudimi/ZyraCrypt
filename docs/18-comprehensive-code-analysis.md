@@ -64,8 +64,10 @@ This is the heart of ZyraCrypt. Users encrypt data like this:
 ```python
 from zyracrypt.core_cryptography import EncryptionFramework
 
+import os
+
 ef = EncryptionFramework()
-key = ef.generate_key()
+key = os.urandom(32)  # 32 bytes for AES-256
 algo, iv, ciphertext, tag = ef.encrypt(b"sensitive data", key)
 plaintext = ef.decrypt(algo, key, iv, ciphertext, tag)
 ```
@@ -95,10 +97,12 @@ While users typically interact with EncryptionFramework, advanced users can use 
 ```python
 from zyracrypt.core_cryptography.symmetric_encryption import SymmetricEncryption
 
+import os
+
 sym = SymmetricEncryption()
-key = sym.generate_key('aes-256-gcm')
-iv, ciphertext, tag = sym.encrypt(b"data", key, 'aes-256-gcm')
-plaintext = sym.decrypt(iv, ciphertext, key, tag, 'aes-256-gcm')
+key = os.urandom(32)  # 32 bytes for AES-256-GCM
+iv, ciphertext, tag = sym.encrypt_aes_gcm(key, b"data")
+plaintext = sym.decrypt_aes_gcm(key, iv, ciphertext, tag)
 ```
 
 This provides fine-grained control over algorithm selection and parameters.
@@ -127,13 +131,16 @@ Users leverage this for scenarios requiring public-key cryptography:
 from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
 
 asym = AsymmetricEncryption()
-public_key, private_key = asym.generate_key_pair('rsa-2048')
-encrypted = asym.encrypt(b"secret", public_key, 'rsa-2048')
-decrypted = asym.decrypt(encrypted, private_key, 'rsa-2048')
 
-# Digital signatures
-signature = asym.sign(b"message", private_key, 'ecdsa-p256')
-is_valid = asym.verify(b"message", signature, public_key, 'ecdsa-p256')
+# RSA-OAEP encryption (key pair is returned private-first)
+private_key, public_key = asym.generate_rsa_key_pair(key_size=2048)
+encrypted = asym.encrypt_rsa_oaep(public_key, b"secret")
+decrypted = asym.decrypt_rsa_oaep(private_key, encrypted)
+
+# Digital signatures (ECDSA over the default P-256 curve)
+ecc_private, ecc_public = asym.generate_ecc_key_pair()
+signature = asym.sign_ecc(ecc_private, b"message")
+is_valid = asym.verify_ecc(ecc_public, b"message", signature)
 ```
 
 ---
@@ -157,9 +164,14 @@ is_valid = asym.verify(b"message", signature, public_key, 'ecdsa-p256')
 **Why & How:**
 Users don't directly interact with this, but it protects them:
 ```python
-# Behind the scenes, this validates the algorithm
+# Behind the scenes, every call validates the algorithm name
 ef = EncryptionFramework()
-ef.set_default_algorithm('aes-256-gcm')  # Validated by AlgorithmManager
+algo, iv, ct, tag = ef.encrypt(b"data", b"k" * 32, "AES-GCM")  # accepted
+
+try:
+    ef.encrypt(b"data", b"k" * 32, "des-ecb")  # weak/unknown names rejected
+except ValueError as err:
+    print(f"Rejected: {err}")
 ```
 
 It ensures users can't accidentally specify weak algorithms like DES or broken modes like ECB.
@@ -185,11 +197,23 @@ It ensures users can't accidentally specify weak algorithms like DES or broken m
 **Why & How:**
 This provides advanced algorithm management:
 ```python
-from zyracrypt.core_cryptography.enhanced_algorithm_manager import EnhancedAlgorithmManager
+from zyracrypt.core_cryptography.enhanced_algorithm_manager import (
+    CryptographicPurpose,
+    EnhancedAlgorithmManager,
+    SecurityLevel,
+)
 
 manager = EnhancedAlgorithmManager()
-best_algo = manager.recommend_algorithm('encryption', security_level='high')
-is_safe = manager.is_algorithm_approved('aes-256-gcm')
+
+# Recommendation for a purpose + security level
+rec = manager.recommend_algorithm(
+    CryptographicPurpose.DATA_ENCRYPTION, SecurityLevel.HIGH
+)
+print(rec.algorithm, rec.key_size, rec.overall_score)
+
+# Compatibility verdict for specific algorithm names
+compat = manager.validate_algorithm_compatibility(["ChaCha20-Poly1305"])
+print(compat["ChaCha20-Poly1305"]["supported"])
 ```
 
 ---
@@ -255,20 +279,22 @@ For users facing potential coercion:
 ```python
 from zyracrypt.core_cryptography.plausible_deniability import PlausibleDeniability
 
+import os
+
 pd = PlausibleDeniability()
-# Create container with decoy and real data
-container = pd.create_deniable_container(
-    decoy_data=b"fake files",
+key = os.urandom(32)  # one key protects the whole container
+
+# Create the combined container: fake data visible, real data hidden
+fake_data = b"fake files"
+container = pd.create_hidden_layer(
     real_data=b"actual sensitive files",
-    decoy_key=key1,
-    real_key=key2
+    fake_data=fake_data,
+    key=key,
 )
 
-# Under duress, provide decoy key - reveals only fake data
-decoy = pd.extract_data(container, decoy_key)
-
-# With real key, access actual sensitive data
-real = pd.extract_data(container, real_key)
+# Reveal the hidden layer with the key and the exact fake-data length
+real = pd.reveal_hidden_layer(container, key, fake_data_length=len(fake_data))
+assert real == b"actual sensitive files"
 ```
 
 This is critical for journalists, activists, and individuals in high-risk environments.
@@ -296,12 +322,18 @@ Instead of choosing individual algorithms, use proven suites:
 ```python
 from zyracrypt.core_cryptography.crypto_suite_registry import CryptoSuiteRegistry
 
-registry = CryptoSuiteRegistry()
-suite = registry.get_suite('enterprise-standard')
-# Returns compatible symmetric, asymmetric, hash, and KDF algorithms
+import os
 
-# Use suite for consistent security
-ef = EncryptionFramework(algorithm=suite.symmetric_algorithm)
+registry = CryptoSuiteRegistry()
+suite = registry.get_default_suite()  # e.g. CLASSIC_HIGH
+print(suite.suite_id, suite.symmetric, suite.kdf)
+
+# Map the suite's symmetric algorithm onto the framework's encryption_type
+ef = EncryptionFramework()
+encryption_type = "AES-GCM" if suite.symmetric.startswith("AES") else "ChaCha20"
+algo, iv, ciphertext, tag = ef.encrypt(
+    b"consistent security", os.urandom(32), encryption_type
+)
 ```
 
 ---
@@ -353,11 +385,13 @@ from zyracrypt.key_management import KeyGenerator, KeyManager, SecureKeyStore
 from zyracrypt.key_management.key_generator import KeyGenerator
 
 kg = KeyGenerator()
-# Generate AES-256 key
-key = kg.generate_key(key_size=32)  # 32 bytes = 256 bits
+# Generate an AES-256 key (bit_strength in bits)
+key = kg.generate_symmetric_key(bit_strength=256)
 
-# Generate RSA key pair
-public, private = kg.generate_rsa_keypair(key_size=2048)
+# RSA key pairs come from AsymmetricEncryption
+from zyracrypt.core_cryptography.asymmetric_encryption import AsymmetricEncryption
+
+private, public = AsymmetricEncryption().generate_rsa_key_pair(key_size=2048)
 ```
 
 Never hard-code keys or use weak random number generators. This ensures cryptographically secure key material.
@@ -385,15 +419,20 @@ Never hard-code keys or use weak random number generators. This ensures cryptogr
 from zyracrypt.key_management import KeyManager
 
 km = KeyManager()
-# Generate and store key
-key_id = km.create_key(key_type='aes-256')
-key = km.get_key(key_id)
 
-# Rotate key
-km.rotate_key(key_id)
+# Generate and store a 256-bit key
+key_id = "app-encryption-key"
+key = km.generate_and_store_symmetric_key(key_id=key_id, bit_strength=256)
+
+# Retrieve it later
+key = km.get_symmetric_key(key_id)
 
 # Delete when no longer needed
 km.delete_key(key_id)
+
+# Rotation lives in the envelope manager / keystore layers:
+#   EnvelopeEncryptionManager.rotate_key(wrapped)  -> (new_key_id, new_wrapped)
+#   SecureKeyStore.rotate(key_id, keep_history=1)
 ```
 
 This centralizes all key operations, preventing key management mistakes and ensuring proper key hygiene.
@@ -461,14 +500,17 @@ This is essential for enterprise deployments requiring compliance and governance
 ```python
 from zyracrypt.key_management.secure_key_store import SecureKeyStore
 
-store = SecureKeyStore(master_key=master_key)
-# Store key securely
-store.store_key(key_id='user123', key=user_key)
+import os
+
+store = SecureKeyStore("./app_keys.json")
+user_key = os.urandom(32)
+
+# Store the key securely (encrypted at rest inside the store file)
+store.store_key(key_id="user123", key_material=user_key)
 
 # Retrieve securely
-retrieved_key = store.retrieve_key(key_id='user123')
-
-# Keys are encrypted at rest
+retrieved_key = store.get_key(key_id="user123")
+assert retrieved_key == user_key
 ```
 
 This ensures that even if storage is compromised, keys remain protected by the master key.
@@ -497,14 +539,14 @@ from zyracrypt.key_management.key_exchange import KeyExchange
 
 ke = KeyExchange()
 # Alice generates her key pair
-alice_private, alice_public = ke.generate_keypair()
+alice_private, alice_public = ke.generate_ecdh_key_pair()
 
 # Bob generates his key pair
-bob_private, bob_public = ke.generate_keypair()
+bob_private, bob_public = ke.generate_ecdh_key_pair()
 
 # Both derive the same shared secret
-alice_shared = ke.derive_shared_secret(alice_private, bob_public)
-bob_shared = ke.derive_shared_secret(bob_private, alice_public)
+alice_shared = ke.derive_shared_secret_ecdh(alice_private, bob_public)
+bob_shared = ke.derive_shared_secret_ecdh(bob_private, alice_public)
 
 # alice_shared == bob_shared, but never transmitted!
 ```
@@ -531,21 +573,25 @@ This enables secure communication without meeting in person to exchange keys.
 
 **Why & How:**
 ```python
-from zyracrypt.key_management.enhanced_kdf import EnhancedKDF
+import os
 
-kdf = EnhancedKDF()
-# Derive encryption key from password
-salt = kdf.generate_salt()
-encryption_key = kdf.derive_key(
-    password=b"user_password",
-    salt=salt,
-    algorithm='argon2',
-    key_length=32
+from zyracrypt.key_management.enhanced_kdf import (
+    EnhancedKDF,
+    KDFAlgorithm,
+    KDFParameters,
 )
 
-# Derive multiple keys from one master key
-key1 = kdf.derive_key_from_master(master_key, context=b"encryption")
-key2 = kdf.derive_key_from_master(master_key, context=b"authentication")
+kdf = EnhancedKDF()
+
+# Derive an encryption key from a password (Argon2id secure defaults)
+salt = os.urandom(16)
+encryption_key = kdf.derive_key(b"user_password", salt)
+
+# Derive purpose-bound keys from one master key (HKDF-SHA256 + info)
+master_key = os.urandom(32)
+hkdf = KDFParameters.get_secure_defaults(KDFAlgorithm.HKDF_SHA256)
+key1 = kdf.derive_key(master_key, salt, parameters=hkdf, info=b"encryption")
+key2 = kdf.derive_key(master_key, salt, parameters=hkdf, info=b"authentication")
 ```
 
 This is critical for password-based encryption and deriving multiple keys securely.
@@ -621,9 +667,13 @@ encrypted = ee.encrypt_with_wrapped_key(wrapped, b"sensitive data")
 plaintext = ee.decrypt_with_wrapped_key(wrapped, encrypted)
 assert plaintext == b"sensitive data"
 
-# Rotation returns a fresh WrappedKey; decrypt the same ciphertext with it
-new_wrapped = ee.rotate_key(wrapped)
-assert ee.decrypt_with_wrapped_key(new_wrapped, encrypted) == b"sensitive data"
+# Rotation returns (new_key_id, fresh WrappedKey) at version+1 — the data
+# encryption key itself is new, so re-encrypt under the new key; the old
+# ciphertext stays readable through the OLD wrapped key
+new_key_id, new_wrapped = ee.rotate_key(wrapped)
+assert ee.decrypt_with_wrapped_key(wrapped, encrypted) == b"sensitive data"
+fresh = ee.encrypt_with_wrapped_key(new_wrapped, b"new sensitive data")
+assert ee.decrypt_with_wrapped_key(new_wrapped, fresh) == b"new sensitive data"
 ```
 
 Without cloud KMS credentials the manager falls back to a local master key
@@ -651,15 +701,20 @@ This is the industry standard for cloud-based applications and enables complianc
 
 **Why & How:**
 ```python
-from zyracrypt.key_management.kms_provider import KMSProvider
+import os
 
-# Use AWS KMS
-aws_kms = KMSProvider.create(provider='aws', config={...})
-encrypted_key = aws_kms.encrypt_data_key(data_key)
+from zyracrypt.key_management.kms_provider import KeyPurpose, LocalDevKMSProvider
 
-# Switch to Azure without changing code
-azure_kms = KMSProvider.create(provider='azure', config={...})
-encrypted_key = azure_kms.encrypt_data_key(data_key)
+# The shipped provider: a local development KMS (no cloud credentials needed)
+kms = LocalDevKMSProvider(storage_path="./dev_kms_keys.json")
+
+kek_id = kms.generate_key("AES-256", KeyPurpose.KEY_WRAPPING)
+wrapped_data_key = kms.wrap_key(kek_id, os.urandom(32))
+data_key = kms.unwrap_key(kek_id, wrapped_data_key)
+
+# Cloud providers (AWS/Azure/GCP/Vault) implement the same KMSProvider
+# interface (encrypt/decrypt/wrap_key/unwrap_key/rotate_key), so switching
+# backends does not change the calling code.
 ```
 
 This provides flexibility and prevents vendor lock-in.
@@ -875,7 +930,11 @@ Enhanced version of hybrid_pqc_engine.py with more options and better performanc
 ```python
 from zyracrypt.advanced_features.side_channel_protection import TimingAttackProtection
 
+import os
+
 tap = TimingAttackProtection()
+secret1, secret2 = os.urandom(32), os.urandom(32)
+
 # Constant-time comparison (prevents timing attacks)
 is_equal = tap.constant_time_compare(secret1, secret2)
 
@@ -1286,22 +1345,39 @@ This enables privacy-preserving computations critical for healthcare analytics, 
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.secure_mpc_enclaves import SecureEnclave, MPCCoordinator
+import hashlib
+import os
+
+from zyracrypt.advanced_features.secure_mpc_enclaves import (
+    MPCCoordinator,
+    MPCParticipant,
+    MPCProtocol,
+    SecureEnclave,
+)
 
 # Create secure enclave for sensitive operations
 enclave = SecureEnclave()
-enclave.store_secret('master_key', secret_key_bytes)
+enclave.store_secret("master_key", os.urandom(32))
 
-# Perform computation in enclave without exposing key
-def encrypt_data(key_data):
-    return perform_encryption(key_data)
 
-enclave.secure_computation(encrypt_data, 'master_key', 'encrypted_result')
+# Perform a computation in the enclave without exposing the key
+def key_fingerprint(key_data: bytes) -> bytes:
+    return hashlib.sha256(key_data).digest()
 
-# MPC for distributed key generation
+
+enclave.secure_computation(key_fingerprint, "master_key", "key_fingerprint")
+
+# MPC: register participants, then create a computation
 coordinator = MPCCoordinator()
-participant = coordinator.register_participant(...)
-computation_id = coordinator.create_computation(protocol, function_spec, participants)
+for participant_id in ["party-1", "party-2", "party-3"]:
+    coordinator.register_participant(
+        MPCParticipant(participant_id=participant_id, public_key=os.urandom(32))
+    )
+computation_id = coordinator.create_computation(
+    protocol=MPCProtocol.SECRET_SHARING,
+    function_spec={"function": "distributed_key_generation", "threshold": 3},
+    required_participants=["party-1", "party-2", "party-3"],
+)
 ```
 
 Essential for high-security applications requiring hardware-backed isolation.
@@ -1326,7 +1402,9 @@ Essential for high-security applications requiring hardware-backed isolation.
 
 **Why & How:**
 ```python
-from zyracrypt.advanced_features.secure_enclave_mpc import SecureEnclaveManager, SoftwareEnclaveSimulator
+import os
+
+from zyracrypt.advanced_features.secure_enclave_mpc import SecureEnclaveManager
 
 manager = SecureEnclaveManager()
 
@@ -1334,14 +1412,14 @@ manager = SecureEnclaveManager()
 dev_enclave_name = manager.create_development_enclave()
 
 # Generate key inside enclave
-key_id = manager.secure_key_generation(dev_enclave_name, 'RSA-2048', 2048)
+key_id = manager.secure_key_generation(dev_enclave_name, "RSA-2048", 2048)
 
-# Sign data using enclave-protected key
-signature = manager.secure_sign(dev_enclave_name, key_id, data_to_sign)
+# Sign data using the enclave-protected key
+signature = manager.secure_sign(dev_enclave_name, key_id, b"data to sign")
 
 # Get attestation report
 enclave = manager.get_enclave(dev_enclave_name)
-attestation = enclave.attest(nonce)
+attestation = enclave.attest(os.urandom(16))
 ```
 
 Critical for cloud applications requiring confidential computing and key protection.
@@ -1414,6 +1492,8 @@ Enables privacy-preserving analytics, secure voting, and confidential cloud comp
 
 **Why & How:**
 ```python
+import os
+
 from zyracrypt.advanced_features.white_box_cryptography import WhiteBoxCryptography
 
 wb = WhiteBoxCryptography()
@@ -1435,7 +1515,10 @@ recovered_key = wb.deobfuscate_key_storage(obfuscated, recovery_data)
 
 # DRM example
 from zyracrypt.advanced_features.white_box_cryptography import DRMProtection
+
 drm = DRMProtection()
+content_encryption_key = os.urandom(32)
+movie_data = b"raw movie bytes..."
 drm.protect_content_key("movie_123", content_encryption_key)
 encrypted_content = drm.encrypt_content("movie_123", movie_data)
 ```
@@ -1486,21 +1569,29 @@ from zyracrypt.data_protection import DataProtectionManager
 
 **Why & How:**
 ```python
+import os
+
+from zyracrypt.core_cryptography.encryption_framework import EncryptionFramework
 from zyracrypt.data_protection import DataProtectionManager
 
 dpm = DataProtectionManager()
+ef = EncryptionFramework()
+key = os.urandom(32)
+obf_key = os.urandom(32)
+
 # Automatically handles serialization, compression, obfuscation
 protected, data_type = dpm.prepare_data_for_encryption(
-    data={'user': 'data'},
-    obfuscation_key=obf_key
+    data={"user": "data"},
+    obfuscation_key=obf_key,
 )
 
-# Encrypt protected data
-encrypted = ef.encrypt(protected, key)
+# Encrypt the protected bytes
+algo, iv, ciphertext, tag = ef.encrypt(protected, key)
 
-# Later, decrypt and restore
-decrypted = ef.decrypt(...)
+# Later, decrypt and restore the original dict
+decrypted = ef.decrypt(algo, key, iv, ciphertext, tag)
 restored = dpm.restore_data_after_decryption(decrypted, data_type, obf_key)
+assert restored == {"user": "data"}
 ```
 
 This simplifies the entire data protection workflow.
@@ -1563,10 +1654,12 @@ from zyracrypt.data_protection.compression_unit import CompressionUnit
 
 cu = CompressionUnit()
 # Compress before encryption
-compressed = cu.compress_data(large_data, algorithm='lzma')
+large_data = b"repetitive data " * 10000
+compressed = cu.compress_data(large_data)
 
 # Decompress after decryption
 original = cu.decompress_data(compressed)
+assert original == large_data
 ```
 
 Compression before encryption is a best practice that reduces storage and bandwidth costs.
@@ -1593,14 +1686,17 @@ Compression before encryption is a best practice that reduces storage and bandwi
 ```python
 from zyracrypt.data_protection.data_obfuscation_unit import DataObfuscationUnit
 
+import os
+
 dou = DataObfuscationUnit()
+data = b"sensitive pattern-rich data"
+obfuscation_key = os.urandom(32)
+
 # Obfuscate before encryption
 obfuscated = dou.obfuscate_data(data, obfuscation_key)
+assert dou.deobfuscate_data(obfuscated, obfuscation_key) == data
 
-# Encrypt obfuscated data
-encrypted = ef.encrypt(obfuscated, encryption_key)
-
-# Attacker sees no patterns even if encryption is partially broken
+# Then encrypt the obfuscated bytes with your framework of choice
 ```
 
 This provides an additional layer beyond encryption for maximum security.
@@ -1629,6 +1725,7 @@ from zyracrypt.data_protection.secure_memory_handling import SecureMemoryHandlin
 
 smh = SecureMemoryHandling()
 # Use secure memory for sensitive data
+sensitive_data = b"card number 4242-4242"
 secure_buffer = bytearray(sensitive_data)
 
 # Process the data...
@@ -1739,14 +1836,14 @@ This ensures deleted data cannot be recovered by forensic tools or data recovery
 from zyracrypt.specialized_security.secure_session_manager import SecureSessionManager
 
 ssm = SecureSessionManager()
-# Create secure session
-session_token = ssm.create_session(user_id='user123')
 
-# Validate session
-is_valid = ssm.validate_session(session_token)
+# Create a secure session (random token) and attach data to it
+session_id = ssm.create_session()
+ssm.set_session_data(session_id, {"user_id": "user123"})
 
-# Sessions expire automatically
-# Protected against tampering and hijacking
+# Read it back, then destroy it when done
+data = ssm.get_session_data(session_id)
+ssm.destroy_session(session_id)
 ```
 
 This is critical for web applications and APIs requiring secure session management.
