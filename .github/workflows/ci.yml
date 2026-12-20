@@ -60,7 +60,10 @@ jobs:
 
       - name: Clean-install import test
         run: |
-          pip uninstall -y zyracrypt
+          # simulate a real minimal user: core package only. pillow was
+          # installed earlier in this job for the steganography tests, so it
+          # must be removed too — only then is the lazy-guard proof genuine.
+          pip uninstall -y zyracrypt pillow
           pip install .
           python -c "import zyracrypt; print('import zyracrypt OK', zyracrypt.__version__)"
           python - <<'EOF'
@@ -68,9 +71,15 @@ jobs:
           for leaked in ("core_cryptography", "key_management", "advanced_features",
                          "data_protection", "specialized_security", "post_quantum_cryptography"):
               assert leaked not in sys.modules, f"namespace pollution: {leaked}"
-          # pillow is optional (stego extra): the subpackage must import and
-          # instantiate without it, and the lazy guard must raise a helpful
-          # ImportError pointing at the install command
+          # pillow must genuinely be absent in this environment
+          try:
+              import PIL
+          except ImportError:
+              pass
+          else:
+              raise AssertionError("PIL should not be installed in the clean env")
+          # the subpackage must import and instantiate without pillow, and the
+          # lazy guard must raise a helpful ImportError with the install hint
           import zyracrypt.specialized_security as ss
           unit = ss.SteganographyUnit()
           try:

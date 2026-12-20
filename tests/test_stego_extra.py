@@ -158,5 +158,7 @@ class TestWiringContracts:
         ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         start = ci.index("Clean-install import test")
         block = ci[start:ci.index("  lint:", start)]
+        # the proof is only genuine when pillow is removed with the package
+        assert "pip uninstall -y zyracrypt pillow" in block
         assert "import zyracrypt.specialized_security" in block
         assert '"zyracrypt[stego]" in str(exc)' in block
