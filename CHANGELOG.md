@@ -82,6 +82,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   arbitrary share subsets, legacy-metadata shares). The existing
   advanced-features test never caught this because its secret was exactly
   32 bytes.
+- **Import-time `CryptographyDeprecationWarning` leak in
+  `key_management.key_manager` on `cryptography` >= 51** (found by the
+  2026-12-21 quality round). `KeyManager` lacked `from __future__ import
+  annotations`, so its FFDH return annotations (`dh.DHPrivateKey` /
+  `dh.DHPublicKey` — deprecated aliases in `cryptography` 51) were evaluated
+  at import time and every `import zyracrypt` printed an upstream FFDH
+  deprecation warning library users can do nothing about. Annotations are
+  now lazy strings (PEP 563), matching `key_exchange.py`. The regression
+  had sailed through the existing import-hygiene test because CPython
+  silently ignores the `-W error::cryptography.utils.CryptographyDeprecationWarning`
+  command-line option at startup (the category module is not importable
+  yet) — the test now installs a working in-process
+  `warnings.simplefilter("error", CryptographyDeprecationWarning)` filter
+  inside the child interpreter before the first import and also covers
+  `key_manager`, so the hygiene guarantee is real again.
+- **`get_available_kem_algorithms()` / `get_available_signature_algorithms()`
+  crashed with a bare `AttributeError` when liboqs is absent**
+  (`advanced_features/pqc_cryptography.py`): they dereferenced the `oqs`
+  module that the import guard sets to `None`. Both helpers now go through
+  the module's `_require_oqs()` guard and raise the same clean
+  `ImportError` (`liboqs is required for PQC operations; install it via
+  'pip install zyracrypt[pqc]'`) as every other PQC entry point.
 
 ### Documentation
 - **Docs & release round (2026-12-20)**:
@@ -206,6 +228,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `pip-audit` on the clean-venv dependency tree: **no known
   vulnerabilities**; `bandit -r zyracrypt`: clean. Suite: **727 passed +
   4 skipped** (PQC auto-skips without liboqs).
+- **2026-12-21 quality round** — repaired the local test environment that
+  had drifted (missing `pynacl`, stale `cryptography` 44 < floor 50,
+  stale `pillow`, and — the hidden one — absent `[api]`/dev extras, whose
+  `importorskip` guards had silently dropped ~110 tests from every run:
+  coverage figures measured without them are meaningless). With the full
+  suite active again, coverage moved 86% → **90%** (missing statements
+  888 → 649): `threshold_multisig` 50% → **97%** (full `MultisigManager`
+  2-of-3 flow incl. persistence across instances, required-signer policy,
+  timeout expiry, tamper rejection; Shamir split/reconstruct with any
+  threshold subset, duplicate-x and threshold>total failure paths;
+  Ed25519/ECDSA signer happy + failure paths; dataclass serialization
+  round trips), `enhanced_key_manager` 70% → **99%** (create/get/rotate/
+  revoke/expiry/cleanup lifecycle, wrong-master-password `InvalidTag`,
+  statistics + purpose filtering, HKDF derivation), `pqc_cryptography`
+  29% → 38% (every failure path reachable without liboqs — the happy
+  paths remain liboqs-gated skips), `envelope_encryption_kms` 73% → 79%
+  (DEK wrap/unwrap, rotation, AES-GCM/ChaCha20-Poly1305 round trips,
+  tamper detection, export/import; remaining gaps are AWS-KMS paths).
+  New `tests/test_coverage_round_2026_12_21.py` pins 69 of these behaviors
+  (happy + failure paths each). Security review of the last five commits:
+  the group-key wrap ECIES/OAEP implementation, `doctor` (no environment
+  variable collection) and the typing round all pass the adversarial
+  look; `pip-audit` on the package's declared dependency set (requirements
+  floors): **no known vulnerabilities**. Real-user acceptance in a clean
+  venv from the built wheel: import, `SimpleCrypt` text + 512 KiB file
+  round trips, wrong-password rejection (`WrongPasswordError`), CLI
+  `encrypt-text`/`decrypt-text` round trip + wrong-password error +
+  `doctor` self-tests, and all five `examples/` scripts. Suite: **808
+  passed + 6 justified skips** (PQC auto-skips without liboqs); ruff,
+  black (CI scope) and mypy (59 modules) clean. No PyPI release in this
+  round (3/3 owns releases).
 
 
 ## [2.8.3] — 2026-12-19

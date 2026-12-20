@@ -819,3 +819,45 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   tonight's 3/3 round can publish it. Suite: **722 passed + 7 justified
   skips**; ruff clean; black (CI scope) clean; docstring doctests 12
   passed. No PyPI release in this round (3/3 owns releases).
+- **2026-12-21** — testing & quality round (2/3): **Full test surface
+  restored; coverage 86% → 90%**. The round opened by repairing a drifted
+  local environment (missing `pynacl`; `cryptography` 44.0.3 below the
+  pinned `>=50.0.0` floor; stale `pillow`; and the hidden one — absent
+  `[api]`/dev extras whose `importorskip` guards had silently dropped
+  ~110 tests, including the whole 2026-12-20 coverage group, from every
+  local run; suite went 617 → 739 green once restored). With the complete
+  suite active: `threshold_multisig` 50% → **97%** (the full
+  `MultisigManager` 2-of-3 flow — persistence across manager instances,
+  required-signer policy, timeout expiry, tamper/double-sign/unknown-id
+  rejection — plus Shamir split/reconstruct over any threshold subset with
+  duplicate-x and threshold>total failure paths, Ed25519/ECDSA signer
+  happy + failure paths, and dataclass serialization round trips),
+  `enhanced_key_manager` 70% → **99%** (create/get/rotate/revoke/expiry/
+  cleanup lifecycle, wrong-master-password `InvalidTag`, statistics and
+  purpose filtering, HKDF derivation), `pqc_cryptography` 29% → 38%
+  (every failure path reachable without liboqs),
+  `envelope_encryption_kms` 73% → 79% (DEK wrap/unwrap, rotation, AES-GCM
+  and ChaCha20-Poly1305 round trips, tamper detection, export/import —
+  the remainder is AWS-KMS-only). Two real defects fixed: (1)
+  `key_management.key_manager` lacked `from __future__ import
+  annotations`, so the FFDH return annotations were evaluated at import
+  time and leaked an upstream `CryptographyDeprecationWarning` on
+  `cryptography` >= 51 with every `import zyracrypt`; (2) that regression
+  had sailed through the import-hygiene test because CPython silently
+  ignores the `-W error::...` command-line option at startup — the test
+  now installs a working in-process filter and covers `key_manager`, so
+  the guarantee is real again. Also hardened `get_available_kem_algorithms()`
+  / `get_available_signature_algorithms()` to raise the module's clean
+  `ImportError` instead of a bare `AttributeError` when liboqs is absent.
+  Security review of the last five commits (group-key wrap ECIES/OAEP,
+  `doctor`, typing round): adversarial look passed — strict EC/RSA key
+  validation, purpose-bound HKDF info, fresh ephemeral keys, no plaintext
+  secret fields, and `doctor` collects no environment variables.
+  `pip-audit` on the package's declared dependency floors: **no known
+  vulnerabilities**. Real-user acceptance from the built wheel in a clean
+  venv: import, `SimpleCrypt` text + 512 KiB file round trips,
+  wrong-password rejection, full CLI incl. `doctor` self-tests, and all
+  five `examples/` scripts. New `tests/test_coverage_round_2026_12_21.py`
+  pins 69 behaviors (happy + failure paths each). Suite: **808 passed +
+  6 justified skips**; ruff, black (CI scope), mypy (59 modules) clean.
+  No PyPI release in this round (3/3 owns releases).

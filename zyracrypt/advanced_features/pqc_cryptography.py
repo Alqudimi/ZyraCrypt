@@ -238,12 +238,22 @@ class PQCHybridEncryption:
 
 # Utility functions for algorithm selection
 def get_available_kem_algorithms() -> list[str]:
-    """Get list of available KEM algorithms."""
+    """Get list of available KEM algorithms.
+
+    Raises:
+        ImportError: When the liboqs backend is unavailable.
+    """
+    _require_oqs()
     return cast(list[str], oqs.get_enabled_KEM_mechanisms())
 
 
 def get_available_signature_algorithms() -> list[str]:
-    """Get list of available signature algorithms."""
+    """Get list of available signature algorithms.
+
+    Raises:
+        ImportError: When the liboqs backend is unavailable.
+    """
+    _require_oqs()
     return cast(list[str], oqs.get_enabled_sig_mechanisms())
 
 

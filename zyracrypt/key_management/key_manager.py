@@ -1,5 +1,11 @@
 """Unified key management facade: generate, store, exchange and delete keys."""
 
+# PEP 563: annotations stay strings so the FFDH return types below
+# (``dh.DHPrivateKey`` / ``dh.DHPublicKey`` — deprecated aliases in
+# ``cryptography`` >= 51) are never evaluated at import time. Without this
+# import, ``import zyracrypt.key_management.key_manager`` leaks an upstream
+# CryptographyDeprecationWarning to every library user.
+from __future__ import annotations
 
 from cryptography.hazmat.primitives.asymmetric import dh, ec
 

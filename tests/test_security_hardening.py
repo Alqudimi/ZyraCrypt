@@ -33,18 +33,28 @@ _REPO = Path(__file__).resolve().parents[1]
 
 class TestKeyExchangeImportHygiene:
     def test_importing_package_emits_no_cryptography_deprecation(self):
-        """`import zyracrypt` and the key-exchange module must be clean under
-        -W error::CryptographyDeprecationWarning (upstream FFDH deprecation
-        must never leak to library users at import time)."""
-        code = "import zyracrypt, zyracrypt.key_management.key_exchange; print('clean-import-ok')"
+        """``import zyracrypt`` and the key-management modules must be clean
+        under ``warnings.simplefilter("error", CryptographyDeprecationWarning)``.
+
+        The filter is installed *inside* the child interpreter before the
+        first ``import zyracrypt``: the equivalent ``-W error::...`` command
+        line option is silently ignored by CPython at startup (the category
+        module is not importable yet), which used to make this test vacuous —
+        the regression this test now catches is real: evaluating the FFDH
+        return annotations in ``key_manager`` leaked an upstream FFDH
+        CryptographyDeprecationWarning on ``cryptography`` >= 51.
+        """
+        code = (
+            "import warnings\n"
+            "from cryptography.utils import CryptographyDeprecationWarning\n"
+            "warnings.simplefilter('error', CryptographyDeprecationWarning)\n"
+            "import zyracrypt\n"
+            "import zyracrypt.key_management.key_exchange\n"
+            "import zyracrypt.key_management.key_manager\n"
+            "print('clean-import-ok')\n"
+        )
         out = subprocess.run(
-            [
-                sys.executable,
-                "-W",
-                "error::cryptography.utils.CryptographyDeprecationWarning",
-                "-c",
-                code,
-            ],
+            [sys.executable, "-c", code],
             cwd="/",
             capture_output=True,
             text=True,
