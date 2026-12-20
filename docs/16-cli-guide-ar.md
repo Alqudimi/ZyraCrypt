@@ -182,7 +182,8 @@ $ zyracrypt benchmark --size 1048576 --iterations 50 --json
 
 فحص صحي كامل للتثبيت: الإصدارات (بايثون و`zyracrypt` و`cryptography`
 وخلفية OpenSSL وكل تبعية صلبة)، والوحدات الاختيارية (liboqs للتشفير ما بعد
-الكوانتمي والـ extras الثلاثة `api`/`database`/`email`)، و**اختبارات ذات
+الكوانتمي والـ extras الأربعة `api`/`database`/`email`/`stego` — الأخير
+يغطي تبعية pillow الاختيارية التي يحتاجها التخفّي LSB)، و**اختبارات ذات
 حقيقية** — جولتا تشفير/فك بـ AES-256-GCM وChaCha20-Poly1305، وتوقيع/تحقق
 ECDSA على منحنى P-256، وجولة كاملة عبر `SimpleCrypt` بكلمة مرور.
 
@@ -191,15 +192,14 @@ $ zyracrypt doctor
 ZyraCrypt doctor — environment diagnostics
   zyracrypt       : 2.9.0
   Python          : 3.12.16 (CPython, supported)
-  platform        : Linux-6.8.0-x86_64-with-glibc2.41
+  platform        : Linux-5.10.134-013.15.kangaroo.al8.x86_64-x86_64-with-glibc2.41
   cryptography    : 51.0.1
   pynacl          : 1.6.2
   argon2-cffi     : 25.1.0
-  pillow          : 13.0.0
   defusedxml      : 0.7.1
   OpenSSL backend : OpenSSL 4.1.1 1 Dec 2026
   liboqs (PQC)    : not installed (optional extra: pip install zyracrypt[pqc])
-  extras          : api no | database no | email no
+  extras          : api yes | database yes | email yes | stego yes
 Self-tests
   aes-256-gcm              ok
   chacha20-poly1305        ok

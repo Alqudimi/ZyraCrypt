@@ -5,6 +5,39 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **`pillow` is now an optional dependency** (ROADMAP Week-4 item
+  "Packaging extras review; trim heavy dependencies"): LSB steganography is
+  the only feature that uses pillow, so it moved out of the core
+  dependencies into a dedicated `stego` extra — `pip install zyracrypt[stego]`
+  — and joined the `all` extra. Importing `zyracrypt` or
+  `zyracrypt.specialized_security` (including instantiating
+  `SteganographyUnit`) never requires pillow; only `embed_data()` /
+  `extract_data()` do, and without it they raise a clear `ImportError`
+  pointing at the install command instead of a bare `ModuleNotFoundError`.
+  `requirements.txt` now mirrors the slimmer core exactly (and gained the
+  previously missing `defusedxml>=0.7.1` floor). `zyracrypt doctor` moved
+  pillow out of the hard-dependency table into the optional-extras row
+  (`extras : api ? | database ? | email ? | stego yes/no`) — a missing
+  `stego` extra is reported, never fatal, and no longer warns. CI installs
+  the `stego` extra for the test job, and the clean-install smoke test now
+  proves `zyracrypt.specialized_security` imports without pillow and that
+  the lazy guard fires with the right hint. Docs refreshed everywhere the
+  dependency story was told: both READMEs (extras block + requirements),
+  docs/01 (dependency table rebuilt with real floors + a new extras table),
+  docs/10 and docs/12 (stego sections), docs/14 (deployment requirements
+  sample), docs/16 EN+AR (doctor prose + output sample regenerated from a
+  real run) and docs/18. New `tests/test_stego_extra.py` (14 tests) covers
+  both paths: embed / extract / lazy-loader `ImportError`s with the install
+  hint, the chained `__cause__`, a fresh-interpreter PIL-blocked import of
+  `zyracrypt.specialized_security`, and packaging wiring contracts
+  (pyproject, requirements.txt, doctor, ci.yml). `tests/test_doctor.py` and
+  `tests/test_security_hardening.py` updated to the new pillow-as-extra
+  contract. Suite: **822 passed + 6 skipped**; ruff, black (CI scope) and
+  mypy (59 modules) clean.
+
 ## [2.9.0] — 2026-12-20
 
 ### Added

@@ -46,7 +46,7 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 `zyracrypt doctor` command: environment diagnostics (versions, backend, openssl, liboqs presence) (done 2026-12-19: new CLI subcommand + `zyracrypt/doctor.py` with `collect_diagnostics()`/`format_diagnostics()` re-exported from the top-level package; reports Python with the supported-range verdict (below 3.10 = error, above 3.13 = warning), zyracrypt/cryptography/OpenSSL-backend versions and every hard dependency, liboqs probed via a direct `oqs` import (availability + enabled KEM/signature mechanisms) plus the api/database/email extras, and runs four real self-tests (AES-256-GCM round trip, ChaCha20-Poly1305 round trip, ECDSA P-256 sign/verify, full SimpleCrypt password round trip); `--json` prints the exact report dict; exit 0 only when every core check passed — missing optional components never fail; 26 new tests in `tests/test_doctor.py` cover the happy path and every failure path; the CI doctest step now includes doctor.py with a minimum-example guard; docs: 16-cli-guide EN+AR (incl. fixing a broken TOC anchor in both), 07-api-reference, sphinx api.rst, both READMEs, cli_demo.sh; suite 690 passed + 4 skipped)
 - [x] 🟠 GitHub Pages landing page with quickstart + Arabic toggle (done 2026-12-20: new `docs/sphinx/index-ar.rst` — a full Arabic landing page with its own installation section, SimpleCrypt + EncryptionFramework quickstarts, a `zyracrypt doctor` section, Arabic prose, per-subpackage feature map in Arabic and direct links to all Arabic guides (README_AR, GUIDE_AR, 16-cli-guide-ar, 17-simplecrypt-guide-ar, ROADMAP-ar); the page body is wrapped in `<div dir="rtl" lang="ar">` via raw-HTML directives so the browser renders right-to-left; the English landing page gained a `Language: English | العربية` toggle line and the furo sidebar gained an «العربية» caption section holding `index-ar` — the Arabic page toggles back the same way; the site still builds warning-free under `sphinx -W`)
 - [x] 🟠 Type hints completion; `mypy` clean run in CI (done 2026-12-20: `mypy zyracrypt` is clean over all 59 modules under `warn_return_any` + `warn_unused_ignores` + `warn_redundant_casts` with the config living in `pyproject.toml`; 100% of functions/methods package-wide now carry return annotations (186 pre-existing mypy errors fixed — 59 `no-any-return` eliminated at the root by typing the `timing_safe`/`cache_safe`/`side_channel_safe`/`power_analysis_safe` decorators and `SideChannelGuard.__call__` with ParamSpec so decorated functions keep their signatures, plus Optional-parameter defaults, container annotations, honest `cast`s on untyped third-party calls and two justified targeted `type: ignore[code]` comments on dynamic key-dispatch lines); PBKDF2/scrypt/Argon2 derive paths fail fast with a clear `ValueError` when a hand-built `KDFParameters` misses a required field (iterations-only for PBKDF2, all three for Argon2/scrypt); new `mypy` CI job installs the package with its real dependencies and runs `mypy zyracrypt`; 8 new tests in `tests/test_typing.py` pin the wiring contract (config + CI job), the no-unannotated-defs invariant, full beginner-API parameter/return annotations and that the gate actually rejects un-annotated/Any-leaking code; suite 722 passed + 7 justified skips)
-- [ ] 🟢 Packaging extras review; trim heavy dependencies (make `pillow` optional — only needed for steganography)
+- [x] 🟢 Packaging extras review; trim heavy dependencies (make `pillow` optional — only needed for steganography) (done 2026-12-21: pillow left the core `dependencies` and became the new `stego` extra (also in `all`) — LSB steganography is the only feature that uses it; `SteganographyUnit` now loads `PIL` lazily so importing `zyracrypt.specialized_security` and constructing the unit work pillow-free, while `embed_data`/`extract_data` raise a clear `ImportError` pointing at `pip install zyracrypt[stego]` instead of a bare ModuleNotFoundError; `zyracrypt doctor` moved pillow out of the hard-dependency table into the optional-extras row (`stego yes/no`, reported but never fatal, no warning — matching api/database/email); `requirements.txt` mirrors the slimmer core and gained the previously missing `defusedxml>=0.7.1` floor; CI's test job installs `stego` and the clean-install smoke test now proves the subpackage imports without pillow and the lazy guard fires with the install hint; docs refreshed in both READMEs, docs/01 (dependency table rebuilt with real floors + new extras table), docs/10 + docs/12 (stego sections), docs/14 (deployment sample), docs/16 EN+AR (doctor prose + real output sample), docs/18; new `tests/test_stego_extra.py` (14 tests: failure paths incl. a fresh-interpreter PIL-blocked import + wiring contracts), doctor/hardening tests updated to the new contract; suite 822 passed + 6 skipped, ruff / black (CI scope) / mypy clean)
 - [x] 🟢 Prepare v2.2.0 release with feature summary + announcement text (released: PyPI 2.2.0, tag v2.2.0, GitHub Release with CHANGELOG-derived notes)
 
 ## Standing tasks (every session, always)
@@ -890,3 +890,27 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   old ciphertext stays readable via the old wrapped key). A type-hints
   note added to the API-reference intro. Re-verified after the edits:
   pytest green, ruff / black (CI scope) / mypy clean.
+- **2026-12-21** — development round (1/3): **Packaging extras review; trim
+  heavy dependencies — `pillow` is optional now** (the last unchecked
+  ROADMAP item). Motivation: LSB steganography (`SteganographyUnit`) is the
+  only feature importing PIL, yet every `pip install zyracrypt` paid for it.
+  Changes: pillow moved from core `dependencies` to a new `stego` extra
+  (also listed in `all`); `steganography_unit.py` loads PIL lazily via
+  `_load_image_module()` so the module and its subpackage import
+  pillow-free and the public methods raise a helpful `ImportError` carrying
+  the exact install command; `zyracrypt doctor` reports pillow as the
+  `stego` optional extra (row removed from the hard-deps table, absence
+  silent — matching api/database/email); `requirements.txt` mirrors the
+  core and gained the missing `defusedxml` floor; `ci.yml` installs `stego`
+  for the test job and the clean-install smoke test now proves the
+  subpackage imports + instantiates without pillow and that calling
+  `embed_data` yields the guidance error. Docs: both READMEs (extras block
+  + requirements line), docs/01 dependency table rebuilt (real floors + new
+  extras table), docs/10 + docs/12 stego notes, docs/14 deployment sample,
+  docs/16 EN+AR doctor sample regenerated from a real run, docs/18 comment.
+  Tests: new `tests/test_stego_extra.py` — 14 tests, both paths (the three
+  ImportError surfaces, chained `__cause__`, a fresh-interpreter
+  PIL-blocked import, and pyproject/requirements/doctor/CI wiring
+  contracts) plus doctor & hardening tests updated to the new contract.
+  Suite: **822 passed + 6 skipped**; ruff, black (CI scope), mypy (59
+  modules) clean. No PyPI release in this round (3/3 owns releases).

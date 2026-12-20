@@ -182,24 +182,24 @@ constructions. See docs/15 for the full performance discussion.
 
 The full health check of the installation: versions (Python, `zyracrypt`,
 `cryptography`, the OpenSSL backend and every hard dependency), the optional
-backends (liboqs PQC and the `api`/`database`/`email` extras) and **real
-self-tests** — AES-256-GCM and ChaCha20-Poly1305 round trips, an ECDSA
-P-256 sign/verify and a complete `SimpleCrypt` password round trip.
+backends (liboqs PQC and the `api`/`database`/`email`/`stego` extras — the
+last one covers the optional pillow dependency used by LSB steganography)
+and **real self-tests** — AES-256-GCM and ChaCha20-Poly1305 round trips, an
+ECDSA P-256 sign/verify and a complete `SimpleCrypt` password round trip.
 
 ```console
 $ zyracrypt doctor
 ZyraCrypt doctor — environment diagnostics
   zyracrypt       : 2.9.0
   Python          : 3.12.16 (CPython, supported)
-  platform        : Linux-6.8.0-x86_64-with-glibc2.41
+  platform        : Linux-5.10.134-013.15.kangaroo.al8.x86_64-x86_64-with-glibc2.41
   cryptography    : 51.0.1
   pynacl          : 1.6.2
   argon2-cffi     : 25.1.0
-  pillow          : 13.0.0
   defusedxml      : 0.7.1
   OpenSSL backend : OpenSSL 4.1.1 1 Dec 2026
   liboqs (PQC)    : not installed (optional extra: pip install zyracrypt[pqc])
-  extras          : api no | database no | email no
+  extras          : api yes | database yes | email yes | stego yes
 Self-tests
   aes-256-gcm              ok
   chacha20-poly1305        ok

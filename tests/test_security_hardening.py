@@ -193,18 +193,39 @@ class TestDependencyFloors:
     def test_pyproject_pins_patched_versions(self):
         text = (_REPO / "pyproject.toml").read_text(encoding="utf-8")
         assert "cryptography>=50.0.0" in text
+        # pillow floors live in the optional stego extra since the
+        # 2026-12-21 packaging round (pillow is no longer a core dependency)
         assert "pillow>=13.0.0; python_version >= '3.11'" in text
         assert "pillow>=12.3.0; python_version < '3.11'" in text
 
-    def test_requirements_txt_matches_pyproject_floors(self):
+    def test_requirements_txt_matches_pyproject_core_floors(self):
+        """requirements.txt mirrors the *core* floors of pyproject.toml.
+
+        pillow is optional (stego extra) and must not appear as a hard
+        requirement line; its CVE floors are pinned in pyproject.toml.
+        """
         text = (_REPO / "requirements.txt").read_text(encoding="utf-8")
         assert "cryptography>=50.0.0" in text
-        assert 'pillow>=13.0.0; python_version >= "3.11"' in text
-        assert 'pillow>=12.3.0; python_version < "3.11"' in text
+        assert "pynacl>=1.5.0" in text
+        assert "argon2-cffi>=23.1.0" in text
+        assert "defusedxml>=0.7.1" in text
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            assert "pillow" not in stripped, (
+                f"pillow must stay an optional extra, not a core line: {line!r}"
+            )
 
     def test_installed_environment_meets_floors(self):
         def ver(name):
             return tuple(int(part) for part in md.version(name).split(".")[:3])
 
         assert ver("cryptography") >= (50, 0, 0)
-        assert ver("pillow") >= (12, 3, 0)
+        # pillow is optional since the stego extra round: the floor applies
+        # only when it is actually installed
+        try:
+            pillow_version = ver("pillow")
+        except md.PackageNotFoundError:
+            pytest.skip("pillow not installed (optional stego extra)")
+        assert pillow_version >= (12, 3, 0)

@@ -177,11 +177,12 @@ ValueError: Data is too large to embed in the image
 
 **السبب**: البيانات أكبر من السعة المتاحة في الصورة.
 
-**الحل**:
+**الحل**: (لاحظ أن `pillow` تبعية اختيارية للإضافة `stego` منذ
+2026-12-21 — ثبّتها عبر `pip install "zyracrypt[stego]"`)
 
 ```python
 from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
-from PIL import Image
+from PIL import Image  # متوفرة بعد تثبيت الإضافة stego
 
 stego = SteganographyUnit()
 
@@ -439,14 +440,16 @@ pip install --upgrade pip
 pip install -e .
 
 # 4. إذا استمرت المشكلة، ثبت التبعيات يدوياً
-pip install cryptography>=46.0.2
-pip install pynacl>=1.6.0
-pip install argon2-cffi>=25.1.0
-pip install liboqs-python>=0.14.1
-pip install pillow>=11.3.0
-pip install flask>=3.1.2
-pip install flask-cors>=6.0.1
-pip install flask-sqlalchemy>=3.1.1
+pip install cryptography>=50.0.0
+pip install pynacl>=1.5.0
+pip install argon2-cffi>=23.1.0
+pip install defusedxml>=0.7.1
+# الميزات الاختيارية (لا تُثبَّت تلقائياً):
+pip install liboqs-python>=0.10.0   # أو: pip install "zyracrypt[pqc]"
+pip install "zyracrypt[stego]"      # pillow للتخفّي في الصور
+pip install flask>=3.0.0            # أو: pip install "zyracrypt[api]"
+pip install flask-cors>=4.0.0
+pip install flask-sqlalchemy>=3.0.0
 ```
 
 ### مشكلة: Import errors

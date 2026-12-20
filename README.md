@@ -77,6 +77,7 @@ pip install zyracrypt
 # Optional extras
 pip install "zyracrypt[pqc]"     # post-quantum crypto (Kyber, Dilithium)
 pip install "zyracrypt[api]"     # group end-to-end encryption web API
+pip install "zyracrypt[stego]"   # LSB steganography (pulls in pillow)
 pip install "zyracrypt[all]"     # everything
 pip install "zyracrypt[dev]"    # development tools (pytest, black, ...)
 ```
@@ -94,8 +95,9 @@ pip install -e ".[dev]"     # with development tools
 </details>
 
 **Requirements:** Python **3.10+** (3.10, 3.11, 3.12, 3.13 supported and CI-tested).
-Core dependencies (`cryptography`, `pynacl`, `argon2-cffi`, `pillow`) are installed
-automatically.
+Core dependencies (`cryptography`, `pynacl`, `argon2-cffi`, `defusedxml`) are installed
+automatically. LSB steganography additionally needs the optional `stego` extra:
+`pip install "zyracrypt[stego]"`.
 
 ## 🚀 Quick start — the easy way (SimpleCrypt)
 

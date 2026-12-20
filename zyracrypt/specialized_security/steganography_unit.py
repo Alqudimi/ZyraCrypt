@@ -1,14 +1,42 @@
-"""LSB steganography: hide byte payloads inside images (requires pillow)."""
+"""LSB steganography: hide byte payloads inside images.
 
-
+The ``pillow`` package is an **optional** dependency (the ``stego`` extra,
+``pip install zyracrypt[stego]``). Importing this module — and instantiating
+:class:`SteganographyUnit` — never requires it; only calling
+:meth:`SteganographyUnit.embed_data` or :meth:`SteganographyUnit.extract_data`
+does. A missing installation raises a clear :class:`ImportError` pointing at
+the install command instead of a bare ``ModuleNotFoundError``.
+"""
 
 from typing import Any
 
-from PIL import Image
+_STEGO_INSTALL_HINT = "pip install zyracrypt[stego]"
+
+
+def _load_image_module() -> Any:
+    """Import Pillow's ``Image`` module lazily, on first steganography use.
+
+    Returns:
+        The ``PIL.Image`` module (typed ``Any`` because Pillow is an optional
+        dependency that may legitimately be absent at type-check time).
+
+    Raises:
+        ImportError: When the optional ``pillow`` dependency is not installed;
+            the message tells the user exactly how to install it.
+    """
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise ImportError(
+            "Steganography requires the optional 'pillow' package, which is "
+            f"not installed. Install it with: {_STEGO_INSTALL_HINT}"
+        ) from exc
+    return Image
 
 
 class SteganographyUnit:
     """Hides/extracts byte payloads in image pixels via LSB steganography."""
+
     def __init__(self) -> None:
         """Initialize the steganography unit."""
         pass
@@ -25,8 +53,15 @@ class SteganographyUnit:
         return bytes(byte_array)
 
     def embed_data(self, image_path: str, data: bytes, output_path: str) -> None:
-        """Embeds data into an image using LSB (Least Significant Bit) method."""
-        img = Image.open(image_path).convert("RGB")
+        """Embeds data into an image using LSB (Least Significant Bit) method.
+
+        Raises:
+            ImportError: When the optional ``pillow`` dependency is missing
+                (install it with the ``stego`` extra).
+            ValueError: When the payload exceeds the image's LSB capacity.
+        """
+        image_module = _load_image_module()
+        img = image_module.open(image_path).convert("RGB")
         width, height = img.size
         pixels: Any = img.load()  # Pillow's RGB PixelAccess; stubs widen to None
 
@@ -63,8 +98,15 @@ class SteganographyUnit:
         img.save(output_path)
 
     def extract_data(self, image_path: str) -> bytes:
-        """Extracts embedded data from an image."""
-        img = Image.open(image_path).convert("RGB")
+        """Extracts embedded data from an image.
+
+        Raises:
+            ImportError: When the optional ``pillow`` dependency is missing
+                (install it with the ``stego`` extra).
+            ValueError: When no payload (or no end delimiter) is embedded.
+        """
+        image_module = _load_image_module()
+        img = image_module.open(image_path).convert("RGB")
         width, height = img.size
         pixels: Any = img.load()  # Pillow's RGB PixelAccess; stubs widen to None
 
@@ -85,5 +127,3 @@ class SteganographyUnit:
             return extracted_bytes[:end_index]
         except ValueError:
             raise ValueError("No embedded data or delimiter not found.")
-
-

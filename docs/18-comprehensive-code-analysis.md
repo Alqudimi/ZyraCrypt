@@ -1871,7 +1871,7 @@ This is critical for web applications and APIs requiring secure session manageme
 from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 
 steg = SteganographyUnit()
-# Hide data inside a PNG image (requires pillow, already a dependency)
+# Hide data inside a PNG image (requires the optional stego extra: pip install zyracrypt[stego])
 steg.embed_data(
     image_path="photo.png",
     data=b"hidden payload",

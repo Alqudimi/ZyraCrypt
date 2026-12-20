@@ -2,7 +2,7 @@
 
 Collects version/platform facts, probes the OpenSSL backend behind
 ``cryptography``, checks the hard dependencies, reports the optional extras
-(liboqs PQC, REST API, database, e-mail) and runs real self-tests over the
+(liboqs PQC, REST API, database, e-mail, steganography) and runs real self-tests over the
 crypto primitives: an AES-256-GCM round trip, a ChaCha20-Poly1305 round trip,
 an ECDSA sign/verify and a full ``SimpleCrypt`` password round trip. The
 command-line wrapper for this report is ``zyracrypt doctor`` (see
@@ -46,7 +46,6 @@ _HARD_DEPS: tuple[tuple[str, str], ...] = (
     ("cryptography", "cryptography"),
     ("pynacl", "nacl"),
     ("argon2-cffi", "argon2"),
-    ("pillow", "PIL"),
     ("defusedxml", "defusedxml"),
 )
 
@@ -55,6 +54,9 @@ _OPTIONAL_EXTRAS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("api", ("flask",)),
     ("database", ("flask_sqlalchemy", "psycopg2")),
     ("email", ("email_validator",)),
+    # LSB steganography (pillow) — optional since the 2026-12-21 packaging
+    # round; only ``SteganographyUnit.embed_data``/``extract_data`` need it.
+    ("stego", ("PIL",)),
 )
 
 _SELF_TEST_PAYLOAD = b"zyracrypt-doctor-self-test-payload"
@@ -217,7 +219,7 @@ def collect_diagnostics() -> dict[str, Any]:
 
     Probes the interpreter and platform, checks the hard dependencies, asks
     the OpenSSL backend for its version, reports the optional liboqs (PQC)
-    and extras (``api``/``database``/``email``) availability, then runs the
+    and extras (``api``/``database``/``email``/``stego``) availability, then runs the
     core crypto self-tests. Missing optional components are reported but do
     not change the status; failing core checks do.
 
@@ -328,7 +330,7 @@ def format_diagnostics(report: dict[str, Any]) -> str:
     ]
     rows.extend(
         (name, dependencies.get(name) or "missing")
-        for name in ("cryptography", "pynacl", "argon2-cffi", "pillow", "defusedxml")
+        for name in ("cryptography", "pynacl", "argon2-cffi", "defusedxml")
     )
     rows.append(("OpenSSL backend", report["backend"]["openssl"] or "unavailable"))
     rows.append(("liboqs (PQC)", pqc_text))

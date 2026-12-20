@@ -29,8 +29,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # same extras set as the canonical local coverage run, so the
-          # published coverage badge matches the documented figure
-          pip install -e ".[dev,api,database,email]"
+          # published coverage badge matches the documented figure; stego
+          # keeps pillow available for the steganography roundtrip tests
+          pip install -e ".[dev,api,database,email,stego]"
 
       - name: Run test suite
         run: pytest --cov=zyracrypt --cov-report=term-missing --cov-report=xml --cov-report=html
@@ -67,7 +68,18 @@ jobs:
           for leaked in ("core_cryptography", "key_management", "advanced_features",
                          "data_protection", "specialized_security", "post_quantum_cryptography"):
               assert leaked not in sys.modules, f"namespace pollution: {leaked}"
-          print("no namespace pollution OK")
+          # pillow is optional (stego extra): the subpackage must import and
+          # instantiate without it, and the lazy guard must raise a helpful
+          # ImportError pointing at the install command
+          import zyracrypt.specialized_security as ss
+          unit = ss.SteganographyUnit()
+          try:
+              unit.embed_data("no-such-image.png", b"payload", "out.png")
+          except ImportError as exc:
+              assert "zyracrypt[stego]" in str(exc), exc
+          else:
+              raise AssertionError("embed_data must raise ImportError without pillow")
+          print("optional-stego lazy guard OK")
           EOF
 
   lint:

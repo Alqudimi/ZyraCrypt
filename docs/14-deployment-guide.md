@@ -30,15 +30,17 @@ pip install waitress  # لـ Windows
 إنشاء `requirements.txt`:
 
 ```txt
-cryptography>=46.0.2
-pynacl>=1.6.0
-argon2-cffi>=25.1.0
-liboqs-python>=0.14.1
-pillow>=11.3.0
-flask>=3.1.2
-flask-cors>=6.0.1
-flask-sqlalchemy>=3.1.1
-psycopg2-binary>=2.9.10
+cryptography>=50.0.0
+pynacl>=1.5.0
+argon2-cffi>=23.1.0
+defusedxml>=0.7.1
+# pillow ليست تبعية أساسية — للتخفّي في الصور فقط:
+# pip install "zyracrypt[stego]"
+liboqs-python>=0.10.0
+flask>=3.0.0
+flask-cors>=4.0.0
+flask-sqlalchemy>=3.0.0
+psycopg2-binary>=2.9.0
 gunicorn>=23.0.0
 ```
 

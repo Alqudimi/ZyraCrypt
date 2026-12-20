@@ -184,15 +184,21 @@ class TestFailurePaths:
         assert broken["status"] == "error"
         assert any("cryptography is not importable" in problem for problem in broken["problems"])
 
-    def test_missing_optional_dependency_is_only_a_warning(self, monkeypatch):
+    def test_missing_pillow_is_reported_as_optional_stego_extra(self, monkeypatch):
+        """pillow is no longer a hard dependency: its absence is a silent
+        ``stego`` extra flag, not a warning (packaging round 2026-12-21)."""
         real = doctor_module._module_version
         monkeypatch.setattr(
             doctor_module, "_module_version", lambda name: None if name == "PIL" else real(name)
         )
         degraded = collect_diagnostics()
-        assert degraded["dependencies"]["pillow"] is None
         assert degraded["status"] == "ok"
-        assert any("pillow is not installed" in warning for warning in degraded["warnings"])
+        # pillow left the hard-dependency table entirely
+        assert "pillow" not in degraded["dependencies"]
+        # ...and joined the optional extras as the stego flag
+        assert degraded["optional_extras"]["stego"] is False
+        # absence of an optional extra never warns
+        assert not any("pillow" in warning for warning in degraded["warnings"])
 
     def test_openssl_probe_failure_is_only_a_warning(self, monkeypatch):
         monkeypatch.setattr(

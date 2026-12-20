@@ -156,6 +156,13 @@ advanced.decrypt_with_verification('important.pdf.enc', 'important_restored.pdf'
 
 ### إخفاء البيانات في الصور
 
+> **ملاحظة تغليف (2026-12-21):** ميزة التخفّي هي الميزة الوحيدة التي تحتاج
+> مكتبة `pillow`، وقد أصبحت تبعية اختيارية عبر الإضافة `stego` بدل أن تكون
+> تبعية أساسية. إن لم تكن مثبتة، يستورد `zyracrypt.specialized_security`
+> وينشئ `SteganographyUnit()` بنجاح، وترفع `embed_data()`/`extract_data()`
+> رسالة `ImportError` واضحة توجّهك للتثبيت:
+> `pip install "zyracrypt[stego]"`.
+
 ```python
 from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 
@@ -240,7 +247,7 @@ print(f"البيانات الأصلية: {decrypted.decode('utf-8')}")
 ### حساب السعة التخزينية
 
 ```python
-from PIL import Image
+from PIL import Image  # متاحة بعد تثبيت الإضافة الاختيارية: pip install "zyracrypt[stego]"
 
 def calculate_steganography_capacity(image_path):
     """حساب السعة القصوى للإخفاء في صورة"""

@@ -77,6 +77,7 @@ pip install zyracrypt
 # إضافات اختيارية
 pip install "zyracrypt[pqc]"     # التشفير المقاوم للكم (Kyber, Dilithium)
 pip install "zyracrypt[api]"     # واجهة الويب للتشفير الطرف-للطرف
+pip install "zyracrypt[stego]"   # التخفّي LSB في الصور (يجلب pillow)
 pip install "zyracrypt[all]"     # كل الميزات
 pip install "zyracrypt[dev]"     # أدوات التطوير (pytest, black, ...)
 ```
@@ -95,7 +96,8 @@ pip install -e ".[dev]"     # مع أدوات التطوير
 
 **المتطلبات:** بايثون **3.10 أو أحدث** (3.10 / 3.11 / 3.12 / 3.13 مدعومة
 ومُختبرة في CI). التبعيات الأساسية (`cryptography` و `pynacl` و
-`argon2-cffi` و `pillow`) تُثبَّت تلقائيًا.
+`argon2-cffi` و `defusedxml`) تُثبَّت تلقائيًا، بينما يحتاج التخفّي في
+الصور (LSB) إلى الإضافة الاختيارية `stego`: `pip install "zyracrypt[stego]"`.
 
 ## 🚀 البداية السريعة — الطريقة السهلة (SimpleCrypt)
 
