@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.10.0] — 2026-12-22
 
 ### Changed
 - **`pillow` is now an optional dependency** (ROADMAP Week-4 item
@@ -57,6 +57,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `secure_signing` call silently found no shares and returned `None`.
   Found by the same round; the happy path now returns a real 32-byte
   signature.
+
+### Testing
+- Coverage round: new `tests/test_coverage_round_2026_12_22.py` (109 tests,
+  happy + failure paths each) pushing `secure_mpc_enclaves` 65% → 99%,
+  `secure_multi_party_computation` 75% → 98%, `threshold_multisig_enhanced`
+  79% → 97%, `enhanced_kdf_password` 81% → 94% and `envelope_encryption_kms`
+  79% → 87%; package total coverage **90% → 94%**. Full suite: **931 passed
+  + 6 skipped**; ruff, black (CI scope) and mypy clean.
 
 ## [2.9.0] — 2026-12-20
 
