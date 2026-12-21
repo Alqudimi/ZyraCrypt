@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`SecureKeyGeneration.secure_signing` now produces commitment-verified
+  threshold signatures for the full participant set** (development round,
+  2026-12-22). Two defects in the post-2.10.0 flow are gone: (1) shares were
+  transferred by index 1 only, so any multi-participant signing list left
+  `_check_computation_ready` unsatisfied and returned `None` — signing
+  effectively worked only for the first participant; (2) the signature was a
+  plain hash of whatever shares got transferred, so an accidental partial
+  set could yield an unverified digest. `distributed_key_generation` now
+  records a SHA-256 **key commitment** in the coordinator's enclave (the raw
+  key still lives solely in the XOR-split shares), `secure_signing`
+  transfers each listed participant's actual share (any index), reconstructs
+  the key via XOR and only signs when it matches the commitment. The XOR
+  demo scheme is N-of-N, so signing succeeds for the full participant list
+  and fails soft (`None`) for partial subsets, tampered shares or a missing
+  commitment; direct (manual) `threshold_signature` computations without a
+  source id keep the historical combine-and-hash behaviour. New
+  `tests/test_secure_signing_round.py` (12 tests: happy, determinism,
+  message binding, single-participant backward compatibility, partial
+  subsets, tampering detection, fail-closed executor, commitment storage)
+  and the multi-participant case in `tests/test_coverage_round_2026_12_22.py`
+  updated to the new contract. Suite: **943 passed + 6 skipped** (949 items);
+  ruff, black (CI scope + touched files) and mypy (59 modules) clean.
+
 ### Documentation
 - **MPC reference completion + post-2.10.0 example-accuracy fixes** (3/3
   docs round 2026-12-22): docs/07 gained its first full reference sections

@@ -342,12 +342,32 @@ class MPCCoordinator:
         if not shares:
             return None
 
-        # Simple threshold signature computation (placeholder)
         message = (
             computation.function_spec.get("message", b"").encode()
             if isinstance(computation.function_spec.get("message", b""), str)
             else computation.function_spec.get("message", b"")
         )
+
+        # SecureKeyGeneration-originated computations carry the id of the
+        # source key-generation computation; their signature is only valid
+        # when the transferred shares reconstruct the committed key. Fail
+        # closed: missing commitment, missing shares or tampered shares all
+        # yield no signature. Direct (manual) computations without a source
+        # id keep the historical combine-and-hash behaviour.
+        source_cid = computation.function_spec.get("source_computation_id")
+        if source_cid:
+            commitment = self.enclave.retrieve_secret(f"key_commitment_{source_cid}")
+            if commitment is None:
+                return None
+
+            reconstructed = shares[0]
+            for share in shares[1:]:
+                reconstructed = bytes(a ^ b for a, b in zip(reconstructed, share))
+
+            if hashlib.sha256(reconstructed).digest() != commitment:
+                return None
+
+            return hashlib.sha256(reconstructed + message).digest()
 
         # Combine shares and message
         combined_data = b"".join(shares) + message
@@ -476,6 +496,15 @@ class SecureKeyGeneration:
             # Generate symmetric key
             key_bytes = nacl.utils.random(32)
 
+        # Commit to the key without keeping it: only the digest is stored,
+        # so secure_signing can later prove the transferred share set really
+        # reconstructs the generated key before producing a signature. The
+        # raw key lives solely in the (XOR-split) shares held by the
+        # participants.
+        self.mpc_coordinator.enclave.store_secret(
+            f"key_commitment_{computation_id}", hashlib.sha256(key_bytes).digest()
+        )
+
         # Split key into shares
         shares = self._split_key_into_shares(key_bytes, threshold, len(participants))
 
@@ -497,38 +526,64 @@ class SecureKeyGeneration:
     def secure_signing(
         self, computation_id: str, message: bytes, signing_participants: list[str]
     ) -> bytes | None:
-        """Perform secure signing using threshold cryptography."""
+        """Perform secure signing using threshold cryptography.
+
+        Each signing participant's actual share is transferred into a new
+        signing computation (any share index, not just index 1), combined
+        via XOR and verified against the key commitment recorded by
+        ``distributed_key_generation`` before a signature is produced. The
+        XOR demo scheme is N-of-N, so the commitment only verifies when the
+        signing list covers every participant of the source computation.
+
+        Args:
+            computation_id: Id returned by ``distributed_key_generation``.
+            message: Message to sign (bytes).
+            signing_participants: Participants taking part in the signing.
+
+        Returns:
+            A 32-byte signature digest, or ``None`` when the share set does
+            not reconstruct the committed key (incomplete or tampered
+            participant list), or the computation could not be executed.
+        """
         # Create signing computation
         function_spec = {
             "function": "threshold_signature",
             "message": message,
             "participants": signing_participants,
+            "source_computation_id": computation_id,
         }
 
         sign_computation_id = self.mpc_coordinator.create_computation(
             MPCProtocol.SECRET_SHARING, function_spec, signing_participants
         )
 
-        # Transfer relevant shares to signing computation
+        # Transfer each signing participant's actual share to the signing
+        # computation. Shares live in the coordinator's enclave
+        # (submit_secret_share stores them there) — not in this class's own
+        # enclave, which is never written to. Reading the wrong enclave made
+        # secure_signing silently fail for every input; reading only index 1
+        # made every multi-participant signing list fail because
+        # _check_computation_ready never saw all participants contribute.
+        source_status = self.mpc_coordinator.get_computation_status(computation_id)
+        source_share_count = len(source_status["participants"]) if source_status else 0
+
         for participant_id in signing_participants:
-            share_key = f"share_{computation_id}_{participant_id}_1"
-            # Shares live in the coordinator's enclave (submit_secret_share
-            # stores them there) — not in this class's own enclave, which is
-            # never written to. Reading the wrong enclave made secure_signing
-            # silently fail for every input.
-            share_data = self.mpc_coordinator.enclave.retrieve_secret(share_key)
+            for share_index in range(1, source_share_count + 1):
+                share_key = f"share_{computation_id}_{participant_id}_{share_index}"
+                share_data = self.mpc_coordinator.enclave.retrieve_secret(share_key)
 
-            if share_data:
-                sign_share = SecretShare(
-                    party_id=participant_id,
-                    share_value=share_data,
-                    share_index=1,
-                    total_shares=len(signing_participants),
-                    computation_id=sign_computation_id,
-                    timestamp=time.time(),
-                )
+                if share_data:
+                    sign_share = SecretShare(
+                        party_id=participant_id,
+                        share_value=share_data,
+                        share_index=share_index,
+                        total_shares=source_share_count,
+                        computation_id=sign_computation_id,
+                        timestamp=time.time(),
+                    )
 
-                self.mpc_coordinator.submit_secret_share(sign_computation_id, sign_share)
+                    self.mpc_coordinator.submit_secret_share(sign_computation_id, sign_share)
+                    break  # each participant holds exactly one share
 
         # Execute signing
         success = self.mpc_coordinator.execute_secure_function(sign_computation_id)

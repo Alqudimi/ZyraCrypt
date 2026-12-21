@@ -324,13 +324,16 @@ class TestSecureKeyGeneration:
         assert signature is not None
         assert len(signature) == 32
 
-    def test_secure_signing_needs_index_one_shares(self) -> None:
-        """Participants whose generated share index is not 1 contribute no
-        share to the signing computation, so a 2-of-2 signing list fails
-        soft (documented limitation of the demo share transfer)."""
+    def test_secure_signing_with_all_participants(self) -> None:
+        """A full signing list transfers every participant's share, so the
+        committed key reconstructs and the signature is produced (2026-12-22
+        commitment-verified contract; previously only index-1 shares were
+        transferred and every multi-participant list failed soft)."""
         skg = SecureKeyGeneration()
         computation_id = skg.distributed_key_generation(["a", "b"], 2, "ecdsa")
-        assert skg.secure_signing(computation_id, b"message", ["a", "b"]) is None
+        signature = skg.secure_signing(computation_id, b"message", ["a", "b"])
+        assert signature is not None
+        assert len(signature) == 32
 
     def test_secure_signing_without_shares(self) -> None:
         """Signing with registered but share-less participants fails soft."""

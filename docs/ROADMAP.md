@@ -1026,3 +1026,60 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   docs/18 تعمل بنجاح على الحزمة المُصلحة، وSphinx يُبنى بلا تحذيرات تحت
   `sphinx -W`. لا إعادة نشر بعد commits التوثيق (التوثيق لا يستحق إصدارًا؛
   2.10.0 تبقى الأحدث).
+
+- **2026-12-22** — development round (1/3): **Commitment-verified threshold
+  signing — `secure_signing` now works for the full participant set.**
+  All 26 ROADMAP checkboxes and the issue tracker were empty, so the round
+  picked the closest remaining defect to the maintenance arc: the
+  documented demo limitation left behind by the 2.10.0 MPC fixes. Two real
+  problems fixed in `advanced_features.secure_mpc_enclaves`: (1) shares
+  were transferred by index 1 only, so any multi-participant signing list
+  never reached `PARTICIPANTS_JOINING` and returned `None` — signing
+  worked only for `[first_participant]`; (2) the signature hashed whatever
+  shares were transferred without proving they reconstruct the generated
+  key, so an accidental partial set could yield an unverified digest.
+  Fix: `distributed_key_generation` records a SHA-256 key commitment in the
+  coordinator's enclave (raw key never stored — it lives solely in the
+  XOR-split shares); `secure_signing` transfers each listed participant's
+  actual share (any index), reconstructs via XOR and signs only on a
+  commitment match. Full participant list ⇒ 32-byte signature (deterministic
+  per key+message, message-bound); partial subsets / tampered shares /
+  missing commitment ⇒ soft `None`; direct manual `threshold_signature`
+  computations without a source id keep the historical behaviour (pinned by
+  the untouched `test_threshold_signature_end_to_end`). 12 new tests in
+  `tests/test_secure_signing_round.py` (happy + failure paths each) and the
+  multi-participant case in the coverage round updated to the new contract;
+  adversarial checks: share tampering detected, empty lists, wrong
+  participants, fail-closed executor. Full suite **943 passed + 6 skipped**
+  (949 items); ruff clean, black clean (CI scope + touched files), mypy
+  clean over all 59 modules. Docs: docs/04 secure-signing section rewritten
+  to the verified contract (example re-executed, output matches comments),
+  docs/07 `secure_signing` entry updated with the full history, CHANGELOG
+  [Unreleased] entry. No version bump and no PyPI release in this round
+  (3/3 owns releases).
+
+- **2026-12-22** — جولة التطوير (1/3): **توقيع عتبي مُتحقَّق بالالتزام —
+  `secure_signing` يعمل الآن مع كامل مجموعة المشاركين.** كانت كل بنود
+  ROADMAP الـ26 مؤشرة والقضايا فارغة، فاختارت الجولة أقرب عيب متبقٍ لقوس
+  الصيانة: القيد التجريبي الموثّق الذي تركته إصلاحات 2.10.0. أُصلح عطلان
+  حقيقيان في `secure_mpc_enclaves`: (1) كانت المشاركات تنقل بفهرس 1 فقط
+  فلا تصل أي قائمة توقيع متعددة الأطراف إلى حالة الجاهزية وتعيد `None` —
+  كان التوقيع يعمل مع `[أول مشارك]` فقط؛ (2) كان التوقيع يجزّئ أي مشاركات
+  نُقلت دون إثبات أنها تعيد بناء المفتاح، فكانت مجموعة جزئية قد تنتج
+  مضموعًا غير مُتحقَّق منه. الإصلاح: `distributed_key_generation` يسجل
+  التزام sha256 للمفتاح في enclave المنسق (المفتاح الخام لا يُخزن أبدًا —
+  يعيش في المشاركات المقسومة فقط)؛ `secure_signing` ينقل مشاركة كل مشارك
+  مُدرج الفعلية (أي فهرس) ويعيد البناء عبر XOR ولا يوقّع إلا عند تطابق
+  الالتزام. القائمة الكاملة ⇒ توقيع 32 بايت (حتمي لكل مفتاح+رسالة
+  ومرتبط بالرسالة)؛ المجموعات الجزئية أو المشاركات العبثت أو التزام مفقود
+  ⇒ `None` هادئ؛ الحسابات اليدوية المباشرة بلا معرّف مصدر تحتفظ بالسلوك
+  التاريخي (ثبّته `test_threshold_signature_end_to_end` غير المعدّل).
+  12 اختبارًا جديدًا في `tests/test_secure_signing_round.py` (مسارا نجاح
+  وفشل لكل سلوك) وتحديث حالة الأطراف المتعددة في ملف جولة التغطية للعقد
+  الجديد؛ فحوص عدائية: كشف عبث المشاركات، قوائم فارغة، أطراف خاطئة، منفّذ
+  يفشل مغلقًا. المجموعة الكاملة **943 ناجحًا + 6 تخطّيات** (949 عنصرًا)؛
+  ruff وblack (نطاق CI + الملفات الملموسة) وmypy على 59 وحدة نظيفة.
+  التوثيق: قسم التوقيع الآمن في docs/04 أعيد كتابته للعقد المُتحقَّق
+  (المثال نُفّذ وطابقت مخرجاته التعليقات)، مدخل `secure_signing` في
+  docs/07 حُدّث بالتاريخ الكامل، ومدخل CHANGELOG [Unreleased]. لا bump
+  ولا نشر PyPI في هذه الجولة (3/3 يتولى النشر).
