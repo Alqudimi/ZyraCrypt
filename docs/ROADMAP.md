@@ -973,3 +973,56 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   الاختبارات أن العبث بالبيانات الوصفية بعد التغليف يُكتشف بفحص السلامة.
   المجموعة: **937 اختبارًا، صفر إخفاقات** (6 تخطيات مبررة)؛ ruff وblack
   وmypy نظيفة. لا bump للإصدار ولا نشر PyPI في هذه الجولة (3/3 يتولى النشر).
+
+- **2026-12-22** — docs & release round (3/3): **v2.10.0 released to PyPI +
+  MPC documentation brought to full, verified depth.** Release leg (AGENTS.md
+  steps 10-15): version bumped 2.9.0 → **2.10.0** (minor — the pillow/stego
+  packaging feature) in both `pyproject.toml` and `zyracrypt/__init__.py`;
+  the `[Unreleased]` CHANGELOG section (pillow-as-extra change + the two
+  MPC fixes from the 2/3 round) retitled `[2.10.0] — 2026-12-22` with a new
+  Testing bullet (109-test coverage round, 90% → 94%); full suite re-run
+  after the bump: **931 passed + 6 skipped**; sdist + wheel built and
+  smoke-tested in a fresh venv before upload (import + version, text and
+  file `SimpleCrypt` round trips via the real `decrypt_file` → `Path`
+  contract, `zyracrypt --version` CLI, and the pillow-free stego lazy guard
+  raising the documented `ImportError` with the `[stego]` install hint and
+  chained `ModuleNotFoundError` cause). Uploaded with twine
+  (`TWINE_USERNAME=__token__`), verified on
+  `pypi.org/pypi/zyracrypt/json` (**2.10.0, 2 files**), committed
+  (`6d0134b`), tagged `v2.10.0`, pushed, and the GitHub Release created via
+  the API (**id 491643188**) with CHANGELOG-derived notes; `publish.yml`
+  triggered by the release and `ci.yml` by the push (Security workflow green
+  first). Docs leg: docs/07 API reference completed for the MPC module — new
+  `MPCCoordinator` and `SecureKeyGeneration` sections (register / bytes-aware
+  `create_computation` / `submit_secret_share` / execute / status;
+  `distributed_key_generation` / `get_key_info` / `secure_signing` including
+  the index-1-share requirement and the soft `None` failure) with every new
+  example executed against the installed package; fixed the stale
+  `EnclaveType` constant list (`HARDWARE_ENCLAVE` → real `SECURE_MEMORY` +
+  `HSM_ENCLAVE`); docs/04 gained a verified "Secure Signing" subsection with
+  a real 32-byte-signature example and the 2.10.0 regression note; docs/13
+  FAQ now documents the `stego` extra requirement beside its example (the
+  one stego page the previous sweep missed). Re-verified: the three docs/04
+  MPC examples and the docs/18 MPC block run green against the fixed
+  package; Sphinx still builds warning-free under `sphinx -W`. No PyPI
+  re-publish after the docs commits (docs are not worth a release; 2.10.0
+  remains the latest).
+
+- **2026-12-22** — جولة التوثيق والنشر (3/3): **نشر 2.10.0 على PyPI + إتمام
+  توثيق MPC بعمق مُتحقَّق منه.** ساق النشر (خطوات 10-15): رُفع الإصدار
+  2.9.0 → **2.10.0** (minor لميزة pillow/stego) في الملفين معًا؛ أُعيد
+  تسمية قسم CHANGELOG غير المُصدر إلى `[2.10.0]` مع بند تغطية جديد؛
+  المجموعة كاملة بعد الرفع: **931 ناجحًا + 6 تخطّيات**؛ بُنيت sdist وwheel
+  واختبرت في venv نظيفة قبل الرفع (استيراد، roundtrip نصي وملفي، CLI،
+  وحرس stego الكسول برسالة التلميح الصحيحة)؛ رُفعت بـ twine وتحقق PyPI
+  (**2.10.0، ملفان**)؛ commit `6d0134b` وتاغ `v2.10.0` وGitHub Release
+  (**id 491643188**) بملاحظات من CHANGELOG، وشغّل publish.yml تلقائيًا.
+  ساق التوثيق: أكمل docs/07 مرجع MPC بقسمَي `MPCCoordinator` و
+  `SecureKeyGeneration` مع تنفيذ كل مثال فعليًا ومطابقة مخرجاته؛ أصحح قائمة
+  `EnclaveType` القديمة (`HARDWARE_ENCLAVE` → `SECURE_MEMORY` +
+  `HSM_ENCLAVE`)؛ أضاف docs/04 قسم "التوقيع الآمن الموزع" بمثال توقيع
+  32 بايت حقيقي وملاحظة إصلاح 2.10.0؛ ووثّق docs/13 متطلب extra
+  `stego` بجوار مثاله. أُعيد التحقق: أمثلة MPC الثلاثة في docs/04 وكتلة
+  docs/18 تعمل بنجاح على الحزمة المُصلحة، وSphinx يُبنى بلا تحذيرات تحت
+  `sphinx -W`. لا إعادة نشر بعد commits التوثيق (التوثيق لا يستحق إصدارًا؛
+  2.10.0 تبقى الأحدث).

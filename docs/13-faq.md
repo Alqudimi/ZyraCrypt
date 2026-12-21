@@ -403,6 +403,11 @@ stego = SteganographyUnit()
 stego.embed_data('photo.jpg', "رسالة سرية".encode("utf-8"), 'stego_photo.png')
 ```
 
+> **متطلب (منذ 2.10.0)**: pillow تبعية اختيارية لميزة الإخفاء فقط. ثبّتها
+> عبر الـ extra المخصص: `pip install zyracrypt[stego]`. الاستيراد وإنشاء
+> `SteganographyUnit` يعملان بدونها، و`embed_data` / `extract_data` ترفعان
+> `ImportError` برسالة تحمل أمر التثبيت إذا غابت.
+
 ### ما حجم البيانات التي يمكن إخفاؤها؟
 
 السعة = (عرض × ارتفاع × 3) / 8 بايت

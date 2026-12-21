@@ -5,6 +5,27 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+- **MPC reference completion + post-2.10.0 example-accuracy fixes** (3/3
+  docs round 2026-12-22): docs/07 gained its first full reference sections
+  for `MPCCoordinator` (register / bytes-aware `create_computation` /
+  `submit_secret_share` / execute+result / status) and `SecureKeyGeneration`
+  (`distributed_key_generation`, `get_key_info`, `secure_signing` with the
+  documented index-1-share requirement and the soft `None` failure) — every
+  new example executed against the installed package and its printed output
+  matched to the comments; the stale `EnclaveType` constant list in docs/07
+  was corrected to the real members (`SECURE_MEMORY` + `HSM_ENCLAVE`, not
+  `HARDWARE_ENCLAVE`); docs/04 gained a "التوقيع الآمن الموزع (Secure
+  Signing)" subsection with a verified threshold-signing example plus the
+  2.10.0 regression note (the flow previously returned `None` always);
+  docs/13 (FAQ) now states the `stego` extra requirement right next to its
+  stego example (the only stego page the 2.10.0 docs sweep had not touched).
+  The three existing MPC examples in docs/04 and the docs/18 MPC block were
+  re-executed against the fixed package — all green. Sphinx site still
+  builds warning-free under `sphinx -W`.
+
 ## [2.10.0] — 2026-12-22
 
 ### Changed

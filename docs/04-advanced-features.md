@@ -242,6 +242,50 @@ print(f"  تم الإنشاء: {key_info['created_at']}")
 print(f"  متاح للتوقيع: {key_info['available_for_signing']}")
 ```
 
+### التوقيع الآمن الموزع (Secure Signing)
+
+بعد توليد المفتاح الموزع، يمكن لأطراف العتبة توقيع رسالة توقيعًا عتبيًا دون أن
+يجمع أي طرف المفتاح الكامل — المشاركات تُنقل إلى حساب توقيع جديد داخل المكان
+الآمن للمنسق وتُدمج هناك.
+
+> **شرط التوقيع** (منذ 2.10.0 يعمل هذا التدفق فعليًا): قائمة
+> `signing_participants` يجب أن تضم صاحب **المشاركة رقم 1** — أي أول طرف مرّر
+> إلى `distributed_key_generation` — لأن التوقيع يسترجع مشاركات الفهرس 1 فقط.
+> قائمة تفتقد هذا الطرف تفشل بهدوء وتعيد `None` (سلوك موثّق، وليس استثناء).
+
+```python
+from zyracrypt.advanced_features.secure_mpc_enclaves import SecureKeyGeneration
+
+key_gen = SecureKeyGeneration()
+
+participants = ["بنك_أ", "بنك_ب", "بنك_ج", "بنك_د"]
+computation_id = key_gen.distributed_key_generation(
+    participants=participants,
+    threshold=3,
+    key_type='ecdsa'
+)
+
+# التوقيع العتبي: يجب أن تضم القائمة صاحب المشاركة رقم 1 (بنك_أ هنا)
+signature = key_gen.secure_signing(
+    computation_id,
+    "موافقة التحويل رقم 42".encode("utf-8"),
+    participants[:1],
+)
+print(f"نوع التوقيع: {type(signature).__name__}")
+print(f"طول التوقيع: {len(signature)} بايت")  # 32
+
+# قائمة لا تضم صاحب المشاركة رقم 1 تفشل بهدوء (تعيد None)
+sig_missing = key_gen.secure_signing(
+    computation_id, "msg".encode("utf-8"), participants[1:]
+)
+print(f"بدون صاحب المشاركة 1: {sig_missing}")  # None
+```
+
+> **ملاحظة 2.10.0**: كانت هذه الدالة تعيد `None` دائمًا بسبب قراءة المشاركات
+> من مكان آمن لا يُكتب أبدًا، وكان `create_computation` يرفض أي مواصفة تحمل
+> `bytes` (رسالة التوقيع) مع `TypeError`. كلا العطلين أُصلحا — انظر
+> CHANGELOG 2.10.0.
+
 ## 3. المقاومة للهجمات الجانبية
 
 ### العمليات ذات الوقت الثابت

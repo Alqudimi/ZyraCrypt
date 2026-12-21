@@ -1016,7 +1016,7 @@ enclave = SecureEnclave(EnclaveType.SOFTWARE_ENCLAVE)
 from zyracrypt.advanced_features.secure_mpc_enclaves import EnclaveType
 
 print([m.name for m in EnclaveType])
-# ['SOFTWARE_ENCLAVE', 'HARDWARE_ENCLAVE', 'TEE_ENCLAVE']
+# ['SOFTWARE_ENCLAVE', 'SECURE_MEMORY', 'HSM_ENCLAVE', 'TEE_ENCLAVE']
 ```
 
 #### `store_secret(secret_id, secret_data)`
@@ -1038,6 +1038,119 @@ print([m.name for m in EnclaveType])
 #### `clear_secrets()`
 
 مسح جميع الأسرار.
+
+---
+
+### MPCCoordinator
+
+منسّق الحوسبة متعددة الأطراف (`zyracrypt.advanced_features.secure_mpc_enclaves`):
+يسجّل المشاركين، يُنشئ الحسابات، يستقبل المشاركات، ينفّذ الدالة الآمنة داخل
+المكان الآمن الخاص به، ويعيد النتائج والحالات.
+
+#### `__init__()`
+
+```python
+from zyracrypt.advanced_features.secure_mpc_enclaves import MPCCoordinator
+
+coordinator = MPCCoordinator()
+```
+
+#### `register_participant(participant)`
+
+تسجيل مشارك (`MPCParticipant(participant_id, public_key, capabilities=...)`).
+
+#### `create_computation(protocol, function_spec, required_participants)`
+
+إنشاء حساب جديد وإعادة معرّفه الستعشري. منذ **2.10.0** يُشتق المعرّف عبر
+تسلسل bytes-aware: قيم `bytes`/`bytearray` في `function_spec` (مثل رسالة
+توقيع عتبية) تُسلسَل hex بدل رفع `TypeError: Object of type bytes is not
+JSON serializable`. المخططات المتاحة (`MPCProtocol`):
+`SECRET_SHARING` / `GARBLED_CIRCUITS` / `HOMOMORPHIC_ENCRYPTION` /
+`OBLIVIOUS_TRANSFER`.
+
+#### `submit_secret_share(computation_id, share)`
+
+إيداع مشاركة (`SecretShare`) في المكان الآمن للمنسّق — هذا هو مخزن المشاركات
+الوحيد الحقيقي (قبل 2.10.0 كانت `secure_signing` تقرأ من مكان آخر فتفشل).
+
+#### `execute_secure_function(computation_id)` / `get_computation_result(computation_id)`
+
+تنفيذ الدالة الآمنة ثم جلب النتيجة (`bytes` أو `None`).
+
+#### `get_computation_status(computation_id)`
+
+قاموس بالحالة: `protocol` / `status` (`initialized` ثم
+`participants_joining` ثم `computing`) / عدد `participants`.
+
+```python
+import os
+from zyracrypt.advanced_features.secure_mpc_enclaves import (
+    MPCCoordinator, MPCParticipant, MPCProtocol,
+)
+
+coordinator = MPCCoordinator()
+for participant_id in ["طرف_1", "طرف_2", "طرف_3"]:
+    coordinator.register_participant(MPCParticipant(
+        participant_id=participant_id,
+        public_key=os.urandom(32),
+        capabilities=[MPCProtocol.SECRET_SHARING],
+    ))
+
+computation_id = coordinator.create_computation(
+    protocol=MPCProtocol.SECRET_SHARING,
+    function_spec={"function": "threshold_decryption", "threshold": 3},
+    required_participants=["طرف_1", "طرف_2", "طرف_3"],
+)
+status = coordinator.get_computation_status(computation_id)
+print(status["protocol"], status["status"], len(status["participants"]))
+# secret_sharing initialized 3
+```
+
+---
+
+### SecureKeyGeneration
+
+توليد مفاتيح موزعة وتوقيع عتبي (`zyracrypt.advanced_features.secure_mpc_enclaves`)
+على رأس منسّق MPC ومكان آمن خاصَين به.
+
+#### `distributed_key_generation(participants, threshold, key_type="ecdsa")`
+
+توليد مفتاح ECDSA P-256 (`key_type="ecdsa"`) أو مفتاح متناظر 32 بايت وقسمته
+XOR بين الأطراف، وإعادة معرّف الحساب.
+
+#### `get_key_info(computation_id)`
+
+معلومات المفتاح: `participants` / `generation_status` / `created_at` /
+`available_for_signing`.
+
+#### `secure_signing(computation_id, message, signing_participants)`
+
+توقيع عتبي للرسالة (`bytes`) يعيد **32 بايت** أو `None` عند غياب المشاركات.
+**الشرط الموثّق**: قائمة التوقيع يجب أن تضم صاحب المشاركة رقم 1 (أول طرف في
+`distributed_key_generation`) لأن نقل المشاركات يسترجع فهرس 1 فقط؛ غيابه ⇒
+فشل هادئ بـ `None`. منذ **2.10.0** يعمل التدفق فعليًا: قبله كان يقرأ المشاركات
+من مكان آمن لا يُكتب أبدًا فكان يعيد `None` دائمًا، وكانت مواصفة
+`threshold_signature` برسالة `bytes` ترفضها `create_computation`.
+
+```python
+from zyracrypt.advanced_features.secure_mpc_enclaves import SecureKeyGeneration
+
+key_gen = SecureKeyGeneration()
+computation_id = key_gen.distributed_key_generation(
+    participants=["بنك_أ", "بنك_ب", "بنك_ج", "بنك_د"],
+    threshold=3,
+    key_type="ecdsa",
+)
+
+# صاحب المشاركة رقم 1 (بنك_أ) ضمن قائمة التوقيع
+signature = key_gen.secure_signing(
+    computation_id, "موافقة التحويل رقم 42".encode("utf-8"), ["بنك_أ"]
+)
+print(type(signature).__name__, len(signature))  # bytes 32
+
+# قائمة تفتقد صاحب المشاركة رقم 1 => فشل هادئ
+print(key_gen.secure_signing(computation_id, b"msg", ["بنك_ب"]))  # None
+```
 
 ---
 
