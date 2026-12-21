@@ -37,10 +37,10 @@ class MPCProtocol(Enum):
 class EnclaveType(Enum):
     """Types of secure enclaves."""
 
-    SOFTWARE_ENCLAVE = "software_enclave"      # Software-based isolation
-    SECURE_MEMORY = "secure_memory"           # Protected memory regions
-    HSM_ENCLAVE = "hsm_enclave"              # Hardware Security Module
-    TEE_ENCLAVE = "tee_enclave"              # Trusted Execution Environment
+    SOFTWARE_ENCLAVE = "software_enclave"  # Software-based isolation
+    SECURE_MEMORY = "secure_memory"  # Protected memory regions
+    HSM_ENCLAVE = "hsm_enclave"  # Hardware Security Module
+    TEE_ENCLAVE = "tee_enclave"  # Trusted Execution Environment
 
 
 class ComputationStatus(Enum):
@@ -99,9 +99,9 @@ class SecureEnclave:
     def __init__(self, enclave_type: EnclaveType = EnclaveType.SOFTWARE_ENCLAVE) -> None:
         """Initialize secure enclave."""
         self.enclave_type = enclave_type
-        self.enclave_id = hashlib.sha256(
-            os.urandom(32) + str(time.time()).encode()
-        ).hexdigest()[:16]
+        self.enclave_id = hashlib.sha256(os.urandom(32) + str(time.time()).encode()).hexdigest()[
+            :16
+        ]
 
         # Secure memory for sensitive data
         self._secure_memory: dict[str, bytes] = {}
@@ -119,16 +119,13 @@ class SecureEnclave:
         return hashlib.sha256(measurement_data).digest()
 
     def store_secret(self, key: str, value: bytes) -> bool:
-        """Store secret data in secure memory.
-        """
+        """Store secret data in secure memory."""
         with self._lock:
             if self._is_sealed:
                 return False
 
             # Encrypt value before storing
-            encryption_key = hashlib.sha256(
-                self._measurement + key.encode()
-            ).digest()
+            encryption_key = hashlib.sha256(self._measurement + key.encode()).digest()
 
             box = nacl.secret.SecretBox(encryption_key)
             encrypted_value = box.encrypt(value)
@@ -139,16 +136,13 @@ class SecureEnclave:
             return True
 
     def retrieve_secret(self, key: str) -> bytes | None:
-        """Retrieve secret data from secure memory.
-        """
+        """Retrieve secret data from secure memory."""
         with self._lock:
             if key not in self._secure_memory:
                 return None
 
             # Decrypt value
-            encryption_key = hashlib.sha256(
-                self._measurement + key.encode()
-            ).digest()
+            encryption_key = hashlib.sha256(self._measurement + key.encode()).digest()
 
             try:
                 box = nacl.secret.SecretBox(encryption_key)
@@ -159,10 +153,10 @@ class SecureEnclave:
             except Exception:
                 return None
 
-    def secure_computation(self, function: Callable[[bytes], bytes],
-                          input_key: str, output_key: str) -> bool:
-        """Perform secure computation within enclave.
-        """
+    def secure_computation(
+        self, function: Callable[[bytes], bytes], input_key: str, output_key: str
+    ) -> bool:
+        """Perform secure computation within enclave."""
         with self._lock:
             input_data = self.retrieve_secret(input_key)
             if input_data is None:
@@ -181,22 +175,20 @@ class SecureEnclave:
                 return False
 
     def seal_enclave(self) -> None:
-        """Seal enclave to prevent further modifications.
-        """
+        """Seal enclave to prevent further modifications."""
         with self._lock:
             self._is_sealed = True
             self._log_access("SEAL", "enclave")
 
     def get_attestation(self) -> dict[str, Any]:
-        """Get enclave attestation for remote verification.
-        """
+        """Get enclave attestation for remote verification."""
         return {
-            'enclave_id': self.enclave_id,
-            'enclave_type': self.enclave_type.value,
-            'measurement': nacl.encoding.Base64Encoder.encode(self._measurement).decode(),
-            'is_sealed': self._is_sealed,
-            'created_at': time.time(),
-            'access_count': len(self._access_log)
+            "enclave_id": self.enclave_id,
+            "enclave_type": self.enclave_type.value,
+            "measurement": nacl.encoding.Base64Encoder.encode(self._measurement).decode(),
+            "is_sealed": self._is_sealed,
+            "created_at": time.time(),
+            "access_count": len(self._access_log),
         }
 
     def _log_access(self, operation: str, target: str) -> None:
@@ -208,8 +200,7 @@ class SecureEnclave:
             self._access_log = self._access_log[-500:]
 
     def clear_secrets(self) -> None:
-        """Securely clear all stored secrets.
-        """
+        """Securely clear all stored secrets."""
         with self._lock:
             # Overwrite memory with random data before deletion
             for key in list(self._secure_memory.keys()):
@@ -221,8 +212,7 @@ class SecureEnclave:
 
 
 class MPCCoordinator:
-    """Coordinator for multi-party computation protocols.
-    """
+    """Coordinator for multi-party computation protocols."""
 
     def __init__(self) -> None:
         """Initialize MPC coordinator."""
@@ -231,18 +221,23 @@ class MPCCoordinator:
         self.enclave = SecureEnclave()
 
     def register_participant(self, participant: MPCParticipant) -> None:
-        """Register a participant for MPC.
-        """
+        """Register a participant for MPC."""
         self.registered_participants[participant.participant_id] = participant
 
-    def create_computation(self, protocol: MPCProtocol,
-                          function_spec: dict[str, Any],
-                          required_participants: list[str]) -> str:
-        """Create a new secure computation session.
-        """
+    def create_computation(
+        self, protocol: MPCProtocol, function_spec: dict[str, Any], required_participants: list[str]
+    ) -> str:
+        """Create a new secure computation session."""
+        # The spec only feeds the id hash; serialise it bytes-aware so specs
+        # carrying binary payloads (e.g. the ``message`` of a threshold
+        # signature) do not explode with ``TypeError: not JSON serializable``.
         computation_id = hashlib.sha256(
-            json.dumps(function_spec, sort_keys=True).encode() +
-            str(time.time()).encode()
+            json.dumps(
+                function_spec,
+                sort_keys=True,
+                default=lambda o: o.hex() if isinstance(o, (bytes, bytearray)) else str(o),
+            ).encode()
+            + str(time.time()).encode()
         ).hexdigest()[:16]
 
         # Get participant objects
@@ -260,15 +255,14 @@ class MPCCoordinator:
             participants=participants,
             function_spec=function_spec,
             status=ComputationStatus.INITIALIZED,
-            created_at=time.time()
+            created_at=time.time(),
         )
 
         self.active_computations[computation_id] = computation
         return computation_id
 
     def submit_secret_share(self, computation_id: str, share: SecretShare) -> bool:
-        """Submit a secret share for computation.
-        """
+        """Submit a secret share for computation."""
         if computation_id not in self.active_computations:
             return False
 
@@ -290,8 +284,7 @@ class MPCCoordinator:
         return success
 
     def execute_secure_function(self, computation_id: str) -> bool:
-        """Execute the secure function using MPC.
-        """
+        """Execute the secure function using MPC."""
         if computation_id not in self.active_computations:
             return False
 
@@ -322,20 +315,18 @@ class MPCCoordinator:
             return False
 
     def _execute_secret_sharing_computation(self, computation: SecureComputation) -> bytes | None:
-        """Execute computation using secret sharing.
-        """
-        function_name = computation.function_spec.get('function', 'unknown')
+        """Execute computation using secret sharing."""
+        function_name = computation.function_spec.get("function", "unknown")
 
-        if function_name == 'threshold_signature':
+        if function_name == "threshold_signature":
             return self._execute_threshold_signature(computation)
-        elif function_name == 'secret_reconstruction':
+        elif function_name == "secret_reconstruction":
             return self._execute_secret_reconstruction(computation)
         else:
             return None
 
     def _execute_threshold_signature(self, computation: SecureComputation) -> bytes | None:
-        """Execute threshold signature computation.
-        """
+        """Execute threshold signature computation."""
         # Collect all shares for this computation
         shares = []
         for participant in computation.participants:
@@ -352,20 +343,21 @@ class MPCCoordinator:
             return None
 
         # Simple threshold signature computation (placeholder)
-        message = computation.function_spec.get('message', b'').encode() if isinstance(
-            computation.function_spec.get('message', b''), str
-        ) else computation.function_spec.get('message', b'')
+        message = (
+            computation.function_spec.get("message", b"").encode()
+            if isinstance(computation.function_spec.get("message", b""), str)
+            else computation.function_spec.get("message", b"")
+        )
 
         # Combine shares and message
-        combined_data = b''.join(shares) + message
+        combined_data = b"".join(shares) + message
         signature = hashlib.sha256(combined_data).digest()
 
         return signature
 
     def _execute_secret_reconstruction(self, computation: SecureComputation) -> bytes | None:
-        """Execute secret reconstruction from shares.
-        """
-        threshold = computation.function_spec.get('threshold', 2)
+        """Execute secret reconstruction from shares."""
+        threshold = computation.function_spec.get("threshold", 2)
 
         # Collect shares
         shares = []
@@ -396,8 +388,7 @@ class MPCCoordinator:
         return reconstructed_secret
 
     def _check_computation_ready(self, computation_id: str) -> None:
-        """Check if computation has all required shares.
-        """
+        """Check if computation has all required shares."""
         computation = self.active_computations[computation_id]
 
         # Simple check - if we have at least one share per participant
@@ -413,8 +404,7 @@ class MPCCoordinator:
             computation.status = ComputationStatus.PARTICIPANTS_JOINING
 
     def get_computation_result(self, computation_id: str) -> bytes | None:
-        """Get result of completed computation.
-        """
+        """Get result of completed computation."""
         if computation_id not in self.active_computations:
             return None
 
@@ -426,66 +416,62 @@ class MPCCoordinator:
         return None
 
     def get_computation_status(self, computation_id: str) -> dict[str, Any] | None:
-        """Get status of computation.
-        """
+        """Get status of computation."""
         if computation_id not in self.active_computations:
             return None
 
         computation = self.active_computations[computation_id]
 
         return {
-            'computation_id': computation.computation_id,
-            'protocol': computation.protocol.value,
-            'status': computation.status.value,
-            'participants': [p.participant_id for p in computation.participants],
-            'created_at': computation.created_at,
-            'has_result': computation.result is not None,
-            'error_message': computation.error_message
+            "computation_id": computation.computation_id,
+            "protocol": computation.protocol.value,
+            "status": computation.status.value,
+            "participants": [p.participant_id for p in computation.participants],
+            "created_at": computation.created_at,
+            "has_result": computation.result is not None,
+            "error_message": computation.error_message,
         }
 
 
 class SecureKeyGeneration:
-    """Secure key generation using MPC and enclaves.
-    """
+    """Secure key generation using MPC and enclaves."""
 
     def __init__(self) -> None:
         """Initialize secure key generation."""
         self.mpc_coordinator = MPCCoordinator()
         self.enclave = SecureEnclave()
 
-    def distributed_key_generation(self, participants: list[str],
-                                  threshold: int, key_type: str = 'ecdsa') -> str | None:
-        """Generate cryptographic keys using distributed protocol.
-        """
+    def distributed_key_generation(
+        self, participants: list[str], threshold: int, key_type: str = "ecdsa"
+    ) -> str | None:
+        """Generate cryptographic keys using distributed protocol."""
         # Register participants
         for participant_id in participants:
             participant = MPCParticipant(
                 participant_id=participant_id,
                 public_key=os.urandom(32),  # Placeholder
-                capabilities=[MPCProtocol.SECRET_SHARING]
+                capabilities=[MPCProtocol.SECRET_SHARING],
             )
             self.mpc_coordinator.register_participant(participant)
 
         # Create computation for key generation
         function_spec = {
-            'function': 'key_generation',
-            'key_type': key_type,
-            'threshold': threshold,
-            'participants': participants
+            "function": "key_generation",
+            "key_type": key_type,
+            "threshold": threshold,
+            "participants": participants,
         }
 
         computation_id = self.mpc_coordinator.create_computation(
-            MPCProtocol.SECRET_SHARING,
-            function_spec,
-            participants
+            MPCProtocol.SECRET_SHARING, function_spec, participants
         )
 
         # Generate key material in enclave
-        if key_type == 'ecdsa':
+        if key_type == "ecdsa":
             # Generate ECDSA private key
             private_key = ec.generate_private_key(ec.SECP256R1(), default_backend())
             private_value = private_key.private_numbers().private_value
-            key_bytes = private_value.to_bytes(32, 'big')
+            key_bytes = private_value.to_bytes(32, "big")
         else:
             # Generate symmetric key
             key_bytes = nacl.utils.random(32)
@@ -501,34 +487,36 @@ class SecureKeyGeneration:
                 share_index=i + 1,
                 total_shares=len(participants),
                 computation_id=computation_id,
-                timestamp=time.time()
+                timestamp=time.time(),
             )
 
             self.mpc_coordinator.submit_secret_share(computation_id, share)
 
         return computation_id
 
-    def secure_signing(self, computation_id: str, message: bytes,
-                      signing_participants: list[str]) -> bytes | None:
-        """Perform secure signing using threshold cryptography.
-        """
+    def secure_signing(
+        self, computation_id: str, message: bytes, signing_participants: list[str]
+    ) -> bytes | None:
+        """Perform secure signing using threshold cryptography."""
         # Create signing computation
         function_spec = {
-            'function': 'threshold_signature',
-            'message': message,
-            'participants': signing_participants
+            "function": "threshold_signature",
+            "message": message,
+            "participants": signing_participants,
         }
 
         sign_computation_id = self.mpc_coordinator.create_computation(
-            MPCProtocol.SECRET_SHARING,
-            function_spec,
-            signing_participants
+            MPCProtocol.SECRET_SHARING, function_spec, signing_participants
         )
 
         # Transfer relevant shares to signing computation
         for participant_id in signing_participants:
             share_key = f"share_{computation_id}_{participant_id}_1"
-            share_data = self.enclave.retrieve_secret(share_key)
+            # Shares live in the coordinator's enclave (submit_secret_share
+            # stores them there) — not in this class's own enclave, which is
+            # never written to. Reading the wrong enclave made secure_signing
+            # silently fail for every input.
+            share_data = self.mpc_coordinator.enclave.retrieve_secret(share_key)
 
             if share_data:
                 sign_share = SecretShare(
@@ -537,7 +525,7 @@ class SecureKeyGeneration:
                     share_index=1,
                     total_shares=len(signing_participants),
                     computation_id=sign_computation_id,
-                    timestamp=time.time()
+                    timestamp=time.time(),
                 )
 
                 self.mpc_coordinator.submit_secret_share(sign_computation_id, sign_share)
@@ -551,8 +539,7 @@ class SecureKeyGeneration:
         return None
 
     def _split_key_into_shares(self, key: bytes, threshold: int, num_shares: int) -> list[bytes]:
-        """Split key into secret shares (simplified implementation).
-        """
+        """Split key into secret shares (simplified implementation)."""
         shares = []
 
         # Simple XOR-based sharing for demonstration
@@ -570,26 +557,23 @@ class SecureKeyGeneration:
         return shares
 
     def get_key_info(self, computation_id: str) -> dict[str, Any] | None:
-        """Get information about generated key.
-        """
+        """Get information about generated key."""
         status = self.mpc_coordinator.get_computation_status(computation_id)
         if not status:
             return None
 
         return {
-            'key_id': computation_id,
-            'generation_status': status['status'],
-            'participants': status['participants'],
-            'created_at': status['created_at'],
-            'available_for_signing': status['status'] == 'completed'
+            "key_id": computation_id,
+            "generation_status": status["status"],
+            "participants": status["participants"],
+            "created_at": status["created_at"],
+            "available_for_signing": status["status"] == "completed",
         }
 
 
 # Utility functions for secure operations
-def secure_memory_operation(operation: Callable[[], Any],
-                          clear_after: bool = True) -> Any:
-    """Execute operation in secure memory context.
-    """
+def secure_memory_operation(operation: Callable[[], Any], clear_after: bool = True) -> Any:
+    """Execute operation in secure memory context."""
     enclave = SecureEnclave()
 
     try:
@@ -600,18 +584,16 @@ def secure_memory_operation(operation: Callable[[], Any],
             enclave.clear_secrets()
 
 
-def create_secure_computation_session(participants: list[str],
-                                    protocol: MPCProtocol = MPCProtocol.SECRET_SHARING,
-                                ) -> MPCCoordinator:
-    """Create a secure computation session.
-    """
+def create_secure_computation_session(
+    participants: list[str],
+    protocol: MPCProtocol = MPCProtocol.SECRET_SHARING,
+) -> MPCCoordinator:
+    """Create a secure computation session."""
     coordinator = MPCCoordinator()
 
     for participant_id in participants:
         participant = MPCParticipant(
-            participant_id=participant_id,
-            public_key=nacl.utils.random(32),
-            capabilities=[protocol]
+            participant_id=participant_id, public_key=nacl.utils.random(32), capabilities=[protocol]
         )
         coordinator.register_participant(participant)
 

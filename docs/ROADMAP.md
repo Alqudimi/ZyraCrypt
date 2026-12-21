@@ -914,3 +914,62 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   contracts) plus doctor & hardening tests updated to the new contract.
   Suite: **822 passed + 6 skipped**; ruff, black (CI scope), mypy (59
   modules) clean. No PyPI release in this round (3/3 owns releases).
+
+- **2026-12-22** — testing & quality round (2/3): **Clean-environment
+  verification, dependency audit, real-user acceptance, and a coverage push
+  (90% → 94%) with two real bug fixes in `secure_mpc_enclaves`.** The sandbox
+  had been recycled between rounds, so the round started by rebuilding the
+  canonical environment (`pip install -e ".[dev,api,database,email,stego]"`)
+  — reproducing the previous round's lesson that stale/missing extras
+  silently shrink the collected suite. Full suite from a clean coverage
+  state: green, and the dependency tree audited with pip-audit (core
+  requirements and the full extras set resolved against the OSV/PyPI DB):
+  **no known vulnerabilities**. The sandbox-global hits (urllib3, vtk,
+  weasyprint) belong to the base image, not to ZyraCrypt's tree. Adversarial
+  review of `git log -5`: the stego lazy-import path keeps its capacity /
+  delimiter validation, and the `from __future__ import annotations` FFDH
+  fix is correct. Real-user acceptance from the built wheel in a clean venv:
+  import, SimpleCrypt text / 1 MB bytes / file round trips, wrong-password
+  rejection, fresh nonce per message, the full CLI (encrypt / decrypt /
+  encrypt-text / decrypt-text / doctor), and all five `examples/` scripts
+  (quickstart, file_encryption, key_management_demo, fernet_interop,
+  cli_demo.sh) — all green. Coverage round
+  `tests/test_coverage_round_2026_12_22.py` (109 tests, happy + failure
+  paths each): `secure_mpc_enclaves` 65% → 99%,
+  `secure_multi_party_computation` 75% → 98%, `threshold_multisig_enhanced`
+  79% → 97%, `enhanced_kdf_password` 81% → 94%, `envelope_encryption_kms`
+  79% → 87%; package total **90% → 94%**. The failure paths flushed out two
+  genuine bugs, both fixed: (1) `MPCCoordinator.create_computation`
+  json-serialises the function spec without a bytes handler, so any
+  threshold-signature spec (whose `message` is documented as `bytes`) raised
+  `TypeError: not JSON serializable`; the id hash is now bytes-aware. (2)
+  `SecureKeyGeneration.secure_signing` retrieved shares from its own never-
+  written enclave instead of the coordinator's enclave where
+  `submit_secret_share` stores them, so signing silently always returned
+  `None`; it now reads the coordinator's enclave and the happy path yields a
+  real 32-byte signature. Also documented by tests: metadata tampering after
+  envelope wrapping is caught by the integrity check, and HKDF-derived
+  material is not password-verifiable by design. Suite: **937 tests, 0
+  failures** (828 prior + 109 new; 6 justified skips); ruff clean, black
+  clean (CI scope + touched files), mypy clean on the modified module. No
+  version bump and no PyPI release in this round (3/3 owns releases).
+
+- **2026-12-22** — جولة الاختبار والجودة (2/3): **تحقق من بيئة نظيفة، وتدقيق
+  تبعيات، واختبار مستخدم حقيقي، ورفع التغطية من 90% إلى 94% مع إصلاح خطأين
+  حقيقيين في `secure_mpc_enclaves`.** أُعيد بناء البيئة القياسية بعد إعادة
+  تدوير الصندوق ثم نجحت المجموعة كاملة. تدقيق pip-audit لشجرة التبعيات
+  (الأساسية وكل extras): لا ثغرات معروفة. المراجعة الأمنية العدائية لآخر
+  خمسة التزامات سليمة. الاختبار الحقيقي من الحزمة المبنية في venv نظيفة:
+  استيراد، roundtrip نصي و1MB وملف، رفض كلمة مرور خاطئة، nonce جديد لكل
+  رسالة، CLI كامل، وخمسة سكربتات أمثلة — كلها ناجحة. ملف اختبار جديد بـ109
+  اختبارًا (مسارا نجاح وفشل لكل تدفق): secure_mpc_enclaves 65%→99%،
+  secure_multi_party_computation 75%→98%، threshold_multisig_enhanced
+  79%→97%، enhanced_kdf_password 81%→94%، envelope_encryption_kms 79%→87%
+  بإجمالي 90%→94%. كشف مسار الفشل خطأين حقيقيين وأُصلحا: (1) `json.dumps`
+  في `create_computation` لا يتعامل مع bytes فكان يفشل أي مواصفة توقيع
+  عتبية برسالة bytes؛ أصبح الاشتقاق متوافقًا مع bytes. (2) `secure_signing`
+  كان يقرأ المشاركات من enclave خطأ لم يُكتب قطب فتعطّل التوقيع دائمًا؛
+  يقرأ الآن enclave المنسق ويعيد توقيعًا حقيقيًا بطول 32 بايت. كما وثّقت
+  الاختبارات أن العبث بالبيانات الوصفية بعد التغليف يُكتشف بفحص السلامة.
+  المجموعة: **937 اختبارًا، صفر إخفاقات** (6 تخطيات مبررة)؛ ruff وblack
+  وmypy نظيفة. لا bump للإصدار ولا نشر PyPI في هذه الجولة (3/3 يتولى النشر).

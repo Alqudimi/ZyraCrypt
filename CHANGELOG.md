@@ -38,6 +38,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contract. Suite: **822 passed + 6 skipped**; ruff, black (CI scope) and
   mypy (59 modules) clean.
 
+### Fixed
+- **`MPCCoordinator.create_computation` no longer rejects binary function
+  specs** (`advanced_features.secure_mpc_enclaves`). The computation id is
+  derived from a `json.dumps` of the spec, and any spec carrying raw bytes —
+  most notably the `message` of a `threshold_signature` created through
+  `SecureKeyGeneration.secure_signing`, whose own docstring and type hints
+  say `message: bytes` — exploded with
+  `TypeError: Object of type bytes is not JSON serializable`. The id hash
+  now serialises bytes-aware (hex for bytes/bytearray, `str` otherwise), so
+  threshold-signature computations can actually be created. Found by the
+  new `tests/test_coverage_round_2026_12_22.py` failure-path tests.
+- **`SecureKeyGeneration.secure_signing` reads shares from the correct
+  enclave** (`advanced_features.secure_mpc_enclaves`). Generated shares are
+  stored by `submit_secret_share` inside the coordinator's enclave, but the
+  signing helper looked them up in `SecureKeyGeneration`'s own separate
+  `SecureEnclave`, which nothing ever writes to — so every
+  `secure_signing` call silently found no shares and returned `None`.
+  Found by the same round; the happy path now returns a real 32-byte
+  signature.
+
 ## [2.9.0] — 2026-12-20
 
 ### Added
