@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`EnvelopeKeyManager` master-KEK reuse now extends across manager
+  instances** (development round, 2026-12-23). The 2.10.1 fix made the
+  master KEK stable *within* one instance, but a fresh
+  `EnvelopeKeyManager` over the same provider/storage still minted
+  another KEK — the historical `wrapped_keys` lookup (description
+  `Master KEK`) can never match a generated key, so key sprawl resumed
+  with every reconstruction. `_ensure_master_kek` now adds a
+  provider-store reuse step after the legacy scan: when the provider
+  keeps a queryable store (`keys`, e.g. `LocalDevKMSProvider`), it
+  reuses a `role: master_kek` key — preferring the KEK that the stored
+  DEKs actually reference, then the oldest by creation time — and only
+  mints when none of cache / legacy wrapped entry / provider key
+  exists (providers without a queryable store, such as remote KMS
+  adapters, keep the previous mint-per-instance behaviour). New
+  `tests/test_kek_reuse_round.py` (11 tests) covers both directions:
+  cross-instance reuse (fresh instances share one KEK across distinct
+  and reloaded provider stores), the DEK-referenced-KEK preference
+  after a master-KEK rotation, legacy-entry precedence, the
+  stale-cached-KEK fallback to the provider store, the storeless
+  provider boundary (mints per instance, DEK round trip still works),
+  and DEK wrap/unwrap under the shared KEK for AES-128 and ChaCha20.
+  Suite: **1030 passed + 6 skipped** (1036 items); ruff, black and
+  mypy (59 modules) clean.
+
 ## [2.10.1] — 2026-12-23
 
 ### Fixed

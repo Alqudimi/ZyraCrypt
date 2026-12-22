@@ -414,16 +414,26 @@ class EnvelopeKeyManager:
             json.dump(data, f, indent=2)
 
     def _ensure_master_kek(self) -> str:
-        """Ensure master Key Encryption Key exists (stable within an instance).
+        """Ensure a master Key Encryption Key exists, reusing one if possible.
 
-        The chosen KEK id is cached on the instance and re-validated against
-        the provider when it keeps a key store, so repeated calls — the
-        constructor call plus every ``generate_dek`` — reuse one KEK instead
-        of minting a fresh key each time.
+        Lookup order, first match wins: (1) the id cached on this instance,
+        re-validated against the provider when it keeps a key store;
+        (2) a legacy ``Master KEK`` wrapped entry in the envelope storage;
+        (3) a ``role: master_kek`` key in the provider's own store —
+        preferring the KEK that the stored DEKs actually reference, then
+        the oldest master KEK by creation time — so a fresh manager
+        instance on the same provider reuses the existing master KEK
+        instead of minting another one; (4) mint a fresh master KEK.
+
+        Returns:
+            The master KEK id, cached on the instance as ``master_kek_id``.
+
         """
         cached: str | None = getattr(self, "master_kek_id", None)
         if cached:
-            provider_keys = getattr(self.kms, "keys", None)
+            provider_keys = cast(
+                "dict[str, dict[str, Any]] | None", getattr(self.kms, "keys", None)
+            )
             if provider_keys is None or cached in provider_keys:
                 return cached
 
@@ -435,6 +445,30 @@ class EnvelopeKeyManager:
             ):
                 self.master_kek_id = key_id
                 return key_id
+
+        # Reuse a master KEK from the provider's own store (providers that
+        # keep a queryable store, e.g. LocalDevKMSProvider), so fresh
+        # instances on the same provider share one master KEK instead of
+        # minting a new one per instance (key sprawl in the dev store).
+        provider_keys = cast("dict[str, dict[str, Any]] | None", getattr(self.kms, "keys", None))
+        if provider_keys:
+            candidates = [
+                key_id
+                for key_id, entry in provider_keys.items()
+                if isinstance(entry, dict) and entry.get("metadata", {}).get("role") == "master_kek"
+            ]
+            if candidates:
+                referenced = [wrapped.kek_id for wrapped in self.wrapped_keys.values()]
+                for key_id in candidates:
+                    if key_id in referenced:
+                        self.master_kek_id = key_id
+                        return key_id
+                oldest = min(
+                    candidates,
+                    key=lambda key_id: float(provider_keys[key_id].get("created_at", 0.0)),
+                )
+                self.master_kek_id = oldest
+                return oldest
 
         # Generate new master KEK
         kek_id = self.kms.generate_key(

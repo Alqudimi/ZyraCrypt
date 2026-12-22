@@ -1148,3 +1148,25 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   and a stateful sweep re-ran all five README examples against the
   installed 2.10.1 — 5/5 green. Progress logged here; no ROADMAP open
   items remain.
+- **2026-12-23 (development round 1/3)** — No open ROADMAP items or issues
+  remained, so the round completed the master-KEK stability work where the
+  2026-12-23 quality round had stopped: `EnvelopeKeyManager` reuse now
+  extends **across manager instances**. A fresh instance over the same
+  provider/storage still minted a new KEK (the legacy `wrapped_keys`
+  lookup can never match a generated key), so `_ensure_master_kek` gained
+  a provider-store reuse step: reuse a `role: master_kek` key from the
+  provider's own store when it exposes one — preferring the KEK the stored
+  DEKs reference (correct pick after a master-KEK rotation), then the
+  oldest by creation time — minting only when nothing reusable exists
+  (storeless providers keep the old behaviour). 11 new tests in
+  `tests/test_kek_reuse_round.py` (happy: cross-instance reuse, DEK
+  preference, store-reload stability, DEK round trips incl. AES-128 and
+  ChaCha20 under the shared KEK; failure: legacy-entry precedence,
+  stale-cached-KEK fallback, storeless boundary). Suite **1030 passed +
+  6 skipped** (1025 baseline + 11 new); ruff, black, mypy clean. Docs
+  updated where the reuse boundary was described (docs/03 guide note,
+  docs/07 API-reference note) + CHANGELOG Unreleased. Sandbox note: the
+  environment had been recycled — runtime deps (pynacl) and the
+  `[api]`/`[stego]` extras had to be reinstalled before the suite could
+  collect; future rounds should run `pip install -e ".[api,stego,dev]"`
+  first if imports fail. No version bump (3/3 handles releases).
