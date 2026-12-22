@@ -87,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Master KEK` entry. mypy (59 modules) and ruff stay clean.
 
 ### Tests
-- **Coverage round 2026-12-23** — 74 new tests in
+- **Coverage round 2026-12-23** — 76 new tests in
   `tests/test_coverage_round_2026_12_23.py` targeting the four modules that
   sat below the 90% bar: `key_management/kms_provider.py` (82% → **95%**:
   serialization roundtrips, AEAD context binding with wrong-context
@@ -105,8 +105,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   memory zeroization), and `advanced_features/homomorphic_encryption.py`
   (86% → **97%**: Paillier ciphertext arithmetic including mixed-key
   rejections, no-key and out-of-range encrypt/decrypt guard rails, the
-  secure-voting tally and private-analytics weighted sum). Total coverage
-  94% → **95%**; suite **1017 passed + 6 skipped** (1023 items).
+  secure-voting tally and private-analytics weighted sum), plus the two
+  fail-loud defensive branches of `core_cryptography` itself (the
+  streaming instance without key or password, and an unhandled symmetric
+  recommendation inside `encrypt_with_recommended_algorithm`) —
+  `core_cryptography` now sits at a true 100% with every guard verified.
+  Total coverage 94% → **95%**; suite **1019 passed + 6 skipped** (1025 items).
 - **Real-user verification round** — the freshly built 2.10.0 wheel was
   installed into a clean venv and exercised end to end: `import zyracrypt`,
   SimpleCrypt text roundtrip (Arabic/unicode payload), file roundtrip via

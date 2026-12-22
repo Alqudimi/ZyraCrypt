@@ -870,3 +870,46 @@ class TestPrivateDataAnalytics:
         analytics = PrivateDataAnalytics(key_size=512)
         with pytest.raises(ValueError, match="same length"):
             analytics.compute_weighted_sum([1, 2], [1])
+
+
+class TestCoreCryptographyDefensiveGuards:
+    """The two fail-loud defensive branches left in core_cryptography."""
+
+    def test_streaming_instance_without_key_or_password_fails_loudly(self):
+        import io
+
+        from zyracrypt.core_cryptography.streaming_encryption import (
+            StreamFormatError,
+            StreamingEncryption,
+        )
+
+        stream = StreamingEncryption.from_password("guard-check-password")
+        stream._key = None
+        stream._password = None
+        with pytest.raises(StreamFormatError, match="holds a raw key"):
+            stream.encrypt_stream(b"guard payload", io.BytesIO())
+
+    def test_unhandled_symmetric_recommendation_fails_loudly(self, monkeypatch):
+        from types import SimpleNamespace
+
+        from zyracrypt.core_cryptography.enhanced_algorithm_manager import (
+            CryptographicPurpose,
+            EnhancedAlgorithmManager,
+            SecurityLevel,
+        )
+
+        manager = EnhancedAlgorithmManager()
+        fake_recommendation = SimpleNamespace(algorithm="3DES", rationale="guard probe")
+        monkeypatch.setattr(
+            manager,
+            "recommend_algorithm",
+            lambda *args, **kwargs: fake_recommendation,
+        )
+        with pytest.raises(RuntimeError, match="No encryption path"):
+            manager.encrypt_with_recommended_algorithm(b"guard payload", SecurityLevel.HIGH)
+        # The real recommendation path stays intact for supported algorithms.
+        real = EnhancedAlgorithmManager().encrypt_with_recommended_algorithm(
+            b"real payload", SecurityLevel.HIGH
+        )
+        assert real["method"] == "Symmetric"
+        assert real["algorithm"] in {"AES-GCM", "ChaCha20-Poly1305"}
