@@ -56,37 +56,37 @@ class KeyMetadata:
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for serialization."""
         result = {
-            'key_id': self.key_id,
-            'key_type': self.key_type.value,
-            'purpose': self.purpose.value,
-            'algorithm': self.algorithm,
-            'key_size': self.key_size,
-            'created_at': self.created_at,
-            'expires_at': self.expires_at,
-            'owner': self.owner,
-            'description': self.description,
-            'tags': self.tags or {},
-            'usage_count': self.usage_count,
-            'last_used': self.last_used
+            "key_id": self.key_id,
+            "key_type": self.key_type.value,
+            "purpose": self.purpose.value,
+            "algorithm": self.algorithm,
+            "key_size": self.key_size,
+            "created_at": self.created_at,
+            "expires_at": self.expires_at,
+            "owner": self.owner,
+            "description": self.description,
+            "tags": self.tags or {},
+            "usage_count": self.usage_count,
+            "last_used": self.last_used,
         }
         return result
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> 'KeyMetadata':
+    def from_dict(cls, data: dict[str, Any]) -> "KeyMetadata":
         """Create from dictionary."""
         return cls(
-            key_id=data['key_id'],
-            key_type=KeyType(data['key_type']),
-            purpose=KeyPurpose(data['purpose']),
-            algorithm=data['algorithm'],
-            key_size=data['key_size'],
-            created_at=data['created_at'],
-            expires_at=data.get('expires_at'),
-            owner=data.get('owner'),
-            description=data.get('description'),
-            tags=data.get('tags', {}),
-            usage_count=data.get('usage_count', 0),
-            last_used=data.get('last_used')
+            key_id=data["key_id"],
+            key_type=KeyType(data["key_type"]),
+            purpose=KeyPurpose(data["purpose"]),
+            algorithm=data["algorithm"],
+            key_size=data["key_size"],
+            created_at=data["created_at"],
+            expires_at=data.get("expires_at"),
+            owner=data.get("owner"),
+            description=data.get("description"),
+            tags=data.get("tags", {}),
+            usage_count=data.get("usage_count", 0),
+            last_used=data.get("last_used"),
         )
 
 
@@ -96,32 +96,32 @@ class WrappedKey:
 
     key_id: str
     wrapped_key: bytes  # Encrypted with KEK
-    kek_id: str        # Key encryption key identifier
-    algorithm: str     # Wrapping algorithm
+    kek_id: str  # Key encryption key identifier
+    algorithm: str  # Wrapping algorithm
     metadata: KeyMetadata
     wrapped_at: float
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage."""
         return {
-            'key_id': self.key_id,
-            'wrapped_key': base64.b64encode(self.wrapped_key).decode(),
-            'kek_id': self.kek_id,
-            'algorithm': self.algorithm,
-            'metadata': self.metadata.to_dict(),
-            'wrapped_at': self.wrapped_at
+            "key_id": self.key_id,
+            "wrapped_key": base64.b64encode(self.wrapped_key).decode(),
+            "kek_id": self.kek_id,
+            "algorithm": self.algorithm,
+            "metadata": self.metadata.to_dict(),
+            "wrapped_at": self.wrapped_at,
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> 'WrappedKey':
+    def from_dict(cls, data: dict[str, Any]) -> "WrappedKey":
         """Create from dictionary."""
         return cls(
-            key_id=data['key_id'],
-            wrapped_key=base64.b64decode(data['wrapped_key']),
-            kek_id=data['kek_id'],
-            algorithm=data['algorithm'],
-            metadata=KeyMetadata.from_dict(data['metadata']),
-            wrapped_at=data['wrapped_at']
+            key_id=data["key_id"],
+            wrapped_key=base64.b64decode(data["wrapped_key"]),
+            kek_id=data["kek_id"],
+            algorithm=data["algorithm"],
+            metadata=KeyMetadata.from_dict(data["metadata"]),
+            wrapped_at=data["wrapped_at"],
         )
 
 
@@ -129,20 +129,23 @@ class KMSProvider(ABC):
     """Abstract base class for KMS providers."""
 
     @abstractmethod
-    def generate_key(self, key_spec: str, key_usage: KeyPurpose,
-                    metadata: dict[str, Any] | None = None) -> str:
+    def generate_key(
+        self, key_spec: str, key_usage: KeyPurpose, metadata: dict[str, Any] | None = None
+    ) -> str:
         """Generate a new key and return its ID."""
         pass
 
     @abstractmethod
-    def encrypt(self, key_id: str, plaintext: bytes,
-               context: dict[str, str] | None = None) -> bytes:
+    def encrypt(
+        self, key_id: str, plaintext: bytes, context: dict[str, str] | None = None
+    ) -> bytes:
         """Encrypt data using the specified key."""
         pass
 
     @abstractmethod
-    def decrypt(self, key_id: str, ciphertext: bytes,
-               context: dict[str, str] | None = None) -> bytes:
+    def decrypt(
+        self, key_id: str, ciphertext: bytes, context: dict[str, str] | None = None
+    ) -> bytes:
         """Decrypt data using the specified key."""
         pass
 
@@ -188,13 +191,13 @@ class LocalDevKMSProvider(KMSProvider):
         self.keys: dict[str, dict[str, Any]] = self._load_keys()
 
         # Generate master KEK if not exists
-        if 'master_kek' not in self.keys:
+        if "master_kek" not in self.keys:
             master_key = secrets.token_bytes(32)  # 256-bit AES key
-            self.keys['master_kek'] = {
-                'key_material': base64.b64encode(master_key).decode(),
-                'created_at': time.time(),
-                'algorithm': 'AES-256-GCM',
-                'purpose': 'key_wrapping'
+            self.keys["master_kek"] = {
+                "key_material": base64.b64encode(master_key).decode(),
+                "created_at": time.time(),
+                "algorithm": "AES-256-GCM",
+                "purpose": "key_wrapping",
             }
             self._save_keys()
 
@@ -211,16 +214,15 @@ class LocalDevKMSProvider(KMSProvider):
     def _save_keys(self) -> None:
         """Save keys to local storage."""
         os.makedirs(
-            os.path.dirname(self.storage_path)
-            if os.path.dirname(self.storage_path)
-            else '.',
+            os.path.dirname(self.storage_path) if os.path.dirname(self.storage_path) else ".",
             exist_ok=True,
         )
-        with open(self.storage_path, 'w') as f:
+        with open(self.storage_path, "w") as f:
             json.dump(self.keys, f, indent=2)
 
-    def generate_key(self, key_spec: str, key_usage: KeyPurpose,
-                    metadata: dict[str, Any] | None = None) -> str:
+    def generate_key(
+        self, key_spec: str, key_usage: KeyPurpose, metadata: dict[str, Any] | None = None
+    ) -> str:
         """Generate a new symmetric key."""
         key_id = f"dev-key-{secrets.token_hex(16)}"
 
@@ -235,26 +237,27 @@ class LocalDevKMSProvider(KMSProvider):
             raise ValueError(f"Unsupported key spec: {key_spec}")
 
         self.keys[key_id] = {
-            'key_material': base64.b64encode(key_material).decode(),
-            'created_at': time.time(),
-            'algorithm': key_spec,
-            'purpose': key_usage.value,
-            'metadata': metadata or {}
+            "key_material": base64.b64encode(key_material).decode(),
+            "created_at": time.time(),
+            "algorithm": key_spec,
+            "purpose": key_usage.value,
+            "metadata": metadata or {},
         }
         self._save_keys()
 
         return key_id
 
-    def encrypt(self, key_id: str, plaintext: bytes,
-               context: dict[str, str] | None = None) -> bytes:
+    def encrypt(
+        self, key_id: str, plaintext: bytes, context: dict[str, str] | None = None
+    ) -> bytes:
         """Encrypt data using AES-GCM."""
         if key_id not in self.keys:
             raise ValueError(f"Key not found: {key_id}")
 
-        key_material = base64.b64decode(self.keys[key_id]['key_material'])
+        key_material = base64.b64decode(self.keys[key_id]["key_material"])
 
         # Create additional authenticated data from context
-        aad = json.dumps(context or {}, sort_keys=True).encode() if context else b''
+        aad = json.dumps(context or {}, sort_keys=True).encode() if context else b""
 
         # Encrypt with AES-GCM
         aead = AESGCM(key_material)
@@ -263,16 +266,17 @@ class LocalDevKMSProvider(KMSProvider):
 
         return nonce + ciphertext
 
-    def decrypt(self, key_id: str, ciphertext: bytes,
-               context: dict[str, str] | None = None) -> bytes:
+    def decrypt(
+        self, key_id: str, ciphertext: bytes, context: dict[str, str] | None = None
+    ) -> bytes:
         """Decrypt data using AES-GCM."""
         if key_id not in self.keys:
             raise ValueError(f"Key not found: {key_id}")
 
-        key_material = base64.b64decode(self.keys[key_id]['key_material'])
+        key_material = base64.b64decode(self.keys[key_id]["key_material"])
 
         # Create additional authenticated data from context
-        aad = json.dumps(context or {}, sort_keys=True).encode() if context else b''
+        aad = json.dumps(context or {}, sort_keys=True).encode() if context else b""
 
         # Extract nonce and ciphertext
         nonce = ciphertext[:12]
@@ -287,12 +291,12 @@ class LocalDevKMSProvider(KMSProvider):
         if kek_id not in self.keys:
             raise ValueError(f"KEK not found: {kek_id}")
 
-        kek_material = base64.b64decode(self.keys[kek_id]['key_material'])
+        kek_material = base64.b64decode(self.keys[kek_id]["key_material"])
 
         # Use AES-GCM for key wrapping (AES-KW would be better but this is dev-only)
         aead = AESGCM(kek_material)
         nonce = os.urandom(12)
-        wrapped = aead.encrypt(nonce, key_material, b'key_wrapping')
+        wrapped = aead.encrypt(nonce, key_material, b"key_wrapping")
 
         return nonce + wrapped
 
@@ -301,7 +305,7 @@ class LocalDevKMSProvider(KMSProvider):
         if kek_id not in self.keys:
             raise ValueError(f"KEK not found: {kek_id}")
 
-        kek_material = base64.b64decode(self.keys[kek_id]['key_material'])
+        kek_material = base64.b64decode(self.keys[kek_id]["key_material"])
 
         # Extract nonce and wrapped data
         nonce = wrapped_key[:12]
@@ -309,7 +313,7 @@ class LocalDevKMSProvider(KMSProvider):
 
         # Unwrap using AES-GCM
         aead = AESGCM(kek_material)
-        return aead.decrypt(nonce, wrapped_data, b'key_wrapping')
+        return aead.decrypt(nonce, wrapped_data, b"key_wrapping")
 
     def rotate_key(self, key_id: str) -> str:
         """Create a new version of the key."""
@@ -320,7 +324,7 @@ class LocalDevKMSProvider(KMSProvider):
         new_key_id = f"{key_id}-rotated-{int(time.time())}"
 
         # Generate new key material with same algorithm
-        algorithm = old_key['algorithm']
+        algorithm = old_key["algorithm"]
         if algorithm in ["AES-256", "ChaCha20"]:
             key_material = secrets.token_bytes(32)
         elif algorithm == "AES-128":
@@ -329,17 +333,17 @@ class LocalDevKMSProvider(KMSProvider):
             raise ValueError(f"Cannot rotate key with algorithm: {algorithm}")
 
         self.keys[new_key_id] = {
-            'key_material': base64.b64encode(key_material).decode(),
-            'created_at': time.time(),
-            'algorithm': algorithm,
-            'purpose': old_key['purpose'],
-            'metadata': old_key.get('metadata', {}),
-            'previous_version': key_id
+            "key_material": base64.b64encode(key_material).decode(),
+            "created_at": time.time(),
+            "algorithm": algorithm,
+            "purpose": old_key["purpose"],
+            "metadata": old_key.get("metadata", {}),
+            "previous_version": key_id,
         }
 
         # Mark old key as rotated
-        self.keys[key_id]['rotated_to'] = new_key_id
-        self.keys[key_id]['status'] = 'rotated'
+        self.keys[key_id]["rotated_to"] = new_key_id
+        self.keys[key_id]["status"] = "rotated"
 
         self._save_keys()
         return new_key_id
@@ -349,8 +353,8 @@ class LocalDevKMSProvider(KMSProvider):
         if key_id not in self.keys:
             return False
 
-        self.keys[key_id]['deletion_scheduled'] = time.time() + (schedule_days * 24 * 3600)
-        self.keys[key_id]['status'] = 'scheduled_for_deletion'
+        self.keys[key_id]["deletion_scheduled"] = time.time() + (schedule_days * 24 * 3600)
+        self.keys[key_id]["status"] = "scheduled_for_deletion"
         self._save_keys()
         return True
 
@@ -361,7 +365,7 @@ class LocalDevKMSProvider(KMSProvider):
 
         key_data = self.keys[key_id].copy()
         # Remove sensitive key material
-        key_data.pop('key_material', None)
+        key_data.pop("key_material", None)
         return key_data
 
 
@@ -402,34 +406,51 @@ class EnvelopeKeyManager:
     def _save_wrapped_keys(self) -> None:
         """Save wrapped keys to storage."""
         os.makedirs(
-            os.path.dirname(self.storage_path)
-            if os.path.dirname(self.storage_path)
-            else '.',
+            os.path.dirname(self.storage_path) if os.path.dirname(self.storage_path) else ".",
             exist_ok=True,
         )
         data = {k: v.to_dict() for k, v in self.wrapped_keys.items()}
-        with open(self.storage_path, 'w') as f:
+        with open(self.storage_path, "w") as f:
             json.dump(data, f, indent=2)
 
     def _ensure_master_kek(self) -> str:
-        """Ensure master Key Encryption Key exists."""
+        """Ensure master Key Encryption Key exists (stable within an instance).
+
+        The chosen KEK id is cached on the instance and re-validated against
+        the provider when it keeps a key store, so repeated calls — the
+        constructor call plus every ``generate_dek`` — reuse one KEK instead
+        of minting a fresh key each time.
+        """
+        cached: str | None = getattr(self, "master_kek_id", None)
+        if cached:
+            provider_keys = getattr(self.kms, "keys", None)
+            if provider_keys is None or cached in provider_keys:
+                return cached
+
         # Look for existing master KEK
         for key_id, wrapped_key in self.wrapped_keys.items():
-            if (wrapped_key.metadata.purpose == KeyPurpose.KEY_WRAPPING and
-                wrapped_key.metadata.description == "Master KEK"):
+            if (
+                wrapped_key.metadata.purpose == KeyPurpose.KEY_WRAPPING
+                and wrapped_key.metadata.description == "Master KEK"
+            ):
+                self.master_kek_id = key_id
                 return key_id
 
         # Generate new master KEK
         kek_id = self.kms.generate_key(
             "AES-256",
             KeyPurpose.KEY_WRAPPING,
-            {"description": "Master Key Encryption Key", "role": "master_kek"}
+            {"description": "Master Key Encryption Key", "role": "master_kek"},
         )
-
+        self.master_kek_id = kek_id
         return kek_id
 
-    def generate_dek(self, algorithm: str = "AES-256", purpose: KeyPurpose = KeyPurpose.ENCRYPTION,
-                    metadata: dict[str, Any] | None = None) -> str:
+    def generate_dek(
+        self,
+        algorithm: str = "AES-256",
+        purpose: KeyPurpose = KeyPurpose.ENCRYPTION,
+        metadata: dict[str, Any] | None = None,
+    ) -> str:
         """Generate a new Data Encryption Key (DEK) and wrap it with envelope encryption.
 
         Args:
@@ -463,9 +484,9 @@ class EnvelopeKeyManager:
             algorithm=algorithm,
             key_size=key_size,
             created_at=time.time(),
-            description=metadata.get('description') if metadata else None,
-            owner=metadata.get('owner') if metadata else None,
-            tags=metadata.get('tags') if metadata else None
+            description=metadata.get("description") if metadata else None,
+            owner=metadata.get("owner") if metadata else None,
+            tags=metadata.get("tags") if metadata else None,
         )
 
         # Wrap the key material using KMS
@@ -478,7 +499,7 @@ class EnvelopeKeyManager:
             kek_id=self.master_kek_id,
             algorithm="AES-256-GCM",  # Wrapping algorithm
             metadata=key_metadata,
-            wrapped_at=time.time()
+            wrapped_at=time.time(),
         )
 
         # Store wrapped key
@@ -486,7 +507,7 @@ class EnvelopeKeyManager:
         self._save_wrapped_keys()
 
         # Clear sensitive key material from memory
-        key_material = b'\x00' * len(key_material)
+        key_material = b"\x00" * len(key_material)
 
         return key_id
 
@@ -506,8 +527,7 @@ class EnvelopeKeyManager:
         wrapped_key = self.wrapped_keys[key_id]
 
         # Check if key is expired
-        if (wrapped_key.metadata.expires_at and
-            time.time() > wrapped_key.metadata.expires_at):
+        if wrapped_key.metadata.expires_at and time.time() > wrapped_key.metadata.expires_at:
             raise ValueError(f"Key expired: {key_id}")
 
         # Unwrap key material using KMS
@@ -541,17 +561,17 @@ class EnvelopeKeyManager:
             algorithm=old_metadata.algorithm,
             purpose=old_metadata.purpose,
             metadata={
-                'description': old_metadata.description,
-                'owner': old_metadata.owner,
-                'tags': old_metadata.tags or {},
-                'previous_version': key_id
-            }
+                "description": old_metadata.description,
+                "owner": old_metadata.owner,
+                "tags": old_metadata.tags or {},
+                "previous_version": key_id,
+            },
         )
 
         # Mark old key as rotated
         old_metadata.tags = old_metadata.tags or {}
-        old_metadata.tags['status'] = 'rotated'
-        old_metadata.tags['rotated_to'] = new_key_id
+        old_metadata.tags["status"] = "rotated"
+        old_metadata.tags["rotated_to"] = new_key_id
         self._save_wrapped_keys()
 
         return new_key_id
@@ -583,7 +603,7 @@ class EnvelopeKeyManager:
                 wrapped_key.wrapped_at = time.time()
 
                 # Clear sensitive material
-                key_material = b'\x00' * len(key_material)
+                key_material = b"\x00" * len(key_material)
 
                 rewrapped_keys.append(key_id)
 
@@ -607,7 +627,7 @@ class EnvelopeKeyManager:
         if secure_delete:
             # Overwrite wrapped key data before deletion
             wrapped_key = self.wrapped_keys[key_id]
-            wrapped_key.wrapped_key = b'\x00' * len(wrapped_key.wrapped_key)
+            wrapped_key.wrapped_key = b"\x00" * len(wrapped_key.wrapped_key)
 
         del self.wrapped_keys[key_id]
         self._save_wrapped_keys()
@@ -618,20 +638,20 @@ class EnvelopeKeyManager:
         result = []
         for key_id, wrapped_key in self.wrapped_keys.items():
             key_info: dict[str, Any] = {
-                'key_id': key_id,
-                'algorithm': wrapped_key.metadata.algorithm,
-                'purpose': wrapped_key.metadata.purpose.value,
-                'created_at': wrapped_key.metadata.created_at,
-                'last_used': wrapped_key.metadata.last_used,
-                'usage_count': wrapped_key.metadata.usage_count
+                "key_id": key_id,
+                "algorithm": wrapped_key.metadata.algorithm,
+                "purpose": wrapped_key.metadata.purpose.value,
+                "created_at": wrapped_key.metadata.created_at,
+                "last_used": wrapped_key.metadata.last_used,
+                "usage_count": wrapped_key.metadata.usage_count,
             }
 
             if include_metadata:
-                key_info['metadata'] = wrapped_key.metadata.to_dict()
+                key_info["metadata"] = wrapped_key.metadata.to_dict()
 
             result.append(key_info)
 
-        return sorted(result, key=lambda x: x['created_at'], reverse=True)
+        return sorted(result, key=lambda x: x["created_at"], reverse=True)
 
     def get_key_metadata(self, key_id: str) -> KeyMetadata:
         """Get metadata for a specific key."""

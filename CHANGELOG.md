@@ -50,6 +50,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   re-executed against the fixed package — all green. Sphinx site still
   builds warning-free under `sphinx -W`.
 
+### Security
+- **Dependency audit (2/3 quality round, 2026-12-23)** — `pip-audit` scoped
+  to ZyraCrypt's actual runtime + extras tree (the full sandbox scan flags
+  hundreds of unrelated packages, so the audit was pinned to the 24 packages
+  ZyraCrypt really ships). Three findings, all assessed:
+  (1) `dnspython` 2.8.0 (transitive via `email-validator`) carried
+  CVE-2026-114605 / CVE-2026-128089 — ZyraCrypt never pins it, so every
+  fresh install already resolves to the fixed 2.9.x line; the local dev
+  environment was upgraded to 2.9.2. No manifest change required.
+  (2) `pillow` 13.0.0 (`stego` extra) carries CVE-2026-137940
+  (ImageMath `INT32_MIN / -1` divide trap, DoS only, **no fixed release
+  upstream yet**). Verified not reachable through ZyraCrypt: the
+  steganography unit performs LSB embedding/extraction only — no
+  `ImageMath` usage anywhere under `zyracrypt/` (grep-verified) and no
+  arithmetic on mode-`I` images. Documented for the next release round to
+  bump the floor once upstream ships a fix.
+  (3) An adversarial re-read of the last five commits (`git log -5`) with
+  focus on the new commitment-verified `secure_signing` path confirmed the
+  fail-closed design: missing commitment, missing shares or tampered shares
+  all yield `None`, message bytes/str handling is explicit, and no key
+  material is stored outside the enclave share set. No action items.
+
+### Fixed
+- **`EnvelopeKeyManager._ensure_master_kek` minted a new master KEK on
+  every call** (found by the 2026-12-23 coverage tests): the lookup searched
+  `wrapped_keys` for a `KEY_WRAPPING` entry described `"Master KEK"`, but
+  generated KEKs are (a) registered in the provider's own key store — never
+  in `wrapped_keys` — and (b) created with the description
+  `"Master Key Encryption Key"`, so the lookup could never match and every
+  constructor call plus every `generate_dek` produced a fresh KEK
+  (key sprawl in the dev store). The chosen KEK id is now cached on the
+  instance and re-validated against the provider's store when it keeps one,
+  so one manager instance reuses a single master KEK; the historical
+  wrapped_keys lookup is retained for stores that legitimately carry a
+  `Master KEK` entry. mypy (59 modules) and ruff stay clean.
+
+### Tests
+- **Coverage round 2026-12-23** — 74 new tests in
+  `tests/test_coverage_round_2026_12_23.py` targeting the four modules that
+  sat below the 90% bar: `key_management/kms_provider.py` (82% → **95%**:
+  serialization roundtrips, AEAD context binding with wrong-context
+  `InvalidTag`, wrap/unwrap/rotate/delete flows, `get_key_metadata` proven
+  to strip key material, corrupt-storage tolerance, abstract-body probes),
+  `key_management/envelope_encryption_kms.py` (87% → **96%**: the AWS-KMS
+  paths driven by an in-memory fake `kms_client` — master-key reuse,
+  creation failure, KMS wrap/unwrap roundtrip and failure — plus local
+  fallback errors, integrity-check tampering, unknown wrapping algorithms
+  and export/import security-level fallbacks),
+  `advanced_features/side_channel_protection.py` (82% → **100%**: blind/
+  unblind RSA roundtrip against a real keypair, constant-time table lookup
+  error paths, HMAC verification, guard context managers and the
+  `timing_safe` / `cache_safe` / `power_analysis_safe` decorators, secure
+  memory zeroization), and `advanced_features/homomorphic_encryption.py`
+  (86% → **97%**: Paillier ciphertext arithmetic including mixed-key
+  rejections, no-key and out-of-range encrypt/decrypt guard rails, the
+  secure-voting tally and private-analytics weighted sum). Total coverage
+  94% → **95%**; suite **1017 passed + 6 skipped** (1023 items).
+- **Real-user verification round** — the freshly built 2.10.0 wheel was
+  installed into a clean venv and exercised end to end: `import zyracrypt`,
+  SimpleCrypt text roundtrip (Arabic/unicode payload), file roundtrip via
+  `encrypt_file` / `decrypt_file`, wrong-password rejection
+  (`WrongPasswordError`), tampered-ciphertext rejection
+  (`CorruptedDataError`), the full CLI surface (`--version`, `info`,
+  `encrypt`/`decrypt` file roundtrip) and all five `examples/` scripts
+  (`quickstart.py`, `file_encryption.py`, `key_management_demo.py`,
+  `fernet_interop.py`, `cli_demo.sh`) — every one green.
+
 ## [2.10.0] — 2026-12-22
 
 ### Changed
