@@ -34,6 +34,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ruff, black (CI scope + touched files) and mypy (59 modules) clean.
 
 ### Documentation
+- **`EnvelopeKeyManager` guide + API reference, README quickstart accuracy**
+  (3/3 release round 2026-12-23): the hierarchical KEK/DEK manager from
+  `key_management/kms_provider.py` — the class whose master-KEK lookup was
+  fixed in this release — had no user-facing documentation. docs/03 gained a
+  "هرمية المفاتيح عبر EnvelopeKeyManager" guide section (full KEK→DEK
+  walkthrough: generate/get/rotate/rewrap/delete with a self-contained
+  example executed verbatim against the installed package, plus the 2.10.1
+  master-KEK stability note and the dev-provider warning), and docs/07 gained
+  a full reference section (`__init__`, `generate_dek`, `get_dek`,
+  `rotate_dek`, `rewrap_keys`, `delete_key`, `list_keys`,
+  `get_key_metadata` — every signature, return type and raised exception
+  cross-checked against the source). README's SimpleCrypt quickstart file
+  example is now self-contained (creates its demo `report.pdf` first) so the
+  whole README block set runs end-to-end; a stateful sweep re-executed all
+  five README examples against 2.10.1 — 5/5 green.
 - **MPC reference completion + post-2.10.0 example-accuracy fixes** (3/3
   docs round 2026-12-22): docs/07 gained its first full reference sections
   for `MPCCoordinator` (register / bytes-aware `create_computation` /

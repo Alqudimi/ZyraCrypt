@@ -148,7 +148,76 @@ print(f"البيانات: {decrypted_data.decode('utf-8')}")
 تحذير `RuntimeWarning` — تعامل معه صراحةً إن كان سلوك التراجع غير مقبول في
 بيئتك. وإن لم يكن `boto3` مثبتًا أصلًا فالتراجع صامت ومباشر.
 
-### 3. مخزن المفاتيح الآمن مع ميتاداتا
+### 3. هرمية المفاتيح عبر `EnvelopeKeyManager`
+
+بينما يغلف `EnvelopeEncryptionManager` البيانات مباشرة، يوفر
+`EnvelopeKeyManager` (في `zyracrypt.key_management.kms_provider`) هرمية
+مفاتيح كاملة: **مفتاح الجذر (KMS/HSM) ← مفتاح تشفير المفاتيح KEK ←
+مفاتيح تشفير البيانات DEK** — كل DEK يُخزَّن مغلفًا فقط، ولا تترك مادة
+مفتاح خامًا في المخزن أبدًا.
+
+```python
+from zyracrypt.key_management.kms_provider import (
+    EnvelopeKeyManager,
+    KeyPurpose,
+    LocalDevKMSProvider,
+)
+
+# مزود KMS محلي للتطوير (للإنتاج: مزود KMS/HSM حقيقي)
+kms = LocalDevKMSProvider("./dev_kms_keys.json")
+manager = EnvelopeKeyManager(
+    kms_provider=kms, storage_path="./envelope_keys.json"
+)
+
+# توليد مفتاح بيانات: يُغلف تلقائيًا بمفتاح KEK الرئيسي
+dek_id = manager.generate_dek("AES-256", metadata={"service": "orders"})
+
+# الاستقرار المنذ 2.10.1: بناء المدير وكل generate_dek يعيد استخدام
+# KEK رئيسي واحدًا — معرّفه مخزّن على manager.master_kek_id
+kek_id_before = manager.master_kek_id
+dek_id_2 = manager.generate_dek("AES-256", metadata={"service": "billing"})
+assert manager.master_kek_id == kek_id_before  # KEK مستقر — لم يُولّد مفتاح جديد
+
+# استرجاع مادة المفتاح الخام (فك التغليف عبر المزود)
+dek = manager.get_dek(dek_id)
+print(f"طول المفتاح: {len(dek)}")  # 32
+
+# تدوير مفتاح بيانات (معرّف جديد بمادة جديدة مغلفة)
+new_id = manager.rotate_dek(dek_id)
+print(f"المعرف الجديد يختلف: {new_id != dek_id}")  # True
+
+# تدوير المفتاح الرئيسي: إعادة تغليف كل المفاتيح بـ KEK جديد
+# دون كشف أي DEK مطلقًا (الفك وإعادة التغليف في الذاكرة)
+new_kek_id = kms.generate_key(
+    "AES-256",
+    KeyPurpose.KEY_WRAPPING,
+    {"description": "Rotated KEK", "role": "master_kek"},
+)
+rewrapped = manager.rewrap_keys(manager.master_kek_id, new_kek_id)
+print(f"المفاتيح المعاد تغليفها: {len(rewrapped)}")  # عدد مفاتيح KEK القديم
+
+# ميتاداتا وقائمة المفاتيح (دون مادة المفتاح)
+meta = manager.get_key_metadata(dek_id_2)
+print(f"الخوارزمية: {meta.algorithm}")  # AES-256
+for entry in manager.list_keys():
+    print(f"المفتاح: {entry['key_id'][:8]}… استخدامات: {entry['usage_count']}")
+
+# حذف آمن (كتابة أصفار فوق المادة المغلفة قبل الحذف)
+print(f"حُذف: {manager.delete_key(new_id)}")  # True
+```
+
+> **سلوك KEK الرئيسي (منذ 2.10.1):** كان `_ensure_master_kek` يولّد مفتاحًا
+> رئيسيًا جديدًا في كل استدعاء لأن بحثه لا يمكن أن يطابق أبدًا (يبحث في
+> `wrapped_keys` عن وصف لا يُسجَّل هناك). صُحح بتخزين معرّف KEK على مستوى
+> النسخة وإعادة التحقق منه من مخزن المزود — فالنسخة الواحدة تُعيد استخدام
+> KEK واحدًا في بنائها وكل استدعاءات `generate_dek`. الاستقرار داخل النسخة
+> الواحدة؛ وتبقى نسخة جديدة من المدير قد تولّد KEK جديدًا إن لم تجد إدخالًا
+> مطابقًا.
+
+> ⚠️ **تحذير:** `LocalDevKMSProvider` للتطوير فقط — المفاتيح تُحفظ
+> base64 في ملف JSON محلي. استخدم مزود KMS/HSM حقيقيًا في الإنتاج.
+
+### 4. مخزن المفاتيح الآمن مع ميتاداتا
 
 ```python
 from zyracrypt.key_management.envelope_encryption_kms import SecureKeyStore

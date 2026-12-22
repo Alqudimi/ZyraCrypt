@@ -118,6 +118,8 @@ data = crypt.encrypt_bytes(b"\x00\x01\x02")
 assert crypt.decrypt_bytes(data) == b"\x00\x01\x02"
 
 # 3) Files (original is left untouched; result gets a .zc suffix)
+import pathlib
+pathlib.Path("report.pdf").write_bytes(b"%PDF-1.4 demo payload")
 crypt.encrypt_file("report.pdf")       # -> report.pdf.zc
 crypt.decrypt_file("report.pdf.zc")    # -> report.pdf
 ```

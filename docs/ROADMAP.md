@@ -1117,3 +1117,34 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   الوحدة أصبحت 100% فعليًا. المجموعة الكاملة **1019 ناجحًا + 6
   تخطّيات** (1025 عنصرًا)؛ ruff (نطاق CI) وblack وmypy على 59 وحدة نظيفة.
   لا bump ولا نشر PyPI في هذه الجولة (3/3 يتولى النشر).
+- **2026-12-23 (release round 3/3)** — v2.10.1 released: patch release
+  folding in the post-2.10.0 work (commitment-verified `secure_signing`
+  for the full participant set, stable master KEK in
+  `EnvelopeKeyManager`, pip-audit findings assessed, 76 new coverage
+  tests). Version bumped in `pyproject.toml` +
+  `zyracrypt/__init__.py` together, CHANGELOG `[Unreleased]` →
+  `[2.10.1]`; suite **1019 passed + 6 skipped**, ruff/black clean;
+  sdist + wheel built with `python -m build`. **Publishing note:** the
+  direct `twine upload` was blocked this round — `upload.pypi.org`
+  became unreachable from the maintenance sandbox (TCP connect timeout
+  on every attempt while `pypi.org` itself responded fine), so the
+  release went through the documented idempotent fallback instead:
+  pushed `main` + tag `v2.10.1`, created GitHub Release
+  (`id 493328395`) via the API, and the `Publish to PyPI` workflow ran
+  the full suite, built, uploaded and verified 2.10.1 on PyPI from
+  GitHub's runners — **PyPI shows 2.10.1, CI and Security workflows
+  green** on the pushed commit. Post-release verification from a clean
+  venv against the published wheel: `import zyracrypt`, SimpleCrypt
+  text roundtrip (Arabic payload), file roundtrip via
+  `encrypt_file`/`decrypt_file`, stable master KEK, and
+  `zyracrypt --version` → `zyracrypt 2.10.1` — all green. **Docs
+  depth:** `EnvelopeKeyManager` (the class fixed in this release) was
+  undocumented — docs/03 gained a full KEK→DEK hierarchy guide section
+  with a self-contained example executed verbatim, and docs/07 gained a
+  complete API-reference section (all eight public members,
+  signatures/returns/exceptions cross-checked against the source,
+  catching that DEK ids start with `dek-` while KMS-side keys use
+  `dev-key-`); README's SimpleCrypt file example is now self-contained
+  and a stateful sweep re-ran all five README examples against the
+  installed 2.10.1 — 5/5 green. Progress logged here; no ROADMAP open
+  items remain.

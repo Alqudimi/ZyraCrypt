@@ -869,6 +869,66 @@ store.rotate("db-key", keep_history=0)
 
 ---
 
+### EnvelopeKeyManager
+
+مدير مفاتيح المغلف الهرمي فوق مزود KMS: **مفتاح الجذر (KMS/HSM) ← مفتاح تشفير المفاتيح KEK ← مفاتيح تشفير البيانات DEK**. كل DEK يُولَّد محليًا ثم يُغلَّف بمفتاح KEK عبر المزود، فلا تترك مادة مفتاح بيانات خامًا في المخزن أبدًا — فقط الشكل المغلَّف. يكمل ما يقدمه `EnvelopeEncryptionManager` بواجهة إدارة مفاتيح صريحة (تدوير، إعادة تغليف، حذف آمن).
+
+#### `__init__(kms_provider, storage_path="./envelope_keys.json")`
+
+```python
+from zyracrypt.key_management.kms_provider import (
+    EnvelopeKeyManager,
+    LocalDevKMSProvider,
+)
+
+kms = LocalDevKMSProvider("./dev_kms_keys.json")
+manager = EnvelopeKeyManager(kms_provider=kms, storage_path="./envelope_keys.json")
+```
+
+> ⚠️ **ملاحظة أمنية:** `LocalDevKMSProvider` للتطوير فقط — مادة المفاتيح تُحفظ base64 في ملف JSON محلي. في الإنتاج استخدم مزود KMS/HSM حقيقيًا يحرس مفتاح الجذر.
+
+**سلوك مفتاح KEK الرئيسي (منذ 2.10.1):** معرّف KEK المختار **يُخزَّن على مستوى النسخة** (`manager.master_kek_id`) ويُعاد التحقق منه من مخزن المزود حين يحتفظ بواحد — فاستدعاء البناء وكل استدعاء لاحق لـ `generate_dek` يعيد استخدام KEK واحدًا بدل توليد مفتاح رئيسي جديد في كل مرة (السلوك السابق كان يسبب تكدس مفاتيح في مخزن التطوير). يبقى البحث التاريخي عن وصف `Master KEK` في `wrapped_keys` مدعومًا للمخازن التي تحمل مثل هذا الإدخال فعليًا. ملاحظة: الاستقرار **داخل النسخة الواحدة**؛ نسخة جديدة من المدير على المخزن نفسه قد تولّد KEK جديدًا إن لم يجد إدخالًا مطابقًا.
+
+#### `generate_dek(algorithm="AES-256", purpose=KeyPurpose.ENCRYPTION, metadata=None) -> str`
+
+توليد DEK جديد وتغليفه بـ KEK الرئيسي.
+
+**المعاملات:**
+- `algorithm` (str): `"AES-256"` / `"AES-128"` / `"ChaCha20"`
+- `purpose` (KeyPurpose): غرض الاستخدام (`ENCRYPTION` / `SIGNING` / `KEY_WRAPPING` / `KEY_EXCHANGE`)
+- `metadata` (dict | None): ميتاداتا إضافية تُحفظ مع المفتاح
+
+```python
+dek_id = manager.generate_dek("AES-256", metadata={"service": "orders"})
+print(dek_id[:8])  # dek-xxxx (معرّف عشوائي)
+```
+
+#### `get_dek(key_id) -> bytes`
+
+فك تغليف واسترجاع مادة مفتاح البيانات الخام (32 بايت لـ AES-256). يحدّث إحصاءات الاستخدام ويحفظها. يرفع `ValueError` لمعرّف غير موجود أو مفتاح منتهٍ.
+
+#### `rotate_dek(key_id) -> str`
+
+تدوير DEK: تُولَّد مادة جديدة وتُغلَّف ويُعاد تسجيلها، ثم تُحذف المادة القديمة بعد فك تغليفها. **القيمة المرجعة:** معرّف المفتاح الجديد.
+
+#### `rewrap_keys(old_kek_id, new_kek_id) -> list[str]`
+
+إعادة تغليف كل المفاتيح المغلَّفة بـ KEK قديم بمفتاح KEK جديد (تدوير المفتاح الرئيسي دون كشف DEKs مطلقًا — الفك وإعادة التغليف يجريان في الذاكرة). **القيمة المرجعة:** قائمة معرّفات المفاتيح المُعاد تغليفها.
+
+#### `delete_key(key_id, secure_delete=True) -> bool`
+
+حذف مفتاح من المخزن؛ `secure_delete=True` يكتب فوق المادة المغلّفة بالأصفار قبل حذفها ثم يحفظ المخزن. **القيمة المرجعة:** `True` عند نجاح الحذف، `False` إن لم يوجد المعرف.
+
+#### `list_keys(include_metadata=True) -> list[dict]`
+
+قائمة مفاتيح المخزن مع ميتاداتا (`algorithm`, `created_at`, `last_used`, `usage_count`, `purpose`, ...) دون مادة المفتاح.
+
+#### `get_key_metadata(key_id) -> KeyMetadata`
+
+ميتاداتا المفتاح الكاملة (`KeyMetadata` مع `algorithm`، `created_at`، `expires_at`، `usage_count`...). يرفع `ValueError` لمعرّف غير موجود.
+
+---
+
 ## advanced_features
 
 ### ShamirSecretSharing
