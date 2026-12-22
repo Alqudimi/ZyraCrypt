@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.1] — 2026-12-23
+
 ### Fixed
 - **`SecureKeyGeneration.secure_signing` now produces commitment-verified
   threshold signatures for the full participant set** (development round,
