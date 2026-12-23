@@ -1170,3 +1170,30 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   `[api]`/`[stego]` extras had to be reinstalled before the suite could
   collect; future rounds should run `pip install -e ".[api,stego,dev]"`
   first if imports fail. No version bump (3/3 handles releases).
+- **2026-12-24 (docs & release round 3/3)** — Released **2.10.2** with the
+  cross-instance master-KEK reuse fix from the 2026-12-23 development round:
+  version bumped 2.10.1 → 2.10.2 in `pyproject.toml` +
+  `zyracrypt/__init__.py`, CHANGELOG `Unreleased` → `[2.10.2] — 2026-12-24`,
+  full suite re-run green before the push (**1030 passed + 6 skipped**).
+  Build: `python -m build` produced wheel + sdist, `twine check` PASSED on
+  both. Direct `twine upload` from the sandbox **still blocked**
+  (upload.pypi.org TCP timeout — connection killed mid-upload after 170 s,
+  exit 124; same network posture as the 2.10.1 round), so the documented
+  fallback ran again: push `main` (commit `d6eb0e5`) + tag `v2.10.2` +
+  GitHub Release id 495023112 → `publish.yml` (release-triggered,
+  idempotent) built and uploaded from GitHub infrastructure and completed
+  **success**; CI and Security (pip-audit + bandit) green on the pushed
+  commit. PyPI verification: JSON `info.version` = 2.10.2 (wheel 172,131 B
+  + sdist, requires_python >=3.10), simple index listing present. Real-user
+  smoke test in a clean `python -m venv` installed `zyracrypt==2.10.2` from
+  PyPI: import + `__version__`, SimpleCrypt text roundtrip
+  (`encrypt_text`/`decrypt_text`), file roundtrip (`report.pdf` →
+  `report.pdf.zc` → decrypt writes back), and CLI `--version` ("zyracrypt
+  2.10.2") — all green. Docs accuracy re-verified against the installed
+  2.10.2: docs/03 EnvelopeKeyManager example block executed verbatim in a
+  temp cwd (green), README stateful sweep 5/5 blocks pass, docs/07
+  EnvelopeKeyManager note matches the implemented cross-instance reuse.
+  pip tip learned this round: pip's HTTP cache can serve a stale
+  pypi.org/simple page after a release — use `pip install --no-cache-dir`
+  (or wait for cache expiry) when a fresh version "isn't found" moments
+  after upload; the JSON API had already shown the new version.
