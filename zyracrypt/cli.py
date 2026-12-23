@@ -21,9 +21,14 @@ Examples::
     zyracrypt doctor --json                             # machine-readable report
 
 If ``-p/--password`` is omitted the CLI prompts for it interactively
-(input is hidden). Exit codes: 0 success, 1 operational error,
-2 usage error. ``doctor`` exits 0 when every core check passed and 1
-when the environment is broken (see ``zyracrypt.doctor``).
+(input is hidden). ``--password-stdin`` reads the password from the
+first line of standard input instead — the safe choice for scripts,
+pipes and CI where there is no terminal to prompt on and ``-p`` would
+leak the password through shell history and the process list. The two
+options are mutually exclusive; trailing CR/LF is stripped. Exit codes:
+0 success, 1 operational error, 2 usage error. ``doctor`` exits 0 when
+every core check passed and 1 when the environment is broken (see
+``zyracrypt.doctor``).
 
 The module is also runnable directly (``python -m zyracrypt.cli``), so the
 text round trip can be demonstrated — and regression-checked by the test
@@ -54,6 +59,42 @@ suite — with a real subprocess:
     >>> bad.returncode
     1
 
+Passwords can also be piped in on stdin, which keeps them out of the
+shell history and the process list:
+
+    >>> pipe_enc = subprocess.run(
+    ...     cli + ["encrypt-text", "piped message", "--password-stdin"],
+    ...     input="cli-doctest-password\n", capture_output=True, text=True, env=env,
+    ... )
+    >>> pipe_enc.returncode
+    0
+    >>> pipe_dec = subprocess.run(
+    ...     cli + ["decrypt-text", pipe_enc.stdout.strip(), "--password-stdin"],
+    ...     input="cli-doctest-password\n", capture_output=True, text=True, env=env,
+    ... )
+    >>> pipe_dec.returncode, pipe_dec.stdout
+    (0, 'piped message\n')
+
+Combining ``-p`` with ``--password-stdin`` is a usage error (exit 2):
+
+    >>> both = subprocess.run(
+    ...     cli + ["encrypt-text", "x", "-p", "pw", "--password-stdin"],
+    ...     input="pw\n", capture_output=True, text=True, env=env,
+    ... )
+    >>> both.returncode
+    2
+    >>> "mutually exclusive" in both.stderr
+    True
+
+An empty stdin is a usage error too:
+
+    >>> empty = subprocess.run(
+    ...     cli + ["encrypt-text", "x", "--password-stdin"],
+    ...     input="", capture_output=True, text=True, env=env,
+    ... )
+    >>> empty.returncode
+    2
+
 The ``doctor`` subcommand runs the environment diagnostics and exits 0 on a
 healthy installation; its ``--json`` variant is machine-readable:
 
@@ -81,7 +122,7 @@ import json
 import secrets
 import sys
 import time
-from typing import Any
+from typing import Any, NoReturn
 
 import zyracrypt
 from zyracrypt.doctor import collect_diagnostics, format_diagnostics
@@ -102,8 +143,46 @@ def _prompt_password() -> str:
     return password
 
 
+def _fail_usage(message: str) -> NoReturn:
+    """Print a usage error and exit with the usage-error code 2."""
+    print(f"Error: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def _read_password_from_stdin() -> str:
+    r"""Read the password from the first line of standard input.
+
+    Only the first line is consumed; any remaining input is ignored.
+    The trailing newline (``\n`` or ``\r\n``) is stripped so
+    ``printf 'pw\n' | zyracrypt ...`` behaves like ``-p pw``.
+
+    Raises:
+        SystemExit: With the usage-error code when stdin is closed or
+            the first line is empty.
+    """
+    line = sys.stdin.readline()
+    if not line:
+        _fail_usage("--password-stdin received no input on stdin.")
+    password = line.rstrip("\r\n")
+    if not password:
+        _fail_usage("--password-stdin received an empty password.")
+    return password
+
+
 def _get_password(args: argparse.Namespace) -> str:
+    """Resolve the password for password-taking subcommands.
+
+    ``--password-stdin`` wins over the interactive prompt, but the
+    explicit ``-p/--password`` value and ``--password-stdin`` are
+    mutually exclusive so it is always unambiguous where the password
+    came from.
+    """
     password: str | None = getattr(args, "password", None)
+    use_stdin = bool(getattr(args, "password_stdin", False))
+    if password and use_stdin:
+        _fail_usage("-p/--password and --password-stdin are mutually exclusive.")
+    if use_stdin:
+        return _read_password_from_stdin()
     if password:
         return password
     return _prompt_password()
@@ -311,6 +390,14 @@ def build_parser() -> argparse.ArgumentParser:
             "--password",
             default=None,
             help="password (if omitted you will be prompted safely)",
+        )
+        p.add_argument(
+            "--password-stdin",
+            action="store_true",
+            help=(
+                "read the password from the first stdin line; keeps it out "
+                "of shell history and the process list (cannot be combined with -p)"
+            ),
         )
 
     p = sub.add_parser("encrypt", help="encrypt a file (adds .zc)")

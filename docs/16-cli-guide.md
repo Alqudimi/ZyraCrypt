@@ -36,8 +36,9 @@ zyracrypt 2.9.0
 
 ## Global conventions
 
-- **Passwords:** pass with `-p/--password` (quoted!) or omit it — the CLI then
-  prompts with hidden input (never echo passwords into shell history).
+- **Passwords:** pass with `-p/--password` (quoted!), pipe it on stdin with
+  `--password-stdin`, or omit both — the CLI then prompts with hidden input
+  (never echo passwords into shell history).
 - **File encryption output:** default `<name>.zc`; customize with `--out/-o`.
 - **Text encryption output:** base64 on stdout — safe to paste into configs.
 - **Nothing is deleted:** encryption leaves the original file untouched.
@@ -53,11 +54,35 @@ Encrypted -> secret.pdf.zc
 |---|---|---|
 | `file` | path to the file to encrypt | required |
 | `-p, --password` | password (or prompt) | prompt |
+| `--password-stdin` | read the password from the first stdin line | off |
 | `-o, --out` | output path | `<file>.zc` |
 
 The `.zc` container is AES-256-GCM ciphertext with a random scrypt salt and
 nonce — see the [SimpleCrypt guide](17-simplecrypt-guide.md) for the exact
 byte layout.
+
+### Password input modes (and why `--password-stdin` exists)
+
+`-p` is convenient but the password ends up in your shell history and in the
+process list (`ps aux` shows it to every user on the machine). Three safe
+alternatives, in order of preference:
+
+```console
+# 1. Interactive prompt (hidden input, requires a terminal)
+$ zyracrypt encrypt secret.pdf
+Password: ********
+
+# 2. Pipe the password on stdin — works without a terminal (scripts, CI)
+$ printf 'my strong password\n' | zyracrypt encrypt secret.pdf --password-stdin
+Encrypted -> secret.pdf.zc
+
+# 3. Read it from a variable without printing it in the command line
+$ zyracrypt encrypt secret.pdf --password-stdin < "$PW_FILE"
+```
+
+`--password-stdin` uses only the **first line** of stdin (trailing CR/LF is
+stripped, the rest is ignored) and cannot be combined with `-p` — doing so
+is a usage error (exit code 2), as is feeding it an empty line.
 
 ## decrypt — decrypt a file
 

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`--password-stdin` on the CLI password commands** (`encrypt`, `decrypt`,
+  `encrypt-text`, `decrypt-text`) — the scripts-and-CI way to supply the
+  password. Reading the first stdin line keeps the password out of shell
+  history and the process list (`-p` leaks both), and works without a
+  terminal where the hidden `getpass` prompt cannot. Only the first line is
+  consumed (trailing `\n`/`\r\n` stripped, the rest ignored);
+  `-p` + `--password-stdin` together and an empty/closed stdin are usage
+  errors (exit 2), wrong passwords stay operational errors (exit 1).
+  13 new tests in `tests/test_cli_password_stdin.py` (in-process with a
+  stubbed stdin + real subprocess pipes) plus four new `cli.py` doctests;
+  documented in docs/16 EN+AR (new "Password input modes" section), docs/07
+  CLI section and both READMEs. (development round, 2026-12-24)
+
 ## [2.10.2] — 2026-12-24
 
 ### Fixed

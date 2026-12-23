@@ -194,7 +194,15 @@ $ zyracrypt info                                     # الإصدار والمي
 $ zyracrypt doctor                                   # فحص صحة البيئة
 ```
 
-إذا حذفت `-p` سيطلب منك الأمر كلمة المرور بإدخال مخفي.
+إذا حذفت `-p` سيطلب منك الأمر كلمة المرور بإدخال مخفي. وفي السكربتات وCI
+(حيث لا توجد طرفية) مرّرها على stdin بدلها — فلا تظهر في سجل الأوامر ولا في
+قائمة العمليات:
+
+```console
+$ printf 'كلمة المرور\n' | zyracrypt encrypt secret.pdf --password-stdin
+Encrypted -> secret.pdf.zc
+```
+
 الدليل الكامل: **[docs/16-cli-guide.md](docs/16-cli-guide.md)**
 
 ## 📊 جدول الميزات الكامل

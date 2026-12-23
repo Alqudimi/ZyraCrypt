@@ -1197,3 +1197,27 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   pypi.org/simple page after a release — use `pip install --no-cache-dir`
   (or wait for cache expiry) when a fresh version "isn't found" moments
   after upload; the JSON API had already shown the new version.
+- **2026-12-24 (development round 1/3)** — No open ROADMAP items or
+  mergeable contribution remained (the three open PRs from August 2026
+  predate the 2.1.0 restructure and still target the removed top-level
+  layout — left for the owner), so the round closed a real user-facing
+  gap: **`--password-stdin` for the CLI password commands** (`encrypt`,
+  `decrypt`, `encrypt-text`, `decrypt-text`). Until now scripts and CI
+  had only two bad options: `-p` (password leaks into shell history and
+  the `ps` process list) or the hidden `getpass` prompt (needs a TTY).
+  The new flag reads the password from the first stdin line — SSH/Docker
+  style — stripping one trailing `\n`/`\r\n` and ignoring the rest;
+  `-p` + `--password-stdin` is a usage error (exit 2), as are a closed
+  stdin and an empty first line, while wrong passwords stay operational
+  errors (exit 1) so automation can distinguish "fix my invocation" from
+  "wrong secret". 13 new tests in `tests/test_cli_password_stdin.py`
+  (happy: newline/EOF/CRLF-terminated input, first-line-only, unicode
+  passwords, text and file round trips, real subprocess pipes; failure:
+  mutual exclusion, closed stdin, empty line, wrong password) + four new
+  `cli.py` doctests (stdin round trip, mutual exclusion, empty stdin).
+  Suite **1043 passed + 6 skipped** (1030 baseline + 13 new); ruff,
+  black and mypy clean. Docs: docs/16 EN+AR gained a "Password input
+  modes" section (why `-p` leaks and the three safe alternatives),
+  docs/07 CLI section mentions the flag, both READMEs show the pipe
+  pattern, CHANGELOG Unreleased. No version bump (3/3 handles
+  releases).

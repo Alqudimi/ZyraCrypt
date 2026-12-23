@@ -197,7 +197,15 @@ $ zyracrypt info                                      # version + capabilities
 $ zyracrypt doctor                                    # environment health check
 ```
 
-If you omit `-p`, the CLI prompts for the password with hidden input.
+If you omit `-p`, the CLI prompts for the password with hidden input. For
+scripts and CI (no terminal), pipe the password instead — it keeps it out of
+the shell history and the process list:
+
+```console
+$ printf 'my password\n' | zyracrypt encrypt secret.pdf --password-stdin
+Encrypted -> secret.pdf.zc
+```
+
 Full guide (all 10 commands, exit codes, examples): **[docs/16-cli-guide.md](docs/16-cli-guide.md)**
 
 ## 📊 Feature matrix

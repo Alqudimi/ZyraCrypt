@@ -156,7 +156,7 @@ except CorruptedDataError:
 
 ## واجهة سطر الأوامر (zyracrypt.cli)
 
-الأمر `zyracrypt` نفسه — من `encrypt` و`decrypt` للملفات إلى `encrypt-text`/`decrypt-text` و`keygen` و`generate-password` و`hash` و`benchmark` — موثّق بالكامل مع الجداول والأمثلة في [دليل سطر الأوامر](16-cli-guide.md). الوحدة تعرض أيضًا دالة برمجية واحدة قابلة لإعادة الاستخدام من بايثون:
+الأمر `zyracrypt` نفسه — من `encrypt` و`decrypt` للملفات إلى `encrypt-text`/`decrypt-text` و`keygen` و`generate-password` و`hash` و`benchmark` — موثّق بالكامل مع الجداول والأمثلة في [دليل سطر الأوامر](16-cli-guide.md). أوامر كلمات المرور تقبل `-p/--password`، أو `--password-stdin` (قراءة كلمة المرور من السطر الأول في stdin — الخيار الآمن للسكربتات وCI لأنه لا يظهر في سجل الأوامر ولا في قائمة العمليات، ولا يجمع مع `-p`)، أو طلبًا تفاعليًا مخفيًا عند غيابهما. الوحدة تعرض أيضًا دالة برمجية واحدة قابلة لإعادة الاستخدام من بايثون:
 
 #### `run_cipher_benchmark(size, iterations) -> dict`
 
