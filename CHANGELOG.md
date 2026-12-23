@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.2] — 2026-12-24
+
 ### Fixed
 - **`EnvelopeKeyManager` master-KEK reuse now extends across manager
   instances** (development round, 2026-12-23). The 2.10.1 fix made the
