@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.0] — 2026-12-25
+
 ### Added
 - **`--password-stdin` on the CLI password commands** (`encrypt`, `decrypt`,
   `encrypt-text`, `decrypt-text`) — the scripts-and-CI way to supply the
