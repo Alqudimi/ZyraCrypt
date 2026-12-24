@@ -1223,8 +1223,12 @@ print(key_gen.secure_signing(computation_id, b"msg", ["بنك_أ"]))  # None
 
 التشفير الهجين الكمي (من `zyracrypt.advanced_features.hybrid_pqc_enhanced`).
 
-> **متطلب:** liboqs — بدونها يرفع المُنشئ `RuntimeError` ("No post-quantum
-> cryptography library available"). ثبّتها عبر `pip install zyracrypt[pqc]`.
+> **متطلب:** `pqcrypto` (المثبّتة مع extra `dev` على لينكس) أو `quantcrypt` —
+> بدون أي مكتبة PQC يرفع المُنشئ `RuntimeError` ("No post-quantum
+> cryptography library available")، وفشل تهيئة المخططات يرفع "Failed to
+> initialize post-quantum algorithm handles". مع مكتبة متاحة وبدون مقبض
+> تواقيع يعمل المحرك بالوضع المتدهور الموثّق في docs/05 — تحقق دائمًا من
+> `engine.get_algorithm_info()['library_used']`.
 
 #### `__init__(security_level: int = 128)`
 
@@ -1233,6 +1237,10 @@ from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
 engine = HybridPQCEngine(security_level=128)  # 128 / 192 / 256
 ```
+
+كل نسخة من المحرك تحصل على **نسخة خاصة** من إعدادات المستوى
+(`SecurityLevel`) — تعديل `engine.security_config` لا يؤثر على المحركات
+الأخرى ولا على جدول المستويات المشترك.
 
 **الثوابت:**
 
@@ -1260,14 +1268,23 @@ print([f.name for f in dataclasses.fields(SecurityLevel)])
 
 #### `generate_hybrid_signature_keypair()`
 
-توليد مفاتيح توقيع هجينة.
+توليد مفاتيح توقيع هجينة. النصف الكلاسيكي يُولَّد على **منحنى المستوى نفسه**
+(P-256 عند 128، P-384 عند 192، P-521 عند 256) لأن `hybrid_verify`
+يُفكّ المفتاح الكلاسيكي وفق إعداد المحرك — والمفاتيح السابقة المولّدة على
+P-256 الثابت لم تكن قابلة للتحقق عند 192/256 (مُصلَح في 2.11.1).
+
+**القيمة المرجعة:**
+- tuple: (public_keys, private_keys) مع `algorithm_info['classical']`
+  يسمّي المنحنى الفعلي (`ECDSA-P256` / `ECDSA-P384` / `ECDSA-P521`).
 
 #### `hybrid_sign(private_keys, message)`
 
 توقيع هجين.
 
 **القيمة المرجعة:**
-- HybridSignature
+- dict[str, bytes]: `{'classical': ..., 'pq': ..., 'algorithm_info': ...}` —
+  الكلاسيكي ECDSA حقيقي دائمًا، و`pq` توقيع ML-DSA-87 حقيقي عند توفر مقبض
+  المخطط، أو مشتق التجزئة المتسق في الوضع المتدهور.
 
 #### `hybrid_verify(public_keys, message, signatures)`
 

@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Hybrid signatures now verify at every security level** (docs & release
+  round, 2026-12-25 — found by re-running the docs/05 signing example
+  against the installed package). `generate_hybrid_signature_keypair`
+  hardcoded a P-256 classical key (64-byte `x||y` blob) while
+  `hybrid_verify` deserialises the classical public key against the
+  ENGINE's configured curve — P-384 at level 192 (48-byte coords) and
+  P-521 at level 256 (66-byte coords) — so **every signature generated
+  at levels 192 and 256 failed its own verification** (level 128 was the
+  only working level). The classical signature key is now generated on
+  the level's curve and serialized with matching coordinate sizes, and
+  `algorithm_info['classical']` names the real curve (`ECDSA-P256` /
+  `ECDSA-P384` / `ECDSA-P521`). 10 new tests in
+  `tests/test_hybrid_signature_levels_2026_12_25.py` (round trip +
+  tamper rejection at 128/192/256, cross-instance verification at the
+  same level, curve naming and blob lengths, unknown-curve default).
+  Signatures made previously at 192/256 could never verify, so no valid
+  artifacts are invalidated.
+- **`HybridPQCEngine.security_config` is now isolated per instance**
+  (same round). The constructor handed every engine a *reference* to the
+  shared `SECURITY_LEVELS` entry, so tuning one engine's curve (or any
+  `SecurityLevel` field) silently rewired every engine constructed from
+  that level — a state leak the new signature tests caught when an
+  unrelated test observed `classical_curve == "x25519"`. The constructor
+  now hands each engine a `dataclasses.replace` copy.
+
+### Docs
+- **docs/05-post-quantum.md**: the security-level table now reports what
+  the engine actually configures (ML-KEM-768 at 128 **and** 192,
+  ML-KEM-1024 at 256 — the old table said Kyber512/Kyber768/Kyber1024,
+  which never matched the code) with an ML-KEM-vs-Kyber naming note; a
+  new "وضع التدهور" section documents the degraded ladder (the two
+  constructor RuntimeErrors, the quantcrypt fallback, the `fallback`
+  simulation — classical half real, PQ half random by design and hence
+  not round-trippable, degraded-mode placeholder signatures consistent
+  since 2.11.0).
+- **docs/07-api-reference.md**: the `HybridPQCEngine` requirement note no
+  longer claims liboqs (the engine uses `pqcrypto`/`quantcrypt`); the
+  signature keypair section documents the level curve contract and the
+  `hybrid_sign` return type is corrected to `dict[str, bytes]`; the
+  per-instance `security_config` copy is documented.
+
 ## [2.11.0] — 2026-12-25
 
 ### Added

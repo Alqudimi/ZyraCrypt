@@ -162,3 +162,9 @@ test_keystore/
 
 # Sphinx build output
 docs/sphinx/_build/
+
+# Demo artifacts created by running README/docs example blocks in-place
+report.pdf
+report.pdf.zc
+*.zc
+*.decrypted

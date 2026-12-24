@@ -8,7 +8,7 @@ import contextlib
 import hashlib
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 # Side-channel resistance
@@ -153,7 +153,9 @@ class HybridPQCEngine:
         if security_level not in self.SECURITY_LEVELS:
             raise ValueError(f"Unsupported security level: {security_level}")
 
-        self.security_config = self.SECURITY_LEVELS[security_level]
+        # Copy the level config: SECURITY_LEVELS is shared mutable state, and
+        # a caller tuning one engine's curve must not rewire every engine.
+        self.security_config = replace(self.SECURITY_LEVELS[security_level])
         self.backend = default_backend()
 
         # Verify PQ library availability
@@ -428,16 +430,37 @@ class HybridPQCEngine:
 
     def generate_hybrid_signature_keypair(self) -> tuple[dict[str, Any], dict[str, Any]]:
         """Generate hybrid signature keypair (classical ECDSA + ML-DSA).
+
+        The classical ECDSA key is generated on the SAME curve the engine is
+        configured for (the security level's ``classical_curve``):
+        ``hybrid_verify`` deserialises the classical public key against that
+        curve, so the keypair and the verifier must agree.
         """
-        # Generate classical ECDSA keypair
-        classical_private_key = ec.generate_private_key(ec.SECP256R1(), self.backend)
+        curve_map: dict[str, Any] = {
+            "secp256r1": ec.SECP256R1,
+            "secp384r1": ec.SECP384R1,
+            "secp521r1": ec.SECP521R1,
+        }
+        curve_cls = curve_map.get(self.security_config.classical_curve, ec.SECP256R1)
+        coord_size = (curve_cls().key_size + 7) // 8
+        classical_name = {
+            "secp256r1": "ECDSA-P256",
+            "secp384r1": "ECDSA-P384",
+            "secp521r1": "ECDSA-P521",
+        }.get(self.security_config.classical_curve, "ECDSA-P256")
+
+        # Generate classical ECDSA keypair on the configured curve
+        classical_private_key = ec.generate_private_key(curve_cls(), self.backend)
         classical_public_key = classical_private_key.public_key()
 
-        # Serialize classical keys
-        classical_public_bytes = classical_public_key.public_numbers().x.to_bytes(32, 'big') + \
-                               classical_public_key.public_numbers().y.to_bytes(32, 'big')
-        classical_private_bytes = classical_private_key.private_numbers().private_value.to_bytes(32,
-            'big')
+        # Serialize classical keys (coord_size matches the verifier's parser)
+        classical_public_bytes = (
+            classical_public_key.public_numbers().x.to_bytes(coord_size, 'big')
+            + classical_public_key.public_numbers().y.to_bytes(coord_size, 'big')
+        )
+        classical_private_bytes = classical_private_key.private_numbers().private_value.to_bytes(
+            coord_size, 'big'
+        )
 
         # Generate post-quantum signature keypair
         if self.library_used in ("pqcrypto", "quantcrypt") and self.pq_dss is not None:
@@ -459,7 +482,7 @@ class HybridPQCEngine:
             'classical': classical_public_bytes,
             'pq': pq_sig_public,
             'algorithm_info': {
-                'classical': 'ECDSA-P256',
+                'classical': classical_name,
                 'pq': 'ML-DSA-87',
                 'library': self.library_used
             }
@@ -470,7 +493,7 @@ class HybridPQCEngine:
             'classical_obj': classical_private_key,
             'pq': pq_sig_private,
             'algorithm_info': {
-                'classical': 'ECDSA-P256',
+                'classical': classical_name,
                 'pq': 'ML-DSA-87',
                 'library': self.library_used
             }
