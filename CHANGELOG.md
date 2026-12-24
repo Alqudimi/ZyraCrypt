@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.1] — 2026-12-25
+
 ### Fixed
 - **Hybrid signatures now verify at every security level** (docs & release
   round, 2026-12-25 — found by re-running the docs/05 signing example
