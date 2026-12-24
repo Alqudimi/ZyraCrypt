@@ -113,6 +113,11 @@ dev = [
     # (tests/test_hybrid_pqc_coverage_2026_12_18.py skips without it;
     # abi3 manylinux wheels cover every supported CPython)
     "pqcrypto>=1.0.0; sys_platform == 'linux'",
+    # Second PQ backend, exercised end to end (real ML-KEM-768 / ML-DSA-87)
+    # by tests/test_quantcrypt_backend_2026_12_25.py; the hybrid engine's
+    # quantcrypt path needs the 1.0+ NIST class/method names. Wheels cover
+    # cp310-313 on manylinux_2_39 (ubuntu-latest), macOS arm64 and win_amd64.
+    "quantcrypt>=1.0.0; sys_platform == 'linux'",
     "black>=23.0.0",
     "ruff>=0.1.0",
     "mypy>=1.0.0",

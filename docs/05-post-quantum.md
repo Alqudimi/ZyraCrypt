@@ -142,6 +142,79 @@ is_valid = engine.hybrid_verify(sig_public, message, signatures)
 print(f"التوقيع الهجين صحيح: {is_valid} ✓")
 ```
 
+### التحقق عبر مستويات الأمان
+
+`hybrid_verify` يقرأ المنحنى الكلاسيكي من التصريح الذي يحمله التوقيع نفسه
+(`algorithm_info['classical']`، مثل `ECDSA-P384`) وليس من إعدادات المحرك
+المتحقق، لذا يتحقق التوقيع المولّد عند أي مستوى أمان تحت أي محرك آخر —
+المخطط الكمي (ML-DSA) واحد بين المستويات، ويكفي أن يفهم المتحقق منحنى
+الموقّع:
+
+```python
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+
+# التوقيع عند مستوى 128
+signer = HybridPQCEngine(security_level=128)
+sig_public, sig_private = signer.generate_hybrid_signature_keypair()
+message = "فاتورة رقم 9001".encode("utf-8")
+signatures = signer.hybrid_sign(sig_private, message)
+
+# التحقق بواسطة محرك مضبوط على مستوى مختلف تمامًا (256)
+verifier = HybridPQCEngine(security_level=256)
+is_valid = verifier.hybrid_verify(sig_public, message, signatures)
+print(f"التحقق عبر المستويات: {is_valid} ✓")
+```
+
+> **السلوك الاحتياطي:** المفاتيح بلا `algorithm_info` تُتحقق وفق منحنى
+> المحرك المتحقق (السلوك السابق)، واسم منحنى غير معروف يُتجاهل بالطريقة
+> نفسها، وإعلان منحنى لا يطابق حجم المفتاح يفشل بإغلاق كامل (`False` —
+> لا استثناء أبدًا).
+
+### حفظ مفاتيح التوقيع الهجينة
+
+التوقيع الهجين يحتاج كائن EC الحيّ (`classical_obj`) الذي يعيش فقط في
+العملية التي ولّدت المفاتيح. الدالتان التاليتان تحفظان النصفين معًا في حزمة
+واحدة مُشفَّرة بعبارة مرور **إلزامية** (scrypt ن=2^14/r=8/p=1 يشتق مفتاح
+AES-256-GCM بملح جديد 16 بايت وnonce جديد 12 بايت لكل حفظ)، ويُنشأ الملف
+بأذونات 0600 لأنه يحتوي مادة مفاتيح سرية — ولا يوجد وضع نص صريح:
+
+```python
+import os
+import tempfile
+
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
+    HybridPQCEngine,
+    load_hybrid_signature_keypair,
+    save_hybrid_signature_keypair,
+)
+
+engine = HybridPQCEngine(security_level=128)
+sig_public, sig_private = engine.generate_hybrid_signature_keypair()
+
+with tempfile.TemporaryDirectory() as workdir:
+    bundle = os.path.join(workdir, "signer-keypair.zck")
+
+    # الحفظ — يحفظ النصفين معًا ليبقى التوقيع والتحقق متسقين بعد الاستعادة
+    save_hybrid_signature_keypair(
+        bundle, sig_public, sig_private, "correct-horse-battery-staple"
+    )
+    print(f"أذونات الحزمة: {oct(os.stat(bundle).st_mode & 0o777)}")
+
+    # الاستعادت لاحقًا — في عملية أو جهاز آخر — ثم التوقيع من جديد
+    loaded_public, loaded_private = load_hybrid_signature_keypair(
+        bundle, "correct-horse-battery-staple"
+    )
+    message = "أمر شحن جديد".encode("utf-8")
+    signatures = engine.hybrid_sign(loaded_private, message)
+    is_valid = engine.hybrid_verify(loaded_public, message, signatures)
+    print(f"التوقيع بعد الاستعادة صحيح: {is_valid} ✓")
+```
+
+عبارة مرور خاطئة أو حزمة معدّلة ترفع `WrongPasswordError`، وملف تالف أو
+إصدار حزمة غير معروف يرفع `CorruptedDataError`، وعبارة مرور فارغة ترفع
+`ValueError` عند الحفظ والتحميل معًا. المنحنيات المدعومة للحفظ هي
+P-256/P-384/P-521 فقط (منحنيات المستويات الثلاثة).
+
 ### معلومات الخوارزميات
 
 ```python

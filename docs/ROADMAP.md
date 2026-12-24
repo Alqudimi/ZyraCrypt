@@ -1299,3 +1299,49 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   ruff, mypy, black gates clean. pillow CVE-2026-137940 watch item
   stands: upstream still ships 13.0.0 as the latest release, so the
   stego floor bump remains queued.
+- **2026-12-25 (development round 1/3)** — Hybrid signing usability round on
+  top of the 2.11.1 level-curve fix, three changes in one thematic commit.
+  **Level-agnostic verification:** `hybrid_verify` deserialised the classical
+  public key against the VERIFIER's configured curve, so a signature made at
+  one security level could never verify under an engine configured at any
+  other level; it now reads the curve the signature DECLARES
+  (`algorithm_info['classical']`), with the engine curve kept as fallback for
+  keypairs without `algorithm_info` and unknown names — fail-closed semantics
+  unchanged, `public_keys` annotation corrected to `dict[str, Any]`.
+  **Persistence:** the noted cross-process gap is closed — `hybrid_sign`
+  needs the live `classical_obj`, which existed only in the generating
+  process, so hybrid signing keys could not be saved at all. New
+  `save_hybrid_signature_keypair`/`load_hybrid_signature_keypair` write and
+  rebuild the full `(public_keys, private_keys)` pair (incl. the live EC
+  object) from a passphrase-REQUIRED bundle: scrypt (n=2**14, r=8, p=1) →
+  AES-256-GCM, fresh 16-byte salt + 12-byte nonce per save, mode 0600, both
+  halves stored so sign/verify stay mutually consistent (degraded-mode
+  placeholder pq keys preserved verbatim);
+  WrongPasswordError/CorruptedDataError semantics match SimpleCrypt.
+  **quantcrypt backend fix (found by adversarial API check against the real
+  installed package):** the branch probed `MlKem768`/`Kyber1024` class names
+  — real quantcrypt 1.0.x ships NIST names (`MLKEM_*`) — so it never engaged
+  and engines silently degraded to the no-library simulation; the assumed
+  call surface (`generate_keypair`/`encapsulate` → `(shared_secret,
+  ciphertext)`) also mismatches the real `keygen`/`encaps` → `(ciphertext,
+  shared_secret)` API, and no DSS was ever wired so signatures degraded to
+  placeholders. New `_QuantcryptKemAdapter`/`_QuantcryptDssAdapter`
+  normalize both release families (incl. legacy order and bool-returning
+  verify) onto the uniform surface; the engine's per-library branches
+  collapse; real ML-DSA-87 signs under quantcrypt; `quantcrypt>=1.0.0`
+  (linux) joined the dev extra so CI guards the real backend (wheels cover
+  cp310-313 / manylinux_2_39, ubuntu-latest verified). **Dead-path cleanup
+  (the item the quality round queued):** the engine's `keygen()` fallback
+  behind the always-true `hasattr` on the DSS adapter is gone, as are the
+  redundant `hasattr` probes in `hybrid_sign`/`hybrid_verify`; spy tests pin
+  the uniform adapter surface. 51 new tests (42 in
+  `tests/test_hybrid_signature_persistence_2026_12_25.py` — persistence,
+  level-agnostic verification, adapter contract; 9 in
+  `tests/test_quantcrypt_backend_2026_12_25.py`); suite **1117 passed + 6
+  skipped**; ruff, mypy and the black gate clean. Docs: docs/05 gained
+  cross-level verification + persistence sections and docs/07 entries were
+  updated/added (both docs/05 blocks executed verbatim against the installed
+  package; docs/07 block run in a scratch cwd). CHANGELOG Unreleased queued
+  (feature → minor at the next release round); no PyPI upload (3/3 owns
+  releases). Stale external PRs #1-#3 triaged with a rebase request
+  (pre-2.1 layout, conflicting with the single-package restructuring).

@@ -22,6 +22,7 @@ from zyracrypt.advanced_features.hybrid_pqc_enhanced import (  # noqa: E402
     HybridPQCEngine,
     _PqcryptoDssAdapter,
     _PqcryptoKemAdapter,
+    _QuantcryptKemAdapter,
 )
 
 _KEM_SECRET = b"stub-shared-secret-0000000000000000000000000000"
@@ -136,6 +137,10 @@ def test_quantcrypt_backend_via_stub_handle(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setitem(sys.modules, "pqcrypto.kem", None)
     monkeypatch.setattr(hpe, "QUANTCRYPT_AVAILABLE", True)
     monkeypatch.setattr(hpe, "kem", SimpleNamespace(MlKem768=_StubQuantcryptKem), raising=False)
+    # No signature module either: the DSS probe must stay empty so this test
+    # pins the degraded placeholder mode deterministically even on machines
+    # where a real quantcrypt (with MLDSA_87) is importable.
+    monkeypatch.setattr(hpe, "dss", SimpleNamespace(), raising=False)
     engine = HybridPQCEngine(128)
     assert engine.library_used == "quantcrypt"
 
@@ -166,7 +171,11 @@ def test_quantcrypt_backend_accepts_kyber1024_alias(
     monkeypatch.setattr(hpe, "kem", SimpleNamespace(Kyber1024=_StubQuantcryptKem), raising=False)
     engine = HybridPQCEngine(128)
     assert engine.library_used == "quantcrypt"
-    assert isinstance(engine.pq_kem, _StubQuantcryptKem)
+    # The KEM handle is wrapped in the uniform quantcrypt adapter, which
+    # normalizes legacy method names and the (shared_secret, ciphertext)
+    # encapsulation order onto the engine's surface.
+    assert isinstance(engine.pq_kem, _QuantcryptKemAdapter)
+    assert isinstance(engine.pq_kem._handle, _StubQuantcryptKem)
 
 
 def test_signing_placeholder_without_scheme_handle(

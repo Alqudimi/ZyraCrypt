@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Hybrid signature keypair persistence**
+  (`zyracrypt.advanced_features.hybrid_pqc_enhanced`):
+  `save_hybrid_signature_keypair(path, public_keys, private_keys, passphrase)`
+  writes BOTH halves of a signing keypair to a single passphrase-encrypted
+  bundle so signing can resume in another process (`hybrid_sign` needs the
+  live classical EC object, which previously existed only in the generating
+  process — cross-process hybrid signing was impossible).
+  `load_hybrid_signature_keypair(path, passphrase)` rebuilds the exact
+  `(public_keys, private_keys)` pair, including the live `classical_obj`.
+  The bundle is ALWAYS encrypted (scrypt n=2**14/r=8/p=1 → AES-256-GCM with
+  a fresh 16-byte salt and 12-byte nonce per save), created with owner-only
+  mode 0600, and stores both halves so sign/verify stay mutually consistent
+  (the degraded-mode placeholder pq key's random public tail is preserved
+  verbatim). Error semantics match the package contract: wrong passphrase or
+  modified bundle → `WrongPasswordError`, structural damage or unknown
+  bundle version → `CorruptedDataError`, empty passphrase / missing keypair
+  fields / unsupported curve → `ValueError` (only P-256/P-384/P-521). Docs:
+  new persistence + cross-level verification sections in docs/05 (blocks
+  executed against the installed package), entries in docs/07. 23 new tests
+  in `tests/test_hybrid_signature_persistence_2026_12_25.py`.
+
+### Fixed
+- **Hybrid signature verification is now level-agnostic.**
+  `hybrid_verify` deserialised the classical public key against the
+  VERIFIER's configured curve, so a signature generated at one security
+  level could never verify under an engine configured at any other level
+  (a 128-level signature was unverifiable with a 192/256-level engine). It
+  now reads the curve the signature DECLARES
+  (`algorithm_info['classical']`: `ECDSA-P256`/`P384`/`P521` — the names
+  introduced in 2.11.1), keeping the engine's curve as fallback for
+  keypairs without `algorithm_info` and for unknown names. Failure paths
+  stay fail-closed (`False`, never an exception), including a lying curve
+  declaration whose blob size mismatches. `hybrid_verify`'s `public_keys`
+  annotation is corrected to `dict[str, Any]` (its `algorithm_info` entry
+  is a dict, not bytes). 19 tests pin the 9 level combinations, cross-level
+  tamper rejection and the fallback semantics.
+- **The quantcrypt backend actually engages now.** The engine probed
+  `MlKem768`/`Kyber1024` class names, but current quantcrypt releases ship
+  the NIST names (`MLKEM_512/768/1024`), so the branch never ran and
+  engines silently degraded to the no-library simulation even with
+  quantcrypt installed; the assumed KEM call surface
+  (`generate_keypair`/`encapsulate` returning `(shared_secret,
+  ciphertext)`) also mismatches the real 1.0+ API (`keygen`/`encaps`
+  returning `(ciphertext, shared_secret)`) and no DSS handle was ever
+  wired, so signatures degraded to placeholders. quantcrypt handles are now
+  wrapped in `_QuantcryptKemAdapter`/`_QuantcryptDssAdapter` (both release
+  families normalize onto the same uniform surface as the pqcrypto
+  adapters — including the legacy `(shared_secret, ciphertext)` order and
+  bool-returning `verify`), the engine's per-library branches collapse into
+  the uniform calls, and real ML-DSA-87 signs when quantcrypt is the
+  backend. `quantcrypt>=1.0.0` (linux) joins the dev extra so CI exercises
+  the real backend; 9 new tests in
+  `tests/test_quantcrypt_backend_2026_12_25.py` (real ML-KEM/ML-DSA
+  end-to-end + legacy/modern stub spellings).
+- Dead-path cleanup in the hybrid engine (queued by the 2026-12-25 quality
+  round): the `keygen()` fallback branch behind an always-true `hasattr` on
+  the DSS adapter is removed, as are the redundant `hasattr` probes on
+  `pq_dss` in `hybrid_sign`/`hybrid_verify` — spelling differences resolve
+  inside the adapters, and spy tests pin that the engine drives the uniform
+  `generate_keypair`/`sign`/`verify` surface only.
+
 ## [2.11.1] — 2026-12-25
 
 ### Fixed

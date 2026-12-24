@@ -1269,13 +1269,13 @@ print([f.name for f in dataclasses.fields(SecurityLevel)])
 #### `generate_hybrid_signature_keypair()`
 
 توليد مفاتيح توقيع هجينة. النصف الكلاسيكي يُولَّد على **منحنى المستوى نفسه**
-(P-256 عند 128، P-384 عند 192، P-521 عند 256) لأن `hybrid_verify`
-يُفكّ المفتاح الكلاسيكي وفق إعداد المحرك — والمفاتيح السابقة المولّدة على
-P-256 الثابت لم تكن قابلة للتحقق عند 192/256 (مُصلَح في 2.11.1).
+(P-256 عند 128، P-384 عند 192، P-521 عند 256)، والمفاتيح السابقة المولّدة
+على P-256 الثابت لم تكن قابلة للتحقق عند 192/256 (مُصلَح في 2.11.1).
 
 **القيمة المرجعة:**
 - tuple: (public_keys, private_keys) مع `algorithm_info['classical']`
-  يسمّي المنحنى الفعلي (`ECDSA-P256` / `ECDSA-P384` / `ECDSA-P521`).
+  يسمّي المنحنى الفعلي (`ECDSA-P256` / `ECDSA-P384` / `ECDSA-P521`) —
+  والتحقق يقرأ هذا التصريح (انظر `hybrid_verify` أدناه).
 
 #### `hybrid_sign(private_keys, message)`
 
@@ -1288,7 +1288,42 @@ P-256 الثابت لم تكن قابلة للتحقق عند 192/256 (مُصل�
 
 #### `hybrid_verify(public_keys, message, signatures)`
 
-التحقق من التوقيع الهجين.
+التحقق من التوقيع الهجين. يُقرأ المنحنى الكلاسيكي من التصريح الذي يحمله
+التوقيع نفسه (`algorithm_info['classical']`)، لذا يتحقق التوقيع المولّد عند
+مستوى أمان تحت أي محرك آخر مهما اختلفت إعداداته (تحقق غير مرتبط بمستوى
+المحرك). المفاتيح بلا تصريح تُتحقق وفق منحنى المحرك المتحقق، واسم منحنى
+غير معروف يُتجاهل — والفشل يبقى مغلقًا دائمًا (`False` لا استثناء).
+
+#### `save_hybrid_signature_keypair(path, public_keys, private_keys, passphrase)`
+
+حفظ زوج مفاتيح التوقيع الهجين في ملف واحد مُشفَّر بعبارة مرور **إلزامية**
+(scrypt n=2^14/r=8/p=1 يشتق مفتاح AES-256-GCM بملح جديد 16 بايت وnonce
+جديد 12 بايت لكل حفظ)، ويُنشأ الملف بأذونات 0600 لأنه يحتوي مادة مفاتيح
+سرية. الحزمة تحفظ النصفين معًا ليبقى التوقيع والتحقق متسقين بعد
+الاستعادة. رفع `ValueError` عند عبارة مرور فارغة أو حقل مفقود أو منحنى
+غير مدعوم (غير P-256/P-384/P-521).
+
+#### `load_hybrid_signature_keypair(path, passphrase)`
+
+استعادة الزوج المحفوظ: يُعيد `(public_keys, private_keys)` كما أعادها
+`generate_hybrid_signature_keypair` في الأصل — بما يشمل كائن EC الحيّ
+`classical_obj` — فيمكن استئناف التوقيع في عملية أو جهاز آخر عبر
+`hybrid_sign`. رفع `WrongPasswordError` عند عبارة مرور خاطئة أو حزمة
+معدّلة، و`CorruptedDataError` عند ملف تالف أو إصدار حزمة غير معروف،
+و`FileNotFoundError` عند غياب الملف.
+
+```python
+from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
+    HybridPQCEngine,
+    load_hybrid_signature_keypair,
+    save_hybrid_signature_keypair,
+)
+
+engine = HybridPQCEngine(security_level=128)
+sig_public, sig_private = engine.generate_hybrid_signature_keypair()
+save_hybrid_signature_keypair("signer.zck", sig_public, sig_private, "pass")
+sig_public, sig_private = load_hybrid_signature_keypair("signer.zck", "pass")
+```
 
 #### `get_algorithm_info()`
 
