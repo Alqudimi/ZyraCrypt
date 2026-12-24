@@ -21,6 +21,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   documented in docs/16 EN+AR (new "Password input modes" section), docs/07
   CLI section and both READMEs. (development round, 2026-12-24)
 
+### Fixed
+- **Hybrid PQC engine placeholder signatures now verify in degraded mode**
+  (quality round, 2026-12-25). `generate_hybrid_signature_keypair`'s
+  no-scheme fallback — used whenever no ML-DSA/Dilithium handle is
+  available (pqcrypto without the sign schemes, quantcrypt-mode engines,
+  or the no-library simulation) — generated two *independent* random
+  blobs for the PQ public and private material, while the placeholder
+  signer derives from `private[:32]` and the placeholder verifier from
+  `public[:32]`. Every degraded-mode signature therefore failed its own
+  verification, contradicting the documented "placeholder sign/verify
+  stay mutually consistent" contract. The fallback public blob now
+  starts with exactly the private one (`private[:32] + os.urandom(32)`),
+  so degraded-mode sign/verify round trip and reject tampering as
+  documented; the real ML-DSA signing paths are unchanged. Found by the
+  new degraded-mode coverage round: 12 tests in
+  `tests/test_hybrid_pqc_fallbacks_2026_12_25.py` (constructor
+  RuntimeErrors, pre-1.0 adapter spellings, quantcrypt branch via stub
+  handles, no-scheme placeholder signing, no-library simulation,
+  unknown-curve defaults) take `hybrid_pqc_enhanced.py` from 79% to 97%
+  covered.
+
+### Security
+- Assessed **pillow CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9** (ImageMath
+  integer division/modulo can trap on `INT32_MIN / -1` with a crafted
+  mode-`I` TIFF; every Pillow release up to 13.0.0 is affected and no
+  fixed release has been published yet). ZyraCrypt is **not exploitable**
+  through its own API: `SteganographyUnit` (the only Pillow consumer)
+  uses `Image.open/convert/load/save` exclusively and never `ImageMath`.
+  The `stego` extra floor will be bumped as soon as Pillow ships the fix
+  (tracked in docs/ROADMAP.md). An exact-surface `pip-audit` of a clean
+  install of `zyracrypt[api,stego]` 2.10.2 reports no other advisories;
+  the tornado/urllib3/vtk/weasyprint hits seen in the maintenance
+  sandbox belong to the sandbox toolchain, not the published dependency
+  surface. (quality round, 2026-12-25)
+
 ## [2.10.2] — 2026-12-24
 
 ### Fixed

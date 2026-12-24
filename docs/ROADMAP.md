@@ -1221,3 +1221,43 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   docs/07 CLI section mentions the flag, both READMEs show the pipe
   pattern, CHANGELOG Unreleased. No version bump (3/3 handles
   releases).
+- **2026-12-25 (testing & quality round 2/3)** — Full-suite regression
+  green (**1055 passed + 6 skipped**, 1043 baseline + 12 new), ruff and
+  mypy clean, CI-gated black files clean. Security review of the last
+  five commits found no issues in the new `--password-stdin` handling
+  (first-line-only read, CR/LF strip, mutual exclusion with `-p`, no
+  password logging) or the cross-instance master-KEK reuse fix.
+  pip-audit run on an exact-surface clean venv install of
+  `zyracrypt[api,stego]` 2.10.2 (wheel built this round): one advisory —
+  **pillow CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9** (ImageMath
+  divide/modulo trap on `INT32_MIN / -1`, affects ≤ 13.0.0, no fixed
+  release published yet). Verified **not exploitable via ZyraCrypt**:
+  `SteganographyUnit` never touches `ImageMath` (open/convert/load/save
+  only). Stego floor bump is a watch item — raise
+  `pillow>=13.0.1`-equivalent as soon as upstream ships the fix. The
+  tornado/urllib3/vtk/weasyprint findings in the maintenance sandbox
+  belong to sandbox tooling, not the package's dependency surface.
+  Real-user smoke test of the wheel in a clean venv: 12/12 PASS
+  (import+version, SimpleCrypt text/bytes/file round trips incl.
+  WrongPasswordError, CLI module + console script, `--password-stdin`
+  pipe flow, mutual-exclusion exit 2, and all four `examples/*.py` plus
+  `cli_demo.sh`). Coverage work targeted the largest gap,
+  `advanced_features/hybrid_pqc_enhanced.py` (79% → **97%**; core
+  cryptography modules were already at 100%): 12 new tests in
+  `tests/test_hybrid_pqc_fallbacks_2026_12_25.py` pinning the degraded
+  modes — constructor RuntimeErrors (no PQ library / failed handle init),
+  pre-1.0 adapter spellings via stub modules, the quantcrypt branch via
+  a stub `MlKem768`/`Kyber1024` handle (full key-exchange round trip +
+  placeholder signing), the no-scheme placeholder signer, the no-library
+  simulation (classical ECDH real, PQ half random by design) and the
+  unknown-curve secp256r1 defaults. The round found and fixed a real
+  bug: the fallback signature keypair minted two *independent* random
+  blobs while placeholder sign/verify derive from `private[:32]` /
+  `public[:32]`, so degraded-mode signatures could never verify their
+  own contract — the public blob now starts with exactly the private
+  one (real ML-DSA paths untouched). CHANGELOG Unreleased gained Fixed
+  + Security entries. Remaining known-uncoverable lines (8) are
+  environment-bound: quantcrypt import success, pre-1.0 pqcrypto probe,
+  dilithium5 alias, and one dead `keygen()` branch behind an always-true
+  `hasattr` (noted for the next dev round; safe to remove). No PyPI
+  upload (3/3 owns releases).

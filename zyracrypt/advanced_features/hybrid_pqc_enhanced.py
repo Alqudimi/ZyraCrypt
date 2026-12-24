@@ -447,9 +447,13 @@ class HybridPQCEngine:
                 # pqcrypto >= 1.0 renamed the keygen entry point (ml_dsa_87.keygen)
                 pq_sig_public, pq_sig_private = self.pq_dss.keygen()
         else:
-            # Fallback - simulate with random bytes for signature purposes
-            pq_sig_public = os.urandom(64)  # Larger size for signature public key
+            # Fallback - simulate with random bytes for signature purposes.
+            # The placeholder signature is derived from key material [:32]
+            # on both sides (sign: private blob, verify: public blob), so the
+            # public blob must start with exactly the private one for
+            # sign/verify to stay mutually consistent.
             pq_sig_private = os.urandom(64)  # Larger size for signature private key
+            pq_sig_public = pq_sig_private[:32] + os.urandom(32)
 
         public_keys = {
             'classical': classical_public_bytes,
