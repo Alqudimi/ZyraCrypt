@@ -1261,3 +1261,41 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   dilithium5 alias, and one dead `keygen()` branch behind an always-true
   `hasattr` (noted for the next dev round; safe to remove). No PyPI
   upload (3/3 owns releases).
+- **2026-12-25 (docs & release round 3/3)** — Released **2.11.0**
+  (minor: the pending `--password-stdin` feature + the degraded-mode
+  placeholder-signature fix from the earlier rounds) and, hours later,
+  **2.11.1** (patch) after the docs sweep surfaced a real functional bug.
+  Both releases built with twine and uploaded **directly** this session —
+  `upload.pypi.org` was reachable again after the TCP-blocked rounds of
+  2026-12-23/24 (the tag + Release → publish.yml fallback stays the
+  documented backup); GitHub Releases 496451829 (v2.11.0) and 496472780
+  (v2.11.1) point at the tags, and publish.yml ran idempotently on top.
+  **The docs sweep paid for itself:** re-running the docs/05 signing
+  example against the installed package exposed that hybrid signatures
+  could never verify at security levels 192/256 —
+  `generate_hybrid_signature_keypair` hardcoded P-256 (64-byte blob)
+  while `hybrid_verify` deserialises against the level's curve (P-384 /
+  48-byte coords at 192, P-521 / 66 at 256). Fixed: the classical
+  signature key now uses the level curve with matching coordinate
+  sizes, and `algorithm_info['classical']` names the real curve. 10 new
+  tests in `tests/test_hybrid_signature_levels_2026_12_25.py`. The new
+  tests also caught a state leak: the constructor shared a *reference*
+  to the `SECURITY_LEVELS` entry, so tuning one engine's curve rewired
+  every engine from that level — each engine now gets a
+  `dataclasses.replace` copy. Docs: docs/05 security-level table now
+  reports the engine's actual ML-KEM configuration (the old
+  Kyber512/768/1024 table never matched the code) plus a new
+  degraded-mode section (RuntimeError ladder, quantcrypt fallback,
+  `fallback` simulation semantics, degraded signature guarantees);
+  docs/07 requirement note corrected from liboqs to pqcrypto/quantcrypt,
+  signature level-curve contract + `hybrid_sign` return type fixed.
+  Verified green this round: README block sweep 5/5 (now run in a
+  scratch cwd — the README's `report.pdf` demo block used to litter the
+  repo root; `.gitignore` gained the artifact patterns), docs/03 block
+  verified, docs/16 password-input examples re-run literally (file
+  round trips, mutual exclusion exit 2, closed stdin exit 2, empty line
+  exit 2, wrong password exit 1). Suite **1066 passed + 6 skipped**
+  (1043 + 12 fallback tests from the quality round + 11 new here);
+  ruff, mypy, black gates clean. pillow CVE-2026-137940 watch item
+  stands: upstream still ships 13.0.0 as the latest release, so the
+  stego floor bump remains queued.
