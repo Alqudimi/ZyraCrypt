@@ -1345,3 +1345,11 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   (feature → minor at the next release round); no PyPI upload (3/3 owns
   releases). Stale external PRs #1-#3 triaged with a rebase request
   (pre-2.1 layout, conflicting with the single-package restructuring).
+  **Watch item added this round:** quantcrypt pulls `orjson` transitively
+  (dev-only; ZyraCrypt never imports it) and its latest release 3.13.0
+  carries 8 unfixed advisories (PYSEC-2026-4403/4404/4405/4406 — JSON
+  codec heap overflow + key-cache issues). Every orjson >= 3.5.0 is
+  affected and quantcrypt requires >= 3.10.0, so no pin dodges them;
+  ZyraCrypt exercises none of the affected surfaces (no orjson calls in
+  the package). The Security workflow ignores exactly those four IDs with
+  justification — remove them when upstream ships a fix.

@@ -61,7 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backend. `quantcrypt>=1.0.0` (linux) joins the dev extra so CI exercises
   the real backend; 9 new tests in
   `tests/test_quantcrypt_backend_2026_12_25.py` (real ML-KEM/ML-DSA
-  end-to-end + legacy/modern stub spellings).
+  end-to-end + legacy/modern stub spellings). Watch item: quantcrypt pulls
+  `orjson` transitively (dev-only, unused by ZyraCrypt) whose latest
+  release 3.13.0 carries 8 unfixed advisories (PYSEC-2026-4403/4404/4405/
+  4406) — no version pin dodges them, so the Security workflow ignores
+  exactly those four IDs with justification until upstream ships a fix.
 - Dead-path cleanup in the hybrid engine (queued by the 2026-12-25 quality
   round): the `keygen()` fallback branch behind an always-true `hasattr` on
   the DSS adapter is removed, as are the redundant `hasattr` probes on
