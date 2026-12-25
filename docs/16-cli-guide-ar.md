@@ -24,13 +24,14 @@ zyracrypt 2.9.0
 4. [encrypt-text / decrypt-text](#encrypt-text--decrypt-text)
 5. [keygen — توليد مفتاح](#keygen--توليد-مفتاح)
 6. [generate-password](#generate-password)
-7. [hash — بصمات الملفات](#hash--بصمات-الملفات)
-8. [benchmark — إنتاجية التشفير](#benchmark--إنتاجية-التشفير)
-9. [info — القدرات](#info--القدرات)
-10. [doctor — تشخيص البيئة](#doctor--تشخيص-البيئة)
-11. [أكواد الخروج](#أكواد-الخروج)
-12. [وصفات للسكربتات](#وصفات-للسكربتات)
-13. [حل مشاكل واجهة الأوامر](#حل-مشاكل-واجهة-الأوامر)
+7. [التوقيع الهجين — hybrid-keygen / sign / verify](#التوقيع-الهجين--hybrid-keygen--sign--verify)
+8. [hash — بصمات الملفات](#hash--بصمات-الملفات)
+9. [benchmark — إنتاجية التشفير](#benchmark--إنتاجية-التشفير)
+10. [info — القدرات](#info--القدرات)
+11. [doctor — تشخيص البيئة](#doctor--تشخيص-البيئة)
+12. [أكواد الخروج](#أكواد-الخروج)
+13. [وصفات للسكربتات](#وصفات-للسكربتات)
+14. [حل مشاكل واجهة الأوامر](#حل-مشاكل-واجهة-الأوامر)
 
 ---
 
@@ -123,6 +124,72 @@ mSsjvsD_G1VqclSly6p8T7w2xZ4n6r8v
 
 الحروف تأتي من أبجدية آمنة للروابط (A–Z a–z 0–9 `-` `_`)، فكلمة المرور
 آمنة في الروابط ومعظم ملفات الإعداد.
+
+## التوقيع الهجين — `hybrid-keygen` و`sign` و`verify`
+
+منذ 2.12.0 أصبحت واجهة حفظ أزواج مفاتيح التوقيع تجعل التوقيع الهجين
+(ECDSA الكلاسيكي + ML-DSA المقاوم للكم) عمليًا من طرف إلى طرف عبر سطر
+الأوامر. النصف الخاص يعيش في حزمة مشفّرة بعبارة مرور (أذونات 0600،
+AES-256-GCM تحت مفتاح مشتق بـ scrypt، ويُضمن 0600 حتى عند إعادة الكتابة)،
+والنصف العام يذهب إلى مستند JSON تشاركه مع المتحققين. لا حاجة لأي باكند
+PQC: بدون liboqs/pqcrypto/quantcrypt يستخدم المحرك التوقيع البديل الموثّق
+في الوضع المتدهور (`backend: fallback`)، وتتحقق التواقيع بالطريقة نفسها
+على أي جهاز يملك المستند العام والإصدار نفسه من المحرك.
+
+### hybrid-keygen
+
+```console
+$ zyracrypt hybrid-keygen --bundle signer.zck -p "عبارة مرور المفاتيح"
+Signing keypair bundle -> signer.zck (encrypted, mode 0600)
+Public keys document -> signer.zck.pub.json (share this with verifiers)
+Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: fallback
+```
+
+| الخيار | المعنى |
+|---|---|
+| `--level {128,192,256}` | مستوى الأمان بالبت (الافتراضي 128 — يحدد منحنى ECDSA P-256/P-384/P-521) |
+| `--bundle PATH` | مسار حزمة المفاتيح المشفّرة الناتجة (الافتراضي `signer.zck`) |
+| `--public-out PATH` | مسار مستند المفاتيح العامة JSON (الافتراضي `<bundle>.pub.json`) |
+| خيارات كلمة المرور | الاصطلاح نفسه: `-p` أو `--password-stdin` أو إدخال مخفي |
+
+### sign
+
+```console
+$ zyracrypt sign report.pdf --bundle signer.zck -p "عبارة مرور المفاتيح"
+Signed 'report.pdf' -> report.pdf.sig.json
+```
+
+`--sig` يتجاوز المسار الافتراضي لمستند التوقيع. المستند يضمّن اسم الملف
+وحجمه وبصمة SHA-256 للفحص البشري — لكن التحقق يجري دائمًا على **بايتات
+الملف الفعلية**، فتغيير الاسم أو المكان لا يضر بينما التعديل لا يمر.
+تواقيع ECDSA عشوائية: توقيع الملف نفسه مرتين ينتج مستندين مختلفين وكلاهما
+صالح.
+
+### verify
+
+```console
+$ zyracrypt verify report.pdf --public signer.zck.pub.json
+VALID — hybrid signature over 'report.pdf' verifies
+$ echo $?
+0
+
+$ zyracrypt verify tampered.pdf --public signer.zck.pub.json
+INVALID — hybrid signature over 'tampered.pdf' does not verify
+$ echo $?
+1
+```
+
+`--public` إلزامي (خطأ استخدام برمز `2` عند غيابه)؛ و`--sig` يتجاوز المسار
+الافتراضي. التحقق مغلق الفشل: ملف معدّل أو مستند توقيع فاسد أو مشوّه أو
+مفتاح عام أجنبي أو ملف مفقود — كلها تعطي `INVALID` أو `Error` برمز خروج
+`1`، ولا تتبع خطأ أبدًا ولا VALID كاذب أبدًا.
+
+**وصفة سكربت** — تحقق قبل المعالجة وأجهض عند الفشل:
+
+```console
+$ zyracrypt verify "$artifact" --public "$pubkey" \
+    || { echo "التوقيع غير صالح، إجهاض" >&2; exit 1; }
+```
 
 ## hash — بصمات الملفات
 

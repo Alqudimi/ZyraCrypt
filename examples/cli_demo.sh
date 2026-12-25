@@ -33,6 +33,20 @@ zyracrypt doctor | tail -8
 zyracrypt doctor --json | python3 -c "import json, sys; report = json.load(sys.stdin); sys.exit(0 if report['status'] == 'ok' else 1)"
 echo "environment status: ok"
 
+echo "== hybrid signing: keygen / sign / verify =="
+HP="key-passphrase-demo"
+zyracrypt hybrid-keygen --bundle signer.zck --public-out signer.pub.json -p "$HP"
+zyracrypt sign demo.txt --bundle signer.zck -p "$HP"
+zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json
+cp demo.txt demo.orig                  # snapshot the untampered file
+echo "payload" >> demo.txt             # tamper
+if zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json 2>/dev/null; then
+  echo "ERROR: tampered file should not verify"; exit 1
+else
+  echo "tampering rejected as expected ✔"
+fi
+mv demo.orig demo.txt                  # restore the untampered file
+
 echo "== wrong password fails safely =="
 if zyracrypt decrypt demo.txt.zc -p "wrong-password" 2>/dev/null; then
   echo "ERROR: should have failed"; exit 1

@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Hybrid signing from the terminal** (development round, 2026-12-26):
+  three new CLI subcommands complete the signing story that 2.12.0's
+  keypair-persistence API started. `zyracrypt hybrid-keygen --level
+  {128,192,256} --bundle signer.zck [--public-out PATH]` generates a hybrid
+  signing keypair, stores the private half in a passphrase-encrypted bundle
+  (mode 0600 — also enforced on overwrite) and writes the public half to a
+  shareable JSON document that names the classical curve, the PQ scheme and
+  the backend. `zyracrypt sign FILE --bundle signer.zck` loads the bundle
+  and signs the file's ACTUAL bytes into a self-describing signature
+  document (`<file>.sig.json`) that embeds the file name, size and SHA-256
+  digest; ECDSA randomization means signing the same file twice yields two
+  different, both-valid documents. `zyracrypt verify FILE --public
+  signer.zck.pub.json [--sig PATH]` runs the engine's fail-closed
+  `hybrid_verify` over the real file bytes and exits 0 with VALID only for
+  unmodified data — modified files, tampered/malformed signature documents,
+  foreign public keys and missing files all exit 1 with INVALID/Error,
+  usage errors exit 2; verification is level-agnostic (2.12.0) and works
+  without any PQC backend via the documented degraded-mode placeholder
+  (`backend: fallback`). Passphrases follow the existing `-p` /
+  `--password-stdin` / hidden-prompt contract. The cli.py module docstring
+  gained a subprocess doctest of the full keygen -> sign -> verify -> tamper
+  flow; 21 new tests in `tests/test_cli_hybrid_signing_2026_12_26.py` cover
+  every happy and failure path; docs/16 (EN + AR) gained the Hybrid signing
+  section (and its TOC the entry), docs/07 names the new commands, both
+  READMEs' CLI rows mention hybrid sign & verify, and examples/cli_demo.sh
+  walks through keygen/sign/verify/tamper-rejection. Suite now 1170 passed
+  + 7 skipped.
+
 ### Fixed
 - Two test-suite contract violations that broke the publish workflow's
   minimal-env gate (found by the 2026-12-26 docs & release round while

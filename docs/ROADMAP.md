@@ -30,6 +30,8 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 - [x] 🟠 `SimpleCrypt.encrypt_stream(reader, writer)` convenience wrapper on top of streaming (done 2026-12-14: `encrypt_stream(reader, writer, *, algorithm=None, chunk_size=None)` + `decrypt_stream(reader, writer)` on `SimpleCrypt` — delegates to `StreamingEncryption.from_password` with the instance's password, so streams are ZCS v1 messages with a fresh scrypt key per stream and independently authenticated chunks; failures surface as SimpleCrypt's usual `WrongPasswordError`/`CorruptedDataError` (mirroring `decrypt_bytes`), non-stream arguments raise a clear `TypeError`; 17 tests in `tests/test_simplecrypt_streaming.py` covering BytesIO/file-handle round trips, both algorithms, multi-chunk and empty inputs, non-seekable readers, cross-compatibility with the module API, wrong password/tamper/truncation/garbage/arg-type failures; docs/07 entries, streaming section in docs/17 EN+AR, README/README_AR Everyone-API rows, streaming demo added to examples/file_encryption.py)
 - [x] 🟢 Fernet-compatible envelope (interoperate with `cryptography.fernet`) (done 2026-12-15: `FernetEnvelope` in `zyracrypt/fernet_compat.py`, exported as `zyracrypt.FernetEnvelope` — every operation delegated to `cryptography.fernet.Fernet` so tokens are genuine and interoperable in both directions; adds scrypt `key_from_password` returning key + salt, raw 32-byte key material acceptance, and a timezone-aware `extract_timestamp`; failure semantics intentionally identical to Fernet (`cryptography.fernet.InvalidToken`); 40 tests in `tests/test_fernet_compat.py` incl. a self-validated backdated-token TTL fixture; docs/07 section, README/README_AR rows, `examples/fernet_interop.py`)
 
+- [x] 🟠 Hybrid signing from the terminal: `zyracrypt hybrid-keygen` / `sign` / `verify` wrapping the 2.12.0 keypair-persistence API in CLI subcommands (done 2026-12-26: `hybrid-keygen --level {128,192,256} --bundle signer.zck [--public-out PATH]` stores the private half in a passphrase-encrypted 0600 bundle and publishes the public half as JSON naming curve/scheme/backend; `sign` signs the file's actual bytes into a self-describing `<file>.sig.json` with name/size/SHA-256 metadata; `verify --public ...` is fail-closed over the real bytes — exit 0/VALID only for unmodified files, INVALID/Error + exit 1 for tampered files, tampered or malformed signature documents, foreign public keys and missing files, exit 2 for usage errors; passphrases reuse the `-p`/`--password-stdin`/prompt contract; verification is level-agnostic and backend-free via the degraded-mode placeholder; cli.py doctest walks the full keygen→sign→verify→tamper flow; 21 tests in `tests/test_cli_hybrid_signing_2026_12_26.py`; docs/16 EN+AR section, docs/07, README rows, cli_demo.sh walkthrough; suite 1170 passed + 7 skipped)
+
 ## Week 3 — quality, security & docs depth
 
 - [x] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings (done 2026-12-16: `.github/workflows/security.yml` — weekly cron Mondays 03:00 UTC + `workflow_dispatch` + push on workflow/pyproject/`zyracrypt/**` paths; `pip-audit` over the full `.[dev]` tree (clean) and `bandit` over `zyracrypt/` via new `[tool.bandit]` config with report artifacts; all 17 findings fixed rather than suppressed — 1 high: Flask demo `debug=True`; 6 medium: `0.0.0.0` bind → `127.0.0.1`, hardcoded `/tmp` log path → `tempfile.gettempdir()`, 2× ECB → AES-GCM with fresh nonces, 2× stdlib-XML parsing → `defusedxml` (new runtime dep); 9 low: 3× try/except/pass → `contextlib.suppress`, 1× assert → `ValueError`, 4× justified inline `# nosec B105` on algorithm-identifier enums; pinned by `tests/test_security_gate.py`)
@@ -1449,3 +1451,32 @@ reproduction venv mirroring publish.yml exactly: 947 passed + 29 skipped,
 7 skipped. publish.yml was re-triggered via `workflow_dispatch` on main to
 leave a green publish run for the release; CHANGELOG Unreleased documents
 the fix.
+
+### 2026-12-26 06:00 — development round (1/3): hybrid signing reaches the CLI
+
+Read AGENTS.md, pulled main (up to date at a726065). No unchecked ROADMAP
+items existed, and the standing triage task had real work waiting: three
+open pull requests from August 2026 (#1 test-coverage claim of "18 passing
+tests", #2 package-refactoring claim of "collection of scripts", #3 missing
+tests/ directory) all described the pre-2.1.0 layout and were closed with a
+detailed comment each — the restructure they proposed shipped months ago
+(single zyracrypt package, tests/ wired via testpaths, 1,149 tests, ~98%
+coverage, ruff/black/mypy CI gates), and the authors are invited to rebase
+anything still missing. The round's development item (new ROADMAP entry,
+Week 2): hybrid signing from the terminal — `zyracrypt hybrid-keygen` /
+`sign` / `verify` wrapping 2.12.0's keypair-persistence API. keygen stores
+the private half in a passphrase-encrypted 0600 bundle and publishes the
+public half as JSON (curve/scheme/backend named); sign produces a
+self-describing signature document over the file's actual bytes; verify is
+fail-closed over the real bytes (VALID+exit 0 only unmodified; tampered
+files/documents, foreign keys and missing files give INVALID/Error + exit
+1; usage errors exit 2). Verification is level-agnostic and works without
+any PQC backend (degraded-mode placeholder). The cli.py docstring gained a
+subprocess doctest of the whole flow; 21 new tests (happy + every failure
+path) take the suite to 1170 passed + 7 skipped; ruff, black (3 gated
+files) and mypy (59 modules) all clean. Docs: docs/16 EN+AR gained a Hybrid
+signing section (TOC renumbered 1–14), docs/07 names the commands, both
+READMEs' CLI rows updated, examples/cli_demo.sh walks keygen → sign →
+verify → tamper-rejection → wrong-passphrase rejection (executed green).
+CHANGELOG Unreleased gained the Added entry. No PyPI upload (3/3 owns
+releases).

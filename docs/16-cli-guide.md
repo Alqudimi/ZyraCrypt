@@ -24,13 +24,14 @@ zyracrypt 2.9.0
 4. [encrypt-text / decrypt-text](#encrypt-text--decrypt-text)
 5. [keygen — generate a key](#keygen--generate-a-key)
 6. [generate-password](#generate-password)
-7. [hash — file digests](#hash--file-digests)
-8. [benchmark — cipher throughput](#benchmark--cipher-throughput)
-9. [info — capabilities](#info--capabilities)
-10. [doctor — environment diagnostics](#doctor--environment-diagnostics)
-11. [Exit codes](#exit-codes)
-12. [Scripting recipes](#scripting-recipes)
-13. [Troubleshooting the CLI](#troubleshooting-the-cli)
+7. [Hybrid signing — hybrid-keygen / sign / verify](#hybrid-signing--hybrid-keygen-sign-verify)
+8. [hash — file digests](#hash--file-digests)
+9. [benchmark — cipher throughput](#benchmark--cipher-throughput)
+10. [info — capabilities](#info--capabilities)
+11. [doctor — environment diagnostics](#doctor--environment-diagnostics)
+12. [Exit codes](#exit-codes)
+13. [Scripting recipes](#scripting-recipes)
+14. [Troubleshooting the CLI](#troubleshooting-the-cli)
 
 ---
 
@@ -122,6 +123,75 @@ mSsjvsD_G1VqclSly6p8T7w2xZ4n6r8v
 
 Characters come from a URL-safe alphabet (A–Z a–z 0–9 `-` `_`), so the
 password is safe in URLs and most config files.
+
+## Hybrid signing — `hybrid-keygen`, `sign`, `verify`
+
+Since 2.12.0 the signing-keypair persistence API makes hybrid signatures
+(classical ECDSA + post-quantum ML-DSA) usable end to end from the terminal.
+The private half lives in a passphrase-encrypted bundle (mode 0600,
+AES-256-GCM under an scrypt-derived key, tightened to 0600 on overwrite
+too); the public half goes into a JSON document you share with verifiers.
+No PQC backend is required: without liboqs/pqcrypto/quantcrypt the engine
+uses the documented degraded-mode placeholder (`backend: fallback`), and
+signatures still verify the same way on any machine holding the public
+document and the same engine version.
+
+### hybrid-keygen
+
+```console
+$ zyracrypt hybrid-keygen --bundle signer.zck -p "key passphrase"
+Signing keypair bundle -> signer.zck (encrypted, mode 0600)
+Public keys document -> signer.zck.pub.json (share this with verifiers)
+Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: fallback
+```
+
+| Option | Meaning |
+|---|---|
+| `--level {128,192,256}` | security level in bits (default 128 — picks the ECDSA curve P-256/P-384/P-521) |
+| `--bundle PATH` | encrypted keypair bundle output (default `signer.zck`) |
+| `--public-out PATH` | public-keys JSON output (default `<bundle>.pub.json`) |
+| password options | the same `-p` / `--password-stdin` / prompt contract as the encryption commands |
+
+### sign
+
+```console
+$ zyracrypt sign report.pdf --bundle signer.zck -p "key passphrase"
+Signed 'report.pdf' -> report.pdf.sig.json
+```
+
+`--sig` overrides the default signature-document path. The document embeds
+the file name, size and SHA-256 digest for human inspection — but
+verification always runs over the **actual file bytes**, so renaming or
+moving the file is harmless while modifying it is not. ECDSA signatures are
+randomized: signing the same file twice yields two different, both-valid
+documents.
+
+### verify
+
+```console
+$ zyracrypt verify report.pdf --public signer.zck.pub.json
+VALID — hybrid signature over 'report.pdf' verifies
+$ echo $?
+0
+
+$ zyracrypt verify tampered.pdf --public signer.zck.pub.json
+INVALID — hybrid signature over 'tampered.pdf' does not verify
+$ echo $?
+1
+```
+
+`--public` is required (usage error `2` when missing); `--sig` overrides
+the default path. Verification is fail-closed: a modified file, a tampered
+or malformed signature document, a foreign public key and missing files all
+report `INVALID` or `Error` with exit `1` — never a traceback and never a
+false VALID.
+
+**Script recipe** — verify before processing, abort on failure:
+
+```console
+$ zyracrypt verify "$artifact" --public "$pubkey" \
+    || { echo "signature invalid, aborting" >&2; exit 1; }
+```
 
 ## hash — file digests
 

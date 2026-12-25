@@ -16,6 +16,9 @@ Examples::
     zyracrypt generate-password --length 32             # random password
     zyracrypt hash file.bin                             # SHA-256 digest
     zyracrypt benchmark                                 # AES vs ChaCha throughput
+    zyracrypt hybrid-keygen --bundle signer.zck -p pw   # encrypted signing keypair
+    zyracrypt sign report.pdf --bundle signer.zck -p pw # hybrid signature document
+    zyracrypt verify report.pdf --public signer.zck.pub.json
     zyracrypt info                                      # version + features
     zyracrypt doctor                                    # environment diagnostics
     zyracrypt doctor --json                             # machine-readable report
@@ -111,17 +114,54 @@ healthy installation; its ``--json`` variant is machine-readable:
     >>> import json as _json
     >>> _json.loads(doc_json.stdout)["status"]
     'ok'
+
+Hybrid signing works end to end from the terminal: ``hybrid-keygen`` writes
+an encrypted signing-keypair bundle plus a shareable public-keys document,
+``sign`` produces a JSON signature document over a file's bytes, and
+``verify`` exits 0 with VALID only for unmodified files (tampering is
+rejected, never crashed on):
+
+    >>> import pathlib, tempfile
+    >>> with tempfile.TemporaryDirectory() as work:
+    ...     kg = subprocess.run(
+    ...         cli + ["hybrid-keygen", "--bundle", f"{work}/signer.zck", "-p", "hp"],
+    ...         capture_output=True, text=True, env=env,
+    ...     )
+    ...     doc = pathlib.Path(work) / "doc.txt"
+    ...     _ = doc.write_bytes(b"payload")
+    ...     sg = subprocess.run(
+    ...         cli + ["sign", str(doc), "--bundle", f"{work}/signer.zck", "-p", "hp"],
+    ...         capture_output=True, text=True, env=env,
+    ...     )
+    ...     vf = subprocess.run(
+    ...         cli + ["verify", str(doc), "--public", f"{work}/signer.zck.pub.json"],
+    ...         capture_output=True, text=True, env=env,
+    ...     )
+    ...     _ = doc.write_bytes(b"payload!")
+    ...     bad = subprocess.run(
+    ...         cli + ["verify", str(doc), "--public", f"{work}/signer.zck.pub.json"],
+    ...         capture_output=True, text=True, env=env,
+    ...     )
+    >>> kg.returncode, sg.returncode
+    (0, 0)
+    >>> vf.returncode, "VALID" in vf.stdout
+    (0, True)
+    >>> bad.returncode, "INVALID" in bad.stdout
+    (1, True)
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import getpass
 import hashlib
 import json
+import os
 import secrets
 import sys
 import time
+from pathlib import Path
 from typing import Any, NoReturn
 
 import zyracrypt
@@ -134,6 +174,11 @@ _HASH_ALGOS = ("sha256", "sha512", "sha384", "sha1", "md5", "blake2b", "blake2s"
 
 _BENCHMARK_MAX_SIZE = 1 << 30  # keep buffers at or below 1 GiB
 _BENCHMARK_MAX_ITERATIONS = 1_000_000
+
+_HYBRID_LEVELS = (128, 192, 256)
+_PUBLIC_KEYS_FORMAT = "zyracrypt-hybrid-public-keys"
+_SIGNATURE_FORMAT = "zyracrypt-hybrid-signature"
+_HYBRID_FORMAT_VERSION = 1
 
 
 def _prompt_password() -> str:
@@ -217,8 +262,6 @@ def _cmd_decrypt_text(args: argparse.Namespace) -> int:
 def _cmd_keygen(args: argparse.Namespace) -> int:
     key = secrets.token_bytes(args.bytes)
     if args.base64:
-        import base64
-
         print(base64.b64encode(key).decode("ascii"))
     else:
         print(key.hex())
@@ -228,6 +271,227 @@ def _cmd_keygen(args: argparse.Namespace) -> int:
 def _cmd_generate_password(args: argparse.Namespace) -> int:
     print(SimpleCrypt.generate_password(length=args.length))
     return 0
+
+
+# ---------------------------------------------------------------------------
+# Hybrid signing: hybrid-keygen / sign / verify
+# ---------------------------------------------------------------------------
+
+
+def _b64e(data: bytes) -> str:
+    """Encode raw key/signature bytes as ASCII base64 for JSON documents."""
+    return base64.b64encode(data).decode("ascii")
+
+
+def _b64d(text: str) -> bytes:
+    """Decode base64 text back to raw bytes (strict, whitespace rejected)."""
+    return base64.b64decode(text, validate=True)
+
+
+def _load_public_keys_document(path: str) -> tuple[dict[str, Any], int]:
+    r"""Load the public-keys JSON document written by ``hybrid-keygen``.
+
+    Args:
+        path: Path to a ``*.pub.json`` document.
+
+    Returns:
+        The public-keys dict restored to the engine's shape
+        (``classical``/``pq`` bytes plus ``algorithm_info``) and the
+        security level the keypair was generated at.
+
+    Raises:
+        FileNotFoundError: If the document does not exist.
+        ValueError: If it is not valid JSON, carries the wrong format
+            marker or version, or is missing key material.
+    """
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    if not isinstance(doc, dict) or doc.get("format") != _PUBLIC_KEYS_FORMAT:
+        raise ValueError(f"'{path}' is not a ZyraCrypt hybrid public-keys document")
+    if doc.get("version") != _HYBRID_FORMAT_VERSION:
+        raise ValueError(f"unsupported public-keys document version: {doc.get('version')!r}")
+    keys = doc.get("keys")
+    if not isinstance(keys, dict) or "classical" not in keys or "pq" not in keys:
+        raise ValueError(f"public-keys document '{path}' is missing key material")
+    public_keys: dict[str, Any] = {
+        "classical": _b64d(keys["classical"]),
+        "pq": _b64d(keys["pq"]),
+    }
+    info = keys.get("algorithm_info")
+    if isinstance(info, dict):
+        public_keys["algorithm_info"] = dict(info)
+    level = doc.get("level", 128)
+    if not isinstance(level, int) or level not in _HYBRID_LEVELS:
+        raise ValueError(f"public-keys document '{path}' has an invalid level: {level!r}")
+    return public_keys, level
+
+
+def _load_signature_document(path: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    r"""Load and validate the signature JSON document written by ``sign``.
+
+    Args:
+        path: Path to a ``*.sig.json`` document.
+
+    Returns:
+        The full document (``file``, ``size``, ``sha256`` metadata) and the
+        signatures dict restored to the engine's shape.
+
+    Raises:
+        FileNotFoundError: If the document does not exist.
+        ValueError: If it is not valid JSON, carries the wrong format
+            marker or version, or is missing signature material.
+    """
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    if not isinstance(doc, dict) or doc.get("format") != _SIGNATURE_FORMAT:
+        raise ValueError(f"'{path}' is not a ZyraCrypt hybrid signature document")
+    if doc.get("version") != _HYBRID_FORMAT_VERSION:
+        raise ValueError(f"unsupported signature document version: {doc.get('version')!r}")
+    raw = doc.get("signatures")
+    if not isinstance(raw, dict) or "classical" not in raw or "pq" not in raw:
+        raise ValueError(f"signature document '{path}' is missing signature material")
+    signatures: dict[str, Any] = {
+        "classical": _b64d(raw["classical"]),
+        "pq": _b64d(raw["pq"]),
+    }
+    info = raw.get("algorithm_info")
+    if isinstance(info, dict):
+        signatures["algorithm_info"] = dict(info)
+    return doc, signatures
+
+
+def _cmd_hybrid_keygen(args: argparse.Namespace) -> int:
+    """Generate a hybrid signing keypair, persist it, publish its public half.
+
+    The private half goes into a passphrase-encrypted bundle (mode 0600,
+    AES-256-GCM under an scrypt-derived key); the public half goes into a
+    plain JSON document that verifiers can hold. The passphrase follows the
+    same ``-p`` / ``--password-stdin`` / prompt contract as the encryption
+    commands.
+    """
+    from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
+        HybridPQCEngine,
+        save_hybrid_signature_keypair,
+    )
+
+    passphrase = _get_password(args)
+    public_out = args.public_out or f"{args.bundle}.pub.json"
+    engine = HybridPQCEngine(security_level=args.level)
+    public_keys, private_keys = engine.generate_hybrid_signature_keypair()
+    try:
+        save_hybrid_signature_keypair(args.bundle, public_keys, private_keys, passphrase)
+    except OSError as exc:
+        print(f"Error: cannot write keypair bundle: {exc}", file=sys.stderr)
+        return 1
+    public_doc = {
+        "format": _PUBLIC_KEYS_FORMAT,
+        "version": _HYBRID_FORMAT_VERSION,
+        "level": args.level,
+        "keys": {
+            "classical": _b64e(public_keys["classical"]),
+            "pq": _b64e(public_keys["pq"]),
+            "algorithm_info": public_keys["algorithm_info"],
+        },
+    }
+    try:
+        with open(public_out, "w", encoding="utf-8") as f:
+            json.dump(public_doc, f, indent=2)
+            f.write("\n")
+    except OSError as exc:
+        print(f"Error: cannot write public-keys document: {exc}", file=sys.stderr)
+        return 1
+    info = public_keys["algorithm_info"]
+    print(f"Signing keypair bundle -> {args.bundle} (encrypted, mode 0600)")
+    print(f"Public keys document -> {public_out} (share this with verifiers)")
+    print(
+        f"Security level: {args.level} | classical: {info['classical']} "
+        f"| PQ: {info['pq']} | backend: {info['library']}"
+    )
+    return 0
+
+
+def _cmd_sign(args: argparse.Namespace) -> int:
+    """Sign a file with the hybrid keypair stored in an encrypted bundle.
+
+    The signature document embeds the file name, size and SHA-256 digest
+    for human inspection; verification always runs over the actual file
+    bytes, so a renamed or moved file still verifies while a modified one
+    cannot.
+    """
+    from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
+        HybridPQCEngine,
+        load_hybrid_signature_keypair,
+    )
+
+    passphrase = _get_password(args)
+    sig_path = args.sig or f"{args.file}.sig.json"
+    try:
+        message = Path(args.file).read_bytes()
+    except OSError as exc:
+        print(f"Error: cannot read input file '{args.file}': {exc}", file=sys.stderr)
+        return 1
+    try:
+        _, private_keys = load_hybrid_signature_keypair(args.bundle, passphrase)
+    except OSError as exc:
+        print(f"Error: cannot read keypair bundle: {exc}", file=sys.stderr)
+        return 1
+    engine = HybridPQCEngine(security_level=128)
+    signatures = engine.hybrid_sign(private_keys, message)
+    sig_doc = {
+        "format": _SIGNATURE_FORMAT,
+        "version": _HYBRID_FORMAT_VERSION,
+        "file": os.path.basename(args.file),
+        "size": len(message),
+        "sha256": hashlib.sha256(message).hexdigest(),
+        "signatures": {
+            "classical": _b64e(signatures["classical"]),
+            "pq": _b64e(signatures["pq"]),
+            "algorithm_info": signatures["algorithm_info"],
+        },
+    }
+    try:
+        with open(sig_path, "w", encoding="utf-8") as f:
+            json.dump(sig_doc, f, indent=2)
+            f.write("\n")
+    except OSError as exc:
+        print(f"Error: cannot write signature document: {exc}", file=sys.stderr)
+        return 1
+    print(f"Signed '{args.file}' -> {sig_path}")
+    return 0
+
+
+def _cmd_verify(args: argparse.Namespace) -> int:
+    """Verify a file against a hybrid signature document; never fails open.
+
+    Verification runs over the actual file bytes with the engine's
+    fail-closed ``hybrid_verify`` — any structural damage, wrong public
+    key, tampered file or tampered signature reports INVALID with exit
+    code 1 instead of crashing.
+    """
+    from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+
+    sig_path = args.sig or f"{args.file}.sig.json"
+    try:
+        message = Path(args.file).read_bytes()
+    except OSError as exc:
+        print(f"Error: cannot read input file '{args.file}': {exc}", file=sys.stderr)
+        return 1
+    try:
+        public_keys, _level = _load_public_keys_document(args.public)
+        doc, signatures = _load_signature_document(sig_path)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    digest = hashlib.sha256(message).hexdigest()
+    if doc.get("sha256") is not None and doc.get("sha256") != digest:
+        print(f"INVALID — '{args.file}' does not match the digest recorded in {sig_path}")
+        return 1
+    engine = HybridPQCEngine(security_level=128)
+    if engine.hybrid_verify(public_keys, message, signatures):
+        print(f"VALID — hybrid signature over '{args.file}' verifies")
+        return 0
+    print(f"INVALID — hybrid signature over '{args.file}' does not verify")
+    return 1
 
 
 def _cmd_hash(args: argparse.Namespace) -> int:
@@ -432,6 +696,59 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("generate-password", help="generate a strong password")
     p.add_argument("--length", "-l", type=int, default=24, help="password length (default 24)")
     p.set_defaults(func=_cmd_generate_password)
+
+    p = sub.add_parser(
+        "hybrid-keygen",
+        help="generate a hybrid signing keypair (encrypted bundle + public JSON)",
+    )
+    p.add_argument(
+        "--level",
+        type=int,
+        default=128,
+        choices=list(_HYBRID_LEVELS),
+        help="security level in bits (default 128)",
+    )
+    p.add_argument(
+        "--bundle",
+        default="signer.zck",
+        help="output keypair bundle path (default signer.zck)",
+    )
+    p.add_argument(
+        "--public-out",
+        default=None,
+        help="output public-keys JSON path (default <bundle>.pub.json)",
+    )
+    add_password(p)
+    p.set_defaults(func=_cmd_hybrid_keygen)
+
+    p = sub.add_parser("sign", help="sign a file with the hybrid keypair from a bundle")
+    p.add_argument("file", help="file to sign")
+    p.add_argument(
+        "--bundle",
+        default="signer.zck",
+        help="encrypted signing-keypair bundle (default signer.zck)",
+    )
+    p.add_argument(
+        "--sig",
+        default=None,
+        help="signature document path (default <file>.sig.json)",
+    )
+    add_password(p)
+    p.set_defaults(func=_cmd_sign)
+
+    p = sub.add_parser("verify", help="verify a hybrid signature over a file (exit 0 = valid)")
+    p.add_argument("file", help="the signed file")
+    p.add_argument(
+        "--sig",
+        default=None,
+        help="signature document path (default <file>.sig.json)",
+    )
+    p.add_argument(
+        "--public",
+        required=True,
+        help="public-keys JSON document produced by hybrid-keygen",
+    )
+    p.set_defaults(func=_cmd_verify)
 
     p = sub.add_parser("hash", help="compute a file hash")
     p.add_argument("file", help="file to hash")
