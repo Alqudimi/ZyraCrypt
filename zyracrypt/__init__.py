@@ -36,7 +36,7 @@ Example usage (the classic way - full control):
 For more information, see: https://github.com/Alqudimi/ZyraCrypt
 """
 
-__version__ = "2.11.1"
+__version__ = "2.12.0"
 __author__ = "Abdulaziz Mohammed Alqudimi"
 __author_email__ = "abodx1234freey@gmail.com"
 __license__ = "MIT"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.12.0] — 2026-12-26
+
 ### Added
 - **Hybrid signature keypair persistence**
   (`zyracrypt.advanced_features.hybrid_pqc_enhanced`):
