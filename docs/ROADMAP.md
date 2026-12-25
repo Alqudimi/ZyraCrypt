@@ -1353,3 +1353,51 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   ZyraCrypt exercises none of the affected surfaces (no orjson calls in
   the package). The Security workflow ignores exactly those four IDs with
   justification — remove them when upstream ships a fix.
+- **2026-12-26 (testing & quality round 2/3)** — Full-suite regression green
+  on the first run (**1117 passed + 6 skipped**; pre-round baseline after
+  pulling the 2.11.1 + quantcrypt-backend work), ruff/mypy clean, CI-gated
+  black files clean. Security re-audit of the last five commits (signing-key
+  persistence bundle, quantcrypt adapters, security.yml orjson exemptions)
+  with focus on input lengths, key management and sensitive-data flow:
+  bundle parsing validates magic/version/minimum length before slicing,
+  GCM auth failure maps to `WrongPasswordError`, EC reconstruction keeps
+  `cryptography`'s point validation hostile-input-safe, sign/verify are
+  fail-closed. **One concrete gap found and fixed:** `save_hybrid_signature_keypair`
+  relied on `os.open`'s mode argument, which applies only on CREATE —
+  re-saving over an existing wider-permission bundle (e.g. 0644 from an
+  older tool) silently kept it wide while holding private key material.
+  The save path now `os.fchmod`s to 0600 before writing (same pattern the
+  integrity-protected audit log already used), with explicit fd-ownership
+  handling so a failed `fdopen`/write never double-closes or masks the
+  original error. pip-audit: maintenance-sandbox hits (gradio/jupyter/vtk/
+  tornado families) confirmed as sandbox toolchain; the authoritative run
+  is a pip-audit inside a clean venv holding only the built wheel's runtime
+  face — **zero advisories** (cryptography 51.0.1, PyNaCl 1.6.2,
+  argon2-cffi 25.1.0, defusedxml 0.7.1). Watch items re-checked upstream:
+  pillow still tops out at 13.0.0 (CVE-2026-137940 unfixed) and orjson at
+  3.13.0 (PYSEC-2026-4403/4404/4405/4406 unfixed) — existing justified
+  ignores stay. Real-user smoke of the freshly built 2.11.1 wheel in a
+  clean venv: **15/15 PASS** (import+version, SimpleCrypt text/file
+  roundtrips incl. `WrongPasswordError`, CLI `encrypt`/`decrypt` file and
+  `encrypt-text`/`decrypt-text`, all four `examples/*.py`). Coverage round
+  targeted the lowest modules (core cryptography was already 100%):
+  `advanced_features/pqc_cryptography.py` **38% → 99%** via a fake-`oqs`
+  backend exercising every wrapper body (KEM/signature roundtrips,
+  verify-exception collapse, algorithm listings) plus the hybrid
+  encrypt/decrypt glue on REAL AES-GCM (full-length and <32-byte secret
+  key derivation, IV/tag/ciphertext slicing, custom symmetric ciphers,
+  tamper → `InvalidTag`), with a real-liboqs roundtrip auto-skip;
+  `advanced_features/security_hardening.py` **90% → 100%** (lockout expiry
+  clearing state, remaining-lockout query, failure-rate and
+  unusual-duration anomalies, audit-log blank/malformed/missing-file
+  verification, write-failure fd cleanup, swallowed handler exceptions,
+  critical-IP blocking, `validate_input` error path);
+  `post_quantum_cryptography` package init **56% → 100%** (ImportError
+  branch via a `None`-shadowed submodule reload, `is_pqc_available` in
+  both states) and its placeholder unit **89% → 100%** (`simulate_qkd`,
+  dummy KEM surface). 32 new tests in
+  `tests/test_quality_round_2026_12_26.py`; suite now **1149 passed +
+  7 skipped**, TOTAL coverage **96% → 98%**. CHANGELOG Unreleased gained
+  a Fixed bullet (bundle overwrite permissions) and a Security entry;
+  docs/05 persistence section wording now states the 0600 guarantee holds
+  on overwrite too. No PyPI upload (3/3 owns releases).

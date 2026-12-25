@@ -766,8 +766,8 @@ def save_hybrid_signature_keypair(
     ``load_hybrid_signature_keypair`` reconstructs the public keys, the
     private keys AND the live classical object ``hybrid_sign`` needs. The
     payload is sealed with scrypt (n=2**14, r=8, p=1) + AES-256-GCM under a
-    fresh salt and nonce, and the file is created with mode 0600 (the bundle
-    contains secret key material).
+    fresh salt and nonce, and the file is created (or overwritten) with
+    owner-only mode 0600 (the bundle contains secret key material).
 
     Args:
         path: Destination file path (overwritten if it exists).
@@ -828,8 +828,18 @@ def save_hybrid_signature_keypair(
     blob = _KEY_BUNDLE_MAGIC + bytes([_KEY_BUNDLE_VERSION]) + salt + nonce + ciphertext
 
     fd = os.open(os.fspath(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "wb") as handle:
-        handle.write(blob)
+    try:
+        # os.open's mode argument applies only on CREATE; on OVERWRITE the
+        # pre-existing permissions survive, so an earlier 0644 (or wider)
+        # bundle would stay world-readable after a re-save. Tighten explicitly.
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            fd = -1  # ownership transferred to the file object
+            handle.write(blob)
+    except BaseException:
+        if fd >= 0:
+            os.close(fd)
+        raise
 
 
 def load_hybrid_signature_keypair(

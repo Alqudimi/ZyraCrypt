@@ -72,6 +72,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `pq_dss` in `hybrid_sign`/`hybrid_verify` — spelling differences resolve
   inside the adapters, and spy tests pin that the engine drives the uniform
   `generate_keypair`/`sign`/`verify` surface only.
+- **Saved hybrid key bundles are now forced to 0600 on overwrite too**
+  (testing & quality round, 2026-12-26). `save_hybrid_signature_keypair`
+  relied on `os.open`'s mode argument, which only applies when the file is
+  CREATED — re-saving over an existing bundle created by an older tool or
+  with wider permissions left those wider permissions in place, silently
+  contradicting the "mode 0600" guarantee while the file holds private key
+  material. The save path now calls `os.fchmod(fd, 0o600)` before writing
+  (the same tightening the integrity-protected audit log already applied),
+  with correct fd ownership handling so a failed `fdopen`/`write` never
+  closes an fd twice or masks the original error. Found by the new
+  coverage round: 32 tests in `tests/test_quality_round_2026_12_26.py`
+  cover the overwrite tightening (fresh-create and over-a-0644-file),
+  fd-cleanup failure paths, and lift `pqc_cryptography` 38%→99%
+  (fake-backend wrapper glue + real-AES-GCM hybrid encrypt/decrypt paths:
+  full-length and <32-byte shared-secret key derivation, IV/tag/slicing,
+  custom symmetric ciphers, tamper rejection), `security_hardening`
+  90%→100% (lockout expiry, anomaly detection, audit-log verification
+  edge cases, handler-exception swallowing, critical-IP blocking,
+  validate_input error path) and the `post_quantum_cryptography` package
+  56–89%→100% (ImportError branch of the package init, `is_pqc_available`
+  in both states, `simulate_qkd`, placeholder KEM surface). Real-liboqs
+  hybrid roundtrip auto-skips without the backend. Suite now 1149 passed +
+  7 skipped; TOTAL coverage 96%→98%.
+
+### Security
+- Re-audited the last five commits' changes (hybrid signing-key
+  persistence, quantcrypt adapters, security-workflow exemptions) with an
+  adversarial eye on input lengths, key management and sensitive-data
+  flow: bundle parsing validates magic/version/minimum length before
+  slicing, AES-GCM authentication failure maps to `WrongPasswordError`
+  (fail-closed), EC key reconstruction keeps `cryptography`'s point
+  validation on the hostile path, and sign/verify stay fail-closed booleans
+  (quality round, 2026-12-26). The one concrete gap found — overwrite
+  permissions on saved key bundles — is fixed above. `pip-audit` on a
+  clean install of the zyracrypt wheel reports **zero advisories** on the
+  runtime dependency face (cryptography 51.0.1, PyNaCl 1.6.2,
+  argon2-cffi 25.1.0, defusedxml 0.7.1). Watch items unchanged:
+  pillow 13.0.0 remains the latest release (CVE-2026-137940 still without
+  an upstream fix; ZyraCrypt does not exercise ImageMath) and orjson
+  3.13.0 remains unfixed (PYSEC-2026-4403/4404/4405/4406, dev-only via
+  quantcrypt, justified ignores in the Security workflow stay).
 
 ## [2.11.1] — 2026-12-25
 
