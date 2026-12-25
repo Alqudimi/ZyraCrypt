@@ -31,6 +31,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import importlib
+import importlib.util
 import os
 import stat
 import sys
@@ -500,6 +501,25 @@ class TestHardeningManager:
 # ---------------------------------------------------------------------------
 
 
+def _hybrid_backend_available() -> bool:
+    """True when HybridPQCEngine can find a real PQC library to bind.
+
+    The engine raises ``RuntimeError`` when none of liboqs/pqcrypto/
+    quantcrypt is importable, so these real-engine tests must skip in
+    minimal environments (e.g. the publish workflow's bare
+    ``pip install -e .``) instead of failing there.
+    """
+    return (
+        OQS_AVAILABLE
+        or importlib.util.find_spec("pqcrypto") is not None
+        or importlib.util.find_spec("quantcrypt") is not None
+    )
+
+
+@pytest.mark.skipif(
+    not _hybrid_backend_available(),
+    reason="requires a real PQC backend (liboqs/pqcrypto/quantcrypt)",
+)
 class TestKeyBundleOverwritePermissions:
     @staticmethod
     def _keypair(level: int = 128) -> tuple[dict[str, Any], dict[str, Any]]:

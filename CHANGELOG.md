@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Two test-suite contract violations that broke the publish workflow's
+  minimal-env gate (found by the 2026-12-26 docs & release round while
+  publish.yml ran on the v2.12.0 release): `TestMypyGateRejectsBadCode`
+  skipped on `shutil.which("mypy")` but invoked `python -m mypy`, so a
+  machine with the mypy CLI on PATH but no mypy module in the running
+  interpreter (fresh GitHub runner images, bare `pip install -e .`
+  environments) ran the tests and failed them — the guard now checks
+  `importlib.util.find_spec("mypy")`, matching the actual invocation;
+  and the bundle-overwrite tests built real `HybridPQCEngine` instances
+  without a backend guard, raising `RuntimeError` in environments with
+  no liboqs/pqcrypto/quantcrypt — now skipped there like the sibling
+  PQC tests. Bare-env suite: 947 passed + 29 skipped (was 7 FAILED);
+  dev-env suite unchanged at 1149 passed + 7 skipped.
 ### Docs
 - Docs & release round, 2026-12-26 (v2.12.0 published to PyPI in the
   same session). Every README and docs example re-executed against the

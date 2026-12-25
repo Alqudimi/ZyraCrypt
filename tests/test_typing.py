@@ -15,7 +15,7 @@ Pins the 2026-12-20 typing round:
 from __future__ import annotations
 
 import ast
-import shutil
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -146,7 +146,8 @@ class TestAnnotationCompleteness:
 # ---------------------------------------------------------------------------
 
 pytestmark_mypy = pytest.mark.skipif(
-    shutil.which("mypy") is None, reason="mypy not installed in this environment"
+    importlib.util.find_spec("mypy") is None,
+    reason="mypy not installed in this environment",
 )
 
 
