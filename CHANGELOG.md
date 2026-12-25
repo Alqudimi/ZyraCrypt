@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs
+- Docs & release round, 2026-12-26 (v2.12.0 published to PyPI in the
+  same session). Every README and docs example re-executed against the
+  installed package: 9/9 PASS (SimpleCrypt text/bytes/file, the
+  EncryptionFramework and wrapped-DEK quickstarts, docs/05 cross-level
+  verification, the persistence example incl. the 0600-on-overwrite
+  claim, its error semantics, and all four examples/ scripts). New
+  runnable example `examples/hybrid_signing_persistence.py` (save,
+  reload, re-sign, level-agnostic verify, wrong-passphrase rejection,
+  overwrite-permission tightening) with rows in the README/README_AR
+  feature matrix and examples lists; docs/07's persistence entry now
+  states the 0600 guarantee holds on overwrite and links the example;
+  docs/05 links it too.
+
+
 ## [2.12.0] — 2026-12-26
 
 ### Added

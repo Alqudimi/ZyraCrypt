@@ -1401,3 +1401,29 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
   a Fixed bullet (bundle overwrite permissions) and a Security entry;
   docs/05 persistence section wording now states the 0600 guarantee holds
   on overwrite too. No PyPI upload (3/3 owns releases).
+
+### 2026-12-26 — docs & release round (3/3): v2.12.0 published
+
+Read AGENTS.md, pulled main (up to date at 2c103d6), full pytest green
+(**1149 passed + 7 skipped**). Release review against PyPI (latest 2.11.1):
+four unreleased commits worth a version — the hybrid signing-keypair
+persistence feature, the real-quantcrypt-backend fix, the dead-path cleanup
+and the 0600-on-overwrite tightening — so **2.12.0** (minor, feature rule)
+was bumped in pyproject.toml + `__init__.py`, the Unreleased CHANGELOG
+section was dated 2026-12-26, and `chore(release): v2.12.0` (4c3bd71) was
+pushed. `python -m build` produced the sdist + wheel; **twine upload to
+PyPI succeeded directly this time** (the earlier upload.pypi.org block did
+not reproduce) and the PyPI JSON API confirmed `2.12.0` as the latest
+version. Tag `v2.12.0` pushed; GitHub Release created via the API
+(release id 497592335) with the full Added/Fixed/Security/Quality notes;
+publish.yml ran on the release (idempotent skip as designed) and CI is
+green on main. Docs accuracy work: every README and docs/05 example was
+re-executed against the installed package — **9/9 PASS**, including the
+persistence example's 0600-on-overwrite claim and its error semantics, and
+all four examples/ scripts. Docs expansion (rule 5: docs are part of the
+feature): new runnable example `examples/hybrid_signing_persistence.py`
+(ruff + black clean), README/README_AR feature-matrix and examples-list
+rows for hybrid signing-keypair persistence + level-agnostic verification,
+docs/07 persistence entry now states the 0600 guarantee holds on overwrite
+and links the example, docs/05 links it too. CHANGELOG Unreleased gained a
+Docs entry. No new ROADMAP work items were opened (all 26 checked).
