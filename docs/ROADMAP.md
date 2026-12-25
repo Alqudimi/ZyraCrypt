@@ -1427,3 +1427,25 @@ rows for hybrid signing-keypair persistence + level-agnostic verification,
 docs/07 persistence entry now states the 0600 guarantee holds on overwrite
 and links the example, docs/05 links it too. CHANGELOG Unreleased gained a
 Docs entry. No new ROADMAP work items were opened (all 26 checked).
+
+**Addendum — publish-gate repair (same round, ~30 min later).** The
+release-event run of publish.yml on v2.12.0 FAILED at its "Run test suite
+first" step while the direct twine upload had already succeeded — the
+release itself was never at risk (PyPI showed 2.12.0 within a minute, and
+the workflow's upload step is skipped for existing versions anyway). Root
+causes, both pre-existing contract violations that the minimal publish
+environment finally exposed: `tests/test_typing.py` skipped its mypy-gate
+tests on `shutil.which("mypy")` yet invoked `python -m mypy`, and the
+refreshed ubuntu-latest runner image now ships a mypy CLI on PATH — so the
+guard stopped skipping and the module invocation failed inside the bare
+venv; and the 2026-12-26 quality round's bundle-overwrite tests built real
+`HybridPQCEngine` instances without a backend guard, raising RuntimeError
+in an environment with no liboqs/pqcrypto/quantcrypt. Fixed in 7d0f199
+(`test:`): the mypy guard now checks `importlib.util.find_spec("mypy")`
+(matching the actual `python -m mypy` invocation) and the overwrite class
+skips without a real PQC backend like its sibling PQC tests. Verified in a
+reproduction venv mirroring publish.yml exactly: 947 passed + 29 skipped,
+0 failures (was 7 FAILED); the full dev env is unchanged at 1149 passed +
+7 skipped. publish.yml was re-triggered via `workflow_dispatch` on main to
+leave a green publish run for the release; CHANGELOG Unreleased documents
+the fix.
