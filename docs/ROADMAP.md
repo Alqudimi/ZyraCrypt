@@ -1517,3 +1517,38 @@ group_e2e_api.py to 99% (only `app.run()` — unrunnable in a test —
 remains); suite 1214 passed + 7 skipped, total uncovered lines 167 -> 104.
 CHANGELOG Unreleased gained Fixed/Tests/Security entries. No PyPI upload
 (3/3 owns releases).
+
+### 2026-12-27 02:00 — docs & release round (3/3): v2.13.0 published, docs re-verified to 13/13
+
+Read AGENTS.md, pulled main (up to date at 1dfc661 — the 2/3 round's
+publish-gate guards + coverage round; the 1/3 round's CLI hybrid-signing
+feature had landed as cf26239). Changes since the 2.12.0 release: one
+feature commit (terminal hybrid signing), one test/quality commit, docs
+commits — a minor bump is warranted. Released 2.13.0 by the book: version
+bumped in pyproject.toml and zyracrypt/__init__.py together, CHANGELOG
+Unreleased converted to [2.13.0] — 2026-12-27, full suite green before
+anything moved (1214 passed + 7 skipped, exactly the 2/3 round's baseline;
+ruff and the three black-gated files clean), sdist+wheel built (metadata
+checked: 2.13.0, Requires-Python >=3.10), twine upload succeeded, PyPI
+JSON polled until info.version == 2.13.0, main + annotated tag v2.13.0
+pushed, GitHub Release created via API (id 498713588) — publish.yml then
+ran on the release event and completed successfully (idempotent upload
+skipped, as designed), with CI and the Security workflow green on the
+release commit.
+
+Docs expansion: a 13-check verification script re-ran every README/docs
+example against the released package — the nine 2.12.0 checks plus the new
+CLI signing surface: examples/cli_demo.sh end to end, all five examples/
+*.py, and a docs/16-keyed CLI walkthrough proving each documented claim on
+real output (0600 on the bundle, randomized double-sign both-valid,
+rename-is-harmless, tamper/foreign-key/missing-arg exit codes 1/1/2, and
+the signature-document anatomy field by field: format, version,
+basename-only file, size, sha256, signatures.classical/pq, algorithm_info).
+13/13 PASS. Depth added: docs/16 EN + AR gained "The signature document" /
+"تشريح مستند التوقيع" — the verified field map, the public-material-only
+property (algorithm_info never steers verification), and measured sizes
+(~6.5 KB signature document, ~3.7 KB public-keys document at level 128).
+Feature-documentation completeness for 2.13.0: guide (docs/16 EN+AR) +
+example (examples/cli_demo.sh + README/README_AR rows) + API reference
+(docs/07) all present and re-validated. CHANGELOG gained an Unreleased
+Docs entry. No code changes this round; suite untouched at 1214 + 7.

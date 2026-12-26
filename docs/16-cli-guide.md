@@ -166,6 +166,31 @@ moving the file is harmless while modifying it is not. ECDSA signatures are
 randomized: signing the same file twice yields two different, both-valid
 documents.
 
+### The signature document (`<file>.sig.json`)
+
+A self-describing JSON document. Field map (verified against 2.13.0 output):
+
+| Field | Meaning |
+|---|---|
+| `format` | literal `"zyracrypt-hybrid-signature"` — identifies the document type |
+| `version` | document format version (currently `1`) |
+| `file` | the signer's view of the file name — **basename only, never a full path** |
+| `size` | signed payload size in bytes |
+| `sha256` | SHA-256 digest of the exact bytes signed, for human inspection |
+| `signatures.classical` | base64 ECDSA signature over the file bytes |
+| `signatures.pq` | base64 ML-DSA signature over the file bytes |
+| `signatures.algorithm_info` | what actually signed: `classical`, `pq` and `library` names |
+
+Two properties follow from this design. The document carries only public
+material — sharing it leaks nothing beyond what the public-keys document
+already exposes, and the `algorithm_info` block is informational only
+(verification never steers by it). And the embedded name/size/digest are
+for human inspection, not trust: `verify` re-derives everything from the
+actual bytes, so a renamed file still verifies while any byte flip in the
+file does not. The PQ signature dominates the size — at level 128 a
+signature document is roughly 6.5 KB regardless of how small the signed
+file is, and the public-keys document is around 3.7 KB.
+
 ### verify
 
 ```console

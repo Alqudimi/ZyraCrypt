@@ -5,6 +5,28 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Docs
+- Docs & release round, 2026-12-27 (v2.13.0 published to PyPI in the same
+  session). Every README/docs example re-executed against the released
+  package: 13/13 PASS — the nine 2.12.0 checks (SimpleCrypt text/bytes/
+  file, EncryptionFramework, wrapped-DEK envelope, docs/05 cross-level
+  verification, the 0600-on-overwrite claim, error semantics, docs/07
+  persistence, algorithm_info fields, the examples/ scripts) plus the
+  2.13.0 additions: all five examples/*.py and examples/cli_demo.sh end to
+  end, and a CLI signing walkthrough keyed to docs/16's claims — keygen
+  (0600 verified), sign, verify, the randomized double-sign claim (two
+  different, both-valid documents), the rename-is-harmless claim, tamper
+  -> INVALID exit 1, foreign public key -> exit 1, missing --public ->
+  usage exit 2, and the signature-document JSON anatomy matched field by
+  field against real output. docs/16 (EN + AR) gained "The signature
+  document" / "تشريح مستند التوقيع": the verified field map (format,
+  version, basename-only file, size, sha256, classical/pq signatures,
+  algorithm_info), the public-material-only property (algorithm_info never
+  steers verification), and measured sizes (~6.5 KB signature document,
+  ~3.7 KB public-keys document at level 128).
+
 ## [2.13.0] — 2026-12-27
 
 ### Added
