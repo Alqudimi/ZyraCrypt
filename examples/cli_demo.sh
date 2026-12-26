@@ -38,6 +38,9 @@ HP="key-passphrase-demo"
 zyracrypt hybrid-keygen --bundle signer.zck --public-out signer.pub.json -p "$HP"
 zyracrypt sign demo.txt --bundle signer.zck -p "$HP"
 zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json
+zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json --json \
+  | python3 -c "import json, sys; v = json.load(sys.stdin); sys.exit(0 if v['valid'] is True else 1)"
+echo "json verdict: valid"
 cp demo.txt demo.orig                  # snapshot the untampered file
 echo "payload" >> demo.txt             # tamper
 if zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json 2>/dev/null; then
@@ -45,6 +48,11 @@ if zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json 2>
 else
   echo "tampering rejected as expected ✔"
 fi
+# verify exits 1 for the tampered file BY DESIGN; neutralize its exit code
+# inside the pipe (pipefail) while the verdict JSON still flows to python
+{ zyracrypt verify demo.txt --sig demo.txt.sig.json --public signer.pub.json --json 2>/dev/null || true; } \
+  | python3 -c "import json, sys; v = json.load(sys.stdin); sys.exit(0 if v['valid'] is False else 1)"
+echo "json verdict: fail-closed ✔"
 mv demo.orig demo.txt                  # restore the untampered file
 
 echo "== wrong password fails safely =="

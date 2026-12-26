@@ -381,7 +381,10 @@ def _cmd_hybrid_keygen(args: argparse.Namespace) -> int:
     try:
         save_hybrid_signature_keypair(args.bundle, public_keys, private_keys, passphrase)
     except OSError as exc:
-        print(f"Error: cannot write keypair bundle: {exc}", file=sys.stderr)
+        if getattr(args, "json", False):
+            print(json.dumps({"error": f"cannot write keypair bundle: {exc}"}), file=sys.stderr)
+        else:
+            print(f"Error: cannot write keypair bundle: {exc}", file=sys.stderr)
         return 1
     public_doc = {
         "format": _PUBLIC_KEYS_FORMAT,
@@ -398,9 +401,30 @@ def _cmd_hybrid_keygen(args: argparse.Namespace) -> int:
             json.dump(public_doc, f, indent=2)
             f.write("\n")
     except OSError as exc:
-        print(f"Error: cannot write public-keys document: {exc}", file=sys.stderr)
+        if getattr(args, "json", False):
+            print(
+                json.dumps({"error": f"cannot write public-keys document: {exc}"}),
+                file=sys.stderr,
+            )
+        else:
+            print(f"Error: cannot write public-keys document: {exc}", file=sys.stderr)
         return 1
     info = public_keys["algorithm_info"]
+    if getattr(args, "json", False):
+        print(
+            json.dumps(
+                {
+                    "bundle": args.bundle,
+                    "public_keys": public_out,
+                    "level": args.level,
+                    "classical": info["classical"],
+                    "pq": info["pq"],
+                    "backend": info["library"],
+                },
+                indent=2,
+            )
+        )
+        return 0
     print(f"Signing keypair bundle -> {args.bundle} (encrypted, mode 0600)")
     print(f"Public keys document -> {public_out} (share this with verifiers)")
     print(
@@ -425,16 +449,34 @@ def _cmd_sign(args: argparse.Namespace) -> int:
 
     passphrase = _get_password(args)
     sig_path = args.sig or f"{args.file}.sig.json"
+    as_json = getattr(args, "json", False)
     try:
         message = Path(args.file).read_bytes()
     except OSError as exc:
-        print(f"Error: cannot read input file '{args.file}': {exc}", file=sys.stderr)
+        if as_json:
+            print(
+                json.dumps({"error": f"cannot read input file '{args.file}': {exc}"}),
+                file=sys.stderr,
+            )
+        else:
+            print(f"Error: cannot read input file '{args.file}': {exc}", file=sys.stderr)
         return 1
     try:
         _, private_keys = load_hybrid_signature_keypair(args.bundle, passphrase)
     except OSError as exc:
-        print(f"Error: cannot read keypair bundle: {exc}", file=sys.stderr)
+        if as_json:
+            print(json.dumps({"error": f"cannot read keypair bundle: {exc}"}), file=sys.stderr)
+        else:
+            print(f"Error: cannot read keypair bundle: {exc}", file=sys.stderr)
         return 1
+    except (WrongPasswordError, CorruptedDataError, ValueError) as exc:
+        if as_json:
+            print(
+                json.dumps({"error": f"cannot load keypair from bundle: {exc}"}),
+                file=sys.stderr,
+            )
+            return 1
+        raise
     engine = HybridPQCEngine(security_level=128)
     signatures = engine.hybrid_sign(private_keys, message)
     sig_doc = {
@@ -454,8 +496,24 @@ def _cmd_sign(args: argparse.Namespace) -> int:
             json.dump(sig_doc, f, indent=2)
             f.write("\n")
     except OSError as exc:
-        print(f"Error: cannot write signature document: {exc}", file=sys.stderr)
+        if as_json:
+            print(json.dumps({"error": f"cannot write signature document: {exc}"}), file=sys.stderr)
+        else:
+            print(f"Error: cannot write signature document: {exc}", file=sys.stderr)
         return 1
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "signed": args.file,
+                    "signature_document": sig_path,
+                    "size": len(message),
+                    "sha256": hashlib.sha256(message).hexdigest(),
+                },
+                indent=2,
+            )
+        )
+        return 0
     print(f"Signed '{args.file}' -> {sig_path}")
     return 0
 
@@ -466,30 +524,79 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     Verification runs over the actual file bytes with the engine's
     fail-closed ``hybrid_verify`` — any structural damage, wrong public
     key, tampered file or tampered signature reports INVALID with exit
-    code 1 instead of crashing.
+    code 1 instead of crashing. With ``--json`` a single verdict object is
+    printed to stdout for every exit-1 outcome (``valid: false`` with a
+    ``reason`` or ``error`` field), so scripts can parse one channel and
+    still rely on the exit code.
     """
     from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
     sig_path = args.sig or f"{args.file}.sig.json"
+    as_json = getattr(args, "json", False)
+
+    def invalid(**fields: Any) -> int:
+        """Emit the fail-closed verdict (JSON to stdout, text to stdout/stderr)."""
+        if as_json:
+            payload = {"valid": False, "file": args.file, **fields}
+            print(json.dumps(payload, indent=2))
+        return 1
+
     try:
         message = Path(args.file).read_bytes()
     except OSError as exc:
+        if as_json:
+            return invalid(error=f"cannot read input file '{args.file}': {exc}")
         print(f"Error: cannot read input file '{args.file}': {exc}", file=sys.stderr)
         return 1
     try:
         public_keys, _level = _load_public_keys_document(args.public)
         doc, signatures = _load_signature_document(sig_path)
     except ValueError as exc:
+        if as_json:
+            return invalid(error=str(exc))
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        # FileNotFoundError and friends: identical text to the main() net,
+        # but with --json the fail-closed verdict stays parseable.
+        if as_json:
+            return invalid(error=str(exc))
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     digest = hashlib.sha256(message).hexdigest()
     if doc.get("sha256") is not None and doc.get("sha256") != digest:
+        if as_json:
+            return invalid(
+                sha256=digest,
+                recorded_sha256=doc.get("sha256"),
+                reason="file does not match the digest recorded in the signature document",
+            )
         print(f"INVALID — '{args.file}' does not match the digest recorded in {sig_path}")
         return 1
     engine = HybridPQCEngine(security_level=128)
     if engine.hybrid_verify(public_keys, message, signatures):
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "valid": True,
+                        "file": args.file,
+                        "size": len(message),
+                        "sha256": digest,
+                        "algorithm": doc.get("signatures", {}).get("algorithm_info"),
+                        "sig_document": sig_path,
+                    },
+                    indent=2,
+                )
+            )
+            return 0
         print(f"VALID — hybrid signature over '{args.file}' verifies")
         return 0
+    if as_json:
+        return invalid(
+            sha256=digest,
+            reason="hybrid signature does not verify over the actual file bytes",
+        )
     print(f"INVALID — hybrid signature over '{args.file}' does not verify")
     return 1
 
@@ -718,6 +825,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="output public-keys JSON path (default <bundle>.pub.json)",
     )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="print machine-readable JSON instead of the human-readable report",
+    )
     add_password(p)
     p.set_defaults(func=_cmd_hybrid_keygen)
 
@@ -733,6 +845,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="signature document path (default <file>.sig.json)",
     )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="print machine-readable JSON instead of the human-readable line",
+    )
     add_password(p)
     p.set_defaults(func=_cmd_sign)
 
@@ -747,6 +864,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--public",
         required=True,
         help="public-keys JSON document produced by hybrid-keygen",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="print a machine-readable verdict object for every outcome",
     )
     p.set_defaults(func=_cmd_verify)
 

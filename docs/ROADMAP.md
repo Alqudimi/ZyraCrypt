@@ -32,6 +32,22 @@ Priority legend: 🔴 must · 🟠 should · 🟢 nice-to-have
 
 - [x] 🟠 Hybrid signing from the terminal: `zyracrypt hybrid-keygen` / `sign` / `verify` wrapping the 2.12.0 keypair-persistence API in CLI subcommands (done 2026-12-26: `hybrid-keygen --level {128,192,256} --bundle signer.zck [--public-out PATH]` stores the private half in a passphrase-encrypted 0600 bundle and publishes the public half as JSON naming curve/scheme/backend; `sign` signs the file's actual bytes into a self-describing `<file>.sig.json` with name/size/SHA-256 metadata; `verify --public ...` is fail-closed over the real bytes — exit 0/VALID only for unmodified files, INVALID/Error + exit 1 for tampered files, tampered or malformed signature documents, foreign public keys and missing files, exit 2 for usage errors; passphrases reuse the `-p`/`--password-stdin`/prompt contract; verification is level-agnostic and backend-free via the degraded-mode placeholder; cli.py doctest walks the full keygen→sign→verify→tamper flow; 21 tests in `tests/test_cli_hybrid_signing_2026_12_26.py`; docs/16 EN+AR section, docs/07, README rows, cli_demo.sh walkthrough; suite 1170 passed + 7 skipped)
 
+- [x] 🟠 Machine-readable JSON output for the signing commands: `--json` on
+  `hybrid-keygen` / `sign` / `verify` (done 2026-12-27: `hybrid-keygen --json`
+  prints one summary object (bundle, public document, level, classical/pq,
+  backend) instead of the three human lines; `sign --json` prints the signed
+  path, signature-document path, size and SHA-256; `verify --json` prints a
+  single verdict object for EVERY outcome — `{"valid": true, file, size,
+  sha256, algorithm, sig_document}` exit 0, `{"valid": false, ...}` with
+  `reason` (digest mismatch adds `recorded_sha256`) or `error` exit 1 — with
+  the documented exit codes 0/1/2 unchanged and human output untouched
+  without the flag; errors in JSON mode emit `{"error": "..."}` on stderr;
+  18 backend-guarded tests in `tests/test_cli_json_output_2026_12_27.py`
+  incl. text-mode-unchanged regressions and a JSON-driven end-to-end
+  pipeline; docs/16 EN+AR `--json` rows + JSON samples + verdict section
+  with jq recipe, docs/07, README/README_AR CLI rows, cli_demo.sh gains two
+  scripted verdict checks; suite 1232 passed + 7 skipped)
+
 ## Week 3 — quality, security & docs depth
 
 - [x] 🔴 Run `pip-audit` + `bandit` in CI (weekly scheduled job) and fix findings (done 2026-12-16: `.github/workflows/security.yml` — weekly cron Mondays 03:00 UTC + `workflow_dispatch` + push on workflow/pyproject/`zyracrypt/**` paths; `pip-audit` over the full `.[dev]` tree (clean) and `bandit` over `zyracrypt/` via new `[tool.bandit]` config with report artifacts; all 17 findings fixed rather than suppressed — 1 high: Flask demo `debug=True`; 6 medium: `0.0.0.0` bind → `127.0.0.1`, hardcoded `/tmp` log path → `tempfile.gettempdir()`, 2× ECB → AES-GCM with fresh nonces, 2× stdlib-XML parsing → `defusedxml` (new runtime dep); 9 low: 3× try/except/pass → `contextlib.suppress`, 1× assert → `ValueError`, 4× justified inline `# nosec B105` on algorithm-identifier enums; pinned by `tests/test_security_gate.py`)
@@ -1552,3 +1568,44 @@ Feature-documentation completeness for 2.13.0: guide (docs/16 EN+AR) +
 example (examples/cli_demo.sh + README/README_AR rows) + API reference
 (docs/07) all present and re-validated. CHANGELOG gained an Unreleased
 Docs entry. No code changes this round; suite untouched at 1214 + 7.
+
+### 2026-12-27 06:00 — development round (1/3): the signing commands learn --json
+
+Read AGENTS.md, pulled main (up to date at 0df5baf — the 3/3 round's v2.13.0
+docs commit). ROADMAP had no open items, so the round added a Week 2 entry
+and implemented it: machine-readable JSON output for the hybrid signing
+commands — the natural continuation of the terminal-signing story, following
+the `doctor --json` / `benchmark --json` pattern already in the CLI.
+
+Implementation (zyracrypt/cli.py): `--json` on hybrid-keygen (summary
+object: bundle, public document, level, classical/pq, backend), on sign
+(signed path, signature document, size, sha256) and on verify (a verdict
+object for EVERY outcome: valid true with file/size/sha256/algorithm/
+sig_document, valid false with reason or error; digest mismatch carries
+recorded_sha256). Design contract: exit codes stay exactly 0/1/2, human
+output is byte-for-byte unchanged without the flag, and JSON-mode errors go
+to stderr as {"error": "..."} — including the wrong-passphrase and
+missing-document paths that used to fall through to the main() net (caught
+locally now so the scripted channel stays parseable). No crypto or
+persistence code touched; purely an output-layer feature.
+
+Tests: 18 new in tests/test_cli_json_output_2026_12_27.py — happy paths for
+all three commands with field-by-field JSON assertions, failure paths
+(unwritable bundle/public/sig document, missing input, wrong passphrase —
+JSON on stderr with exit 1), every fail-closed verify outcome (tampered
+file with recorded_sha256, foreign public key, malformed signature
+document, non-JSON document, missing sig/public documents, missing input),
+text-mode-unchanged regressions for keygen and verify, and a JSON-driven
+keygen -> sign -> verify pipeline. All backend-guarded like the sibling
+signing tests (publish-gate lesson retained). Full suite: 1232 passed +
+7 skipped; ruff, black (3 gated files) and mypy (59 modules) clean.
+
+Docs: docs/16 EN+AR gained the --json option rows, JSON output samples and
+a "Machine-readable verdict" / "حكم قابل للبرمجة" section with both script
+recipes (plain exit-code gate and jq -e '.valid == true'); docs/07's CLI
+paragraph names the new flag and its contract; README + README_AR CLI rows
+mention it; examples/cli_demo.sh gained two scripted verdict checks (the
+tampered-file one needed a pipefail-aware `|| true` inside the pipe — verify
+exits 1 by design there, a useful scripting note now encoded in the demo).
+CHANGELOG Unreleased gained the Added entry. No PyPI upload (3/3 owns
+releases).

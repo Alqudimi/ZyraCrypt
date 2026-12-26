@@ -150,7 +150,22 @@ Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: fallback
 | `--level {128,192,256}` | security level in bits (default 128 — picks the ECDSA curve P-256/P-384/P-521) |
 | `--bundle PATH` | encrypted keypair bundle output (default `signer.zck`) |
 | `--public-out PATH` | public-keys JSON output (default `<bundle>.pub.json`) |
+| `--json` | print a machine-readable summary object (bundle, public document, level, algorithms, backend) instead of the three human lines |
 | password options | the same `-p` / `--password-stdin` / prompt contract as the encryption commands |
+
+With `--json` the same command prints exactly this shape (errors stay exit
+1 and emit `{"error": "..."}` on stderr):
+
+```json
+{
+  "bundle": "signer.zck",
+  "public_keys": "signer.zck.pub.json",
+  "level": 128,
+  "classical": "ECDSA-P256",
+  "pq": "ML-DSA-87",
+  "backend": "pqcrypto"
+}
+```
 
 ### sign
 
@@ -165,6 +180,18 @@ verification always runs over the **actual file bytes**, so renaming or
 moving the file is harmless while modifying it is not. ECDSA signatures are
 randomized: signing the same file twice yields two different, both-valid
 documents.
+
+With `--json` the success line is replaced by a structured summary (same
+exit code 0; errors emit `{"error": "..."}` on stderr with exit 1):
+
+```json
+{
+  "signed": "report.pdf",
+  "signature_document": "report.pdf.sig.json",
+  "size": 29,
+  "sha256": "338b10d81e0957497f20ff3d5b17a3fd5f4b10b6eb1e9f359e1ae3c9d6d6e9ea"
+}
+```
 
 ### The signature document (`<file>.sig.json`)
 
@@ -211,10 +238,67 @@ or malformed signature document, a foreign public key and missing files all
 report `INVALID` or `Error` with exit `1` — never a traceback and never a
 false VALID.
 
+### Machine-readable verdict — `verify --json`
+
+`--json` replaces the human verdict with a single JSON object on stdout for
+EVERY outcome, while the exit codes stay exactly as documented (0 valid,
+1 invalid/error, 2 usage). Scripts can parse one channel and still key on
+the exit code:
+
+```console
+$ zyracrypt verify report.pdf --public signer.zck.pub.json --json
+{
+  "valid": true,
+  "file": "report.pdf",
+  "size": 29,
+  "sha256": "338b10d8...",
+  "algorithm": {
+    "classical": "ECDSA-P256",
+    "library": "pqcrypto",
+    "pq": "ML-DSA-87"
+  },
+  "sig_document": "report.pdf.sig.json"
+}
+$ echo $?
+0
+```
+
+A tampered file (or any other fail-closed outcome — foreign key, malformed
+or missing documents, unreadable input) prints `valid: false` with the
+details and exits 1:
+
+```console
+$ zyracrypt verify tampered.pdf --public signer.zck.pub.json --json
+{
+  "valid": false,
+  "file": "tampered.pdf",
+  "sha256": "e2d96db6...",
+  "recorded_sha256": "63445948...",
+  "reason": "file does not match the digest recorded in the signature document"
+}
+$ echo $?
+1
+```
+
+`recorded_sha256` appears only on the digest-mismatch outcome; signature
+check failures carry `reason` only, and structural errors (unreadable file,
+malformed JSON, missing documents) carry `error`. The `algorithm` block is
+copied from the signature document for display and is never used to decide
+the verdict — verification always re-derives everything from the actual
+bytes.
+
 **Script recipe** — verify before processing, abort on failure:
 
 ```console
 $ zyracrypt verify "$artifact" --public "$pubkey" \
+    || { echo "signature invalid, aborting" >&2; exit 1; }
+```
+
+**Script recipe** — the same gate, machine-readable:
+
+```console
+$ zyracrypt verify "$artifact" --public "$pubkey" --json \
+    | jq -e '.valid == true' >/dev/null \
     || { echo "signature invalid, aborting" >&2; exit 1; }
 ```
 
@@ -386,6 +470,14 @@ zyracrypt doctor --json | jq -e '.status == "ok"' >/dev/null
 The JSON report is exactly the dict returned by
 `zyracrypt.doctor.collect_diagnostics()`, so scripts can inspect
 `self_tests`, `problems` and `warnings` directly.
+
+**Gate a deployment on a verified signature (JSON verdict):**
+
+```bash
+zyracrypt verify "$artifact" --public "$pubkey" --json \
+  | jq -e '.valid == true' >/dev/null \
+  || { echo "artifact signature invalid" >&2; exit 1; }
+```
 
 ## Troubleshooting the CLI
 

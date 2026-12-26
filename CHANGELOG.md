@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Machine-readable JSON output for the hybrid signing commands**
+  (development round, 2026-12-27): `zyracrypt hybrid-keygen`, `sign` and
+  `verify` now accept `--json`, following the established `doctor --json` /
+  `benchmark --json` pattern. `hybrid-keygen --json` prints one summary
+  object (bundle, public document, level, classical/pq algorithms, backend)
+  instead of the three human lines; `sign --json` prints the signed path,
+  signature-document path, size and SHA-256; `verify --json` prints a
+  single verdict object for EVERY outcome — `{"valid": true, file, size,
+  sha256, algorithm, sig_document}` with exit 0, `{"valid": false, ...}`
+  with a `reason` (digest mismatch carries `recorded_sha256`; signature
+  failures carry `reason` only) or `error` (unreadable input, malformed
+  JSON, missing documents) with exit 1 — while the documented exit codes
+  stay exactly 0/1/2, so scripts parse one channel and still key on the
+  exit code. Human-readable output is unchanged without the flag. Errors
+  in `--json` mode emit `{"error": "..."}` on stderr. 18 new tests in
+  `tests/test_cli_json_output_2026_12_27.py` (happy + every failure path +
+  text-mode-unchanged regression + a JSON-driven end-to-end pipeline),
+  backend-guarded like the sibling signing tests. docs/16 (EN + AR) gained
+  the `--json` rows, JSON samples and a `verify --json` verdict section
+  with a jq recipe; docs/07, both READMEs' CLI rows and
+  examples/cli_demo.sh (two new scripted verdict checks) updated. Suite
+  1232 passed + 7 skipped (was 1214 + 7).
+
 ### Docs
 - Docs & release round, 2026-12-27 (v2.13.0 published to PyPI in the same
   session). Every README/docs example re-executed against the released

@@ -150,7 +150,22 @@ Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: fallback
 | `--level {128,192,256}` | مستوى الأمان بالبت (الافتراضي 128 — يحدد منحنى ECDSA P-256/P-384/P-521) |
 | `--bundle PATH` | مسار حزمة المفاتيح المشفّرة الناتجة (الافتراضي `signer.zck`) |
 | `--public-out PATH` | مسار مستند المفاتيح العامة JSON (الافتراضي `<bundle>.pub.json`) |
+| `--json` | طباعة كائن ملخّص قابل للبرمجة (الحزمة، مستند المفاتيح العامة، المستوى، الخوارزميات، الباكند) بدل الأسطر البشرية الثلاثة |
 | خيارات كلمة المرور | الاصطلاح نفسه: `-p` أو `--password-stdin` أو إدخال مخفي |
+
+مع `--json` يطبع الأمر نفسه هذا الشكل بالضبط (الأخطاء تبقى برمز خروج 1
+وتُصدر `{"error": "..."}` على stderr):
+
+```json
+{
+  "bundle": "signer.zck",
+  "public_keys": "signer.zck.pub.json",
+  "level": 128,
+  "classical": "ECDSA-P256",
+  "pq": "ML-DSA-87",
+  "backend": "pqcrypto"
+}
+```
 
 ### sign
 
@@ -164,6 +179,18 @@ Signed 'report.pdf' -> report.pdf.sig.json
 الملف الفعلية**، فتغيير الاسم أو المكان لا يضر بينما التعديل لا يمر.
 تواقيع ECDSA عشوائية: توقيع الملف نفسه مرتين ينتج مستندين مختلفين وكلاهما
 صالح.
+
+مع `--json` يُستبدل سطر النجاح بملخّص مهيكل (رمز الخروج نفسه 0؛ والأخطاء
+تصدر `{"error": "..."}` على stderr برمز خروج 1):
+
+```json
+{
+  "signed": "report.pdf",
+  "signature_document": "report.pdf.sig.json",
+  "size": 29,
+  "sha256": "338b10d81e0957497f20ff3d5b17a3fd5f4b10b6eb1e9f359e1ae3c9d6d6e9ea"
+}
+```
 
 ### تشريح مستند التوقيع (`<file>.sig.json`)
 
@@ -208,10 +235,65 @@ $ echo $?
 مفتاح عام أجنبي أو ملف مفقود — كلها تعطي `INVALID` أو `Error` برمز خروج
 `1`، ولا تتبع خطأ أبدًا ولا VALID كاذب أبدًا.
 
+### حكم قابل للبرمجة — `verify --json`
+
+`--json` يستبدل الحكم البشري بكائن JSON واحد على stdout لكل النتائج، مع
+بقاء رموز الخروج كما هي موثقة تمامًا (0 صالح، 1 غير صالح/خطأ، 2 خطأ
+استخدام). يستطيع السكربت تحليل قناة واحدة مع الاعتماد على رمز الخروج:
+
+```console
+$ zyracrypt verify report.pdf --public signer.zck.pub.json --json
+{
+  "valid": true,
+  "file": "report.pdf",
+  "size": 29,
+  "sha256": "338b10d8...",
+  "algorithm": {
+    "classical": "ECDSA-P256",
+    "library": "pqcrypto",
+    "pq": "ML-DSA-87"
+  },
+  "sig_document": "report.pdf.sig.json"
+}
+$ echo $?
+0
+```
+
+الملف المعدّل (وكل نتيجة مغلقة الفشل الأخرى — مفتاح أجنبي، مستندات مشوّهة
+أو مفقودة، مدخلات غير قابلة للقراءة) يطبع `valid: false` مع التفاصيل ويخرج
+برمز 1:
+
+```console
+$ zyracrypt verify tampered.pdf --public signer.zck.pub.json --json
+{
+  "valid": false,
+  "file": "tampered.pdf",
+  "sha256": "e2d96db6...",
+  "recorded_sha256": "63445948...",
+  "reason": "الملف لا يطابق البصمة المسجّلة في مستند التوقيع"
+}
+$ echo $?
+1
+```
+
+`recorded_sha256` يظهر فقط في نتيجة عدم تطابق البصمة؛ وإخفاقات فحص
+التوقيع تحمل `reason` فقط، والأخطاء الهيكلية (ملف غير قابل للقراءة، JSON
+مشوّه، مستندات مفقودة) تحمل `error`. وكتلة `algorithm` منسوخة من مستند
+التوقيع للعرض فقط ولا تُستخدم أبدًا في الحكم — التحقق يعيد اشتقاق كل شيء
+من البايتات الفعلية.
+
 **وصفة سكربت** — تحقق قبل المعالجة وأجهض عند الفشل:
 
 ```console
 $ zyracrypt verify "$artifact" --public "$pubkey" \
+    || { echo "التوقيع غير صالح، إجهاض" >&2; exit 1; }
+```
+
+**وصفة سكربت** — البوابة نفسها قابلة للبرمجة:
+
+```console
+$ zyracrypt verify "$artifact" --public "$pubkey" --json \
+    | jq -e '.valid == true' >/dev/null \
     || { echo "التوقيع غير صالح، إجهاض" >&2; exit 1; }
 ```
 
