@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import importlib.util
 import io
 import json
 import stat
@@ -28,6 +29,20 @@ import pytest
 from zyracrypt.cli import main
 
 PWD = "signing-passphrase-2026"
+
+# Every command in this module builds a real hybrid signing keypair, which
+# needs a PQ backend. The publish gate runs a bare install (no quantcrypt /
+# pqcrypto / liboqs), so without this guard the next release round would
+# re-break the publish workflow exactly like the 2026-12-26 incident.
+_HYBRID_BACKEND_AVAILABLE = (
+    importlib.util.find_spec("oqs") is not None
+    or importlib.util.find_spec("pqcrypto") is not None
+    or importlib.util.find_spec("quantcrypt") is not None
+)
+_BACKEND_SKIP_REASON = (
+    "requires a real PQC backend (liboqs/pqcrypto/quantcrypt); "
+    "the publish gate runs a bare install without one"
+)
 
 
 def run(capsys, *argv: str) -> tuple[int, str, str]:
@@ -73,6 +88,7 @@ def _make_keypair(workspace, level: int = 128, password: str = PWD) -> None:
     assert rc == 0, err
 
 
+@pytest.mark.skipif(not _HYBRID_BACKEND_AVAILABLE, reason=_BACKEND_SKIP_REASON)
 class TestHybridKeygen:
     def test_keygen_writes_bundle_and_public_document(self, capsys, workspace):
         workspace["file"].write_bytes(b"data")
@@ -164,6 +180,7 @@ class TestHybridKeygen:
         assert bundle.is_file()
 
 
+@pytest.mark.skipif(not _HYBRID_BACKEND_AVAILABLE, reason=_BACKEND_SKIP_REASON)
 class TestSign:
     def test_sign_writes_signature_document(self, capsys, workspace):
         _make_keypair(workspace)
@@ -245,6 +262,7 @@ class TestSign:
         assert "cannot read input file" in err
 
 
+@pytest.mark.skipif(not _HYBRID_BACKEND_AVAILABLE, reason=_BACKEND_SKIP_REASON)
 class TestVerify:
     def test_verify_valid_signature(self, capsys, workspace):
         _make_keypair(workspace)
@@ -439,9 +457,7 @@ class TestVerify:
             PWD,
         )
         assert rc == 0, err
-        rc, _, err = run(
-            capsys, "sign", str(doc_file), "--bundle", str(bundle), "-p", PWD
-        )
+        rc, _, err = run(capsys, "sign", str(doc_file), "--bundle", str(bundle), "-p", PWD)
         assert rc == 0, err
         rc, out, err = run(
             capsys,
@@ -479,6 +495,7 @@ class TestVerify:
         assert excinfo.value.code == 2  # argparse: --public is required
 
 
+@pytest.mark.skipif(not _HYBRID_BACKEND_AVAILABLE, reason=_BACKEND_SKIP_REASON)
 class TestEndToEndWorkflow:
     def test_keygen_sign_verify_re_sign(self, capsys, workspace):
         """The full persistence story: sign, verify, re-sign from the bundle."""

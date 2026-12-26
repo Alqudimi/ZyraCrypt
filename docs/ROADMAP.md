@@ -1480,3 +1480,40 @@ READMEs' CLI rows updated, examples/cli_demo.sh walks keygen → sign →
 verify → tamper-rejection → wrong-passphrase rejection (executed green).
 CHANGELOG Unreleased gained the Added entry. No PyPI upload (3/3 owns
 releases).
+
+### 2026-12-27 00:00 — testing & quality round (2/3): publish-gate repair + coverage to 100% on five modules
+
+Read AGENTS.md, pulled main (up to date at cf26239 — the 1/3 round's CLI
+hybrid-signing feature). Full suite green on arrival: 1170 passed +
+7 skipped. Security review of the last five commits (the only code-bearing
+one is the CLI hybrid feature): clean — passwords follow the
+`-p`/`--password-stdin`/prompt contract, the private bundle stays
+encrypted 0600, documents carry only public material with strict base64,
+verify is fail-closed with every malformed-input branch exiting 1 via the
+`main()` handler net, `algorithm_info` never steers verification.
+pip-audit over the dependency tree: certifi PYSEC-2026-4320 resolved by
+upgrading to >= 2026.10.18 (tooling-only transitive dep); pillow
+CVE-2026-137940 still has no upstream fix (stego floor watch item
+unchanged). Real-user acceptance: `python -m build` sdist+wheel, wheel
+installed into a clean venv — import OK (2.12.0), SimpleCrypt text/bytes/
+file roundtrips incl. an Arabic payload and wrong-password rejection, CLI
+encrypt/decrypt, the full CLI hybrid keygen (0600 verified) -> sign ->
+verify -> tamper-reject flow (after installing the optional quantcrypt
+backend — PQ features stay opt-in by design), and all six examples/
+scripts green: 9/9.
+
+The round's headline find: the v2.12.0 release pushed unguarded
+backend-dependent tests AFTER publish.yml had last run, so the NEXT
+release would have broken the publish gate again — exactly the 7d0f199
+failure class. Two violations fixed preventively (test: commit): the 21
+tests in test_cli_hybrid_signing_2026_12_26.py and the cli.py docstring's
+keygen->sign->verify doctest case both need a real PQC backend and now
+skip without one, mirroring the established `_hybrid_backend_available`
+guard. Pre-validated in a fresh bare venv (`pip install -e . + pytest`):
+exit 0, zero failures, 30 targeted skips. Coverage round: 44 new tests in
+test_quality_round_2026_12_27.py lift cli.py, doctor.py,
+secure_enclave_mpc.py and white_box_cryptography.py to 100% and
+group_e2e_api.py to 99% (only `app.run()` — unrunnable in a test —
+remains); suite 1214 passed + 7 skipped, total uncovered lines 167 -> 104.
+CHANGELOG Unreleased gained Fixed/Tests/Security entries. No PyPI upload
+(3/3 owns releases).

@@ -37,6 +37,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   + 7 skipped.
 
 ### Fixed
+- Two further publish-gate contract violations, caught preventively by the
+  2026-12-27 testing & quality round BEFORE the next release could trip
+  them (the v2.12.0 release pushed the unguarded tests after publish.yml
+  had already run): the 21 tests in `tests/test_cli_hybrid_signing_2026_12_26.py`
+  build real hybrid signing keypairs through `HybridPQCEngine`, which
+  raises `RuntimeError` in the publish gate's bare install (no
+  liboqs/pqcrypto/quantcrypt) — the four test classes are now skipped
+  there with the same `_hybrid_backend_available` guard the PQC suite
+  uses; and the cli.py module docstring's keygen -> sign -> verify
+  subprocess doctest fails for the same reason — the `[cli]` case of
+  `tests/test_docstring_doctests.py` now carries the backend flag too
+  (the full-extras CI job still validates it). Verified in a fresh bare
+  venv (`pip install -e . + pytest`): exit 0, 30 targeted skips, zero
+  failures. Dev-env suite: 1214 passed + 7 skipped (44 new tests).
 - Two test-suite contract violations that broke the publish workflow's
   minimal-env gate (found by the 2026-12-26 docs & release round while
   publish.yml ran on the v2.12.0 release): `TestMypyGateRejectsBadCode`
@@ -63,6 +77,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   feature matrix and examples lists; docs/07's persistence entry now
   states the 0600 guarantee holds on overwrite and links the example;
   docs/05 links it too.
+
+### Tests
+- Coverage round (2026-12-27): 44 new tests in
+  `tests/test_quality_round_2026_12_27.py` close the gaps the full-suite
+  coverage report surfaced, focusing on the newest code and every
+  remaining sub-95% module. `zyracrypt/cli.py` 96% -> 100% (the hybrid
+  JSON document loaders' validation raises, the three OSError
+  write-failure paths of hybrid-keygen/sign, the benchmark's
+  wrong-plaintext self-check); `zyracrypt/doctor.py` 94% -> 100%
+  (unimportable-OpenSSL and version-probe failure branches, ChaCha20 and
+  ECDSA self-test failure reporting, the cryptography-unavailable problem
+  branch, missing-dependency warnings, both PQC branches of
+  format_diagnostics); `secure_enclave_mpc.py` 94% -> 100% (abstract
+  provider contract via a super-delegating stub, EnclaveCapabilities
+  defaults, AttestationReport.to_dict, share reception, Shamir
+  reconstruction failure); `white_box_cryptography.py` 94% -> 100%
+  (S-box transform callback, key-length validation, unknown-key and
+  unknown-content raises, key-storage obfuscation round trip, on-disk
+  table reload after cache loss); `group_e2e_api.py` 92% -> 99%
+  (every route's 500 error handler plus the binary-field decode helper;
+  the only uncovered line left is `app.run()`, which cannot execute in a
+  test). Suite: 1214 passed + 7 skipped (was 1170 + 7); total uncovered
+  lines 167 -> 104.
+
+### Security
+- Quality round (2026-12-27): adversarial review of the 2026-12-26 CLI
+  hybrid-signing commit — clean. Passwords flow through the existing
+  `-p`/`--password-stdin`/prompt contract; the private bundle stays
+  passphrase-encrypted at mode 0600 (overwrite included); signature and
+  public documents carry only public material (basename, size, digest —
+  never full paths); base64 decoding is strict (`validate=True`); verify
+  is fail-closed over the actual file bytes with every malformed-input
+  branch exiting 1 via the `main()` handler net; `algorithm_info` is
+  never trusted by verification. pip-audit over the dependency tree:
+  certifi PYSEC-2026-4320 resolved by upgrading to >= 2026.10.18;
+  pillow CVE-2026-137940 remains open upstream (no fixed release yet;
+  stego floor documented — unchanged watch item). Real-user acceptance:
+  sdist+wheel built, wheel installed into a clean venv — import, 9/9
+  acceptance checks pass (SimpleCrypt text/bytes/file roundtrips incl.
+  Arabic payload + wrong-password rejection, CLI encrypt/decrypt, CLI
+  hybrid-keygen 0600 + sign + verify + tamper rejection, all six
+  examples/ scripts).
 
 
 ## [2.12.0] — 2026-12-26
