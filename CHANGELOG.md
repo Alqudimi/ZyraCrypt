@@ -112,6 +112,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   steers verification), and measured sizes (~6.5 KB signature document,
   ~3.7 KB public-keys document at level 128).
 
+### Docs
+- Docs & release round, 2026-12-28 (v2.14.0 published to PyPI in the same
+  session: build -> twine -> verified 2 files on
+  `pypi.org/pypi/zyracrypt/json`; tag `v2.14.0` + GitHub Release; publish.yml
+  ran on the release event and skipped the upload idempotently; CI and the
+  Security workflow green on the release commit). Every README/docs example
+  re-executed against the released package: **23/23 PASS** — the 2.13.0
+  checks (SimpleCrypt text/bytes/file including the default `<path>.zc`
+  output, the documented EncryptionFramework AES-GCM pattern, wrapped-DEK
+  envelope roundtrip, cross-level 192 sign/verify, 0600 on create+overwrite,
+  algorithm_info fields, all six examples/*.py plus cli_demo.sh end to end,
+  the CLI signing walkthrough with randomized double-sign, rename-is-harmless
+  and the tamper/foreign-key/missing-`--public` exits 1/1/2, and the
+  signature-document anatomy) plus the 2.14.0 additions: the `--json` output
+  anatomy of all three hybrid commands matched field-by-field against real
+  output (including the rule that `recorded_sha256` appears only on the
+  digest-mismatch verdict), the fail-closed no-backend contracts for
+  `hybrid-keygen`/`sign`/`verify` in both text and JSON channels (verified by
+  monkeypatching the backend flags off around real CLI invocations), and the
+  `pqc` extra verified in the built wheel's METADATA (`quantcrypt>=1.0.0` with
+  `sys_platform == "linux"`).
+- **Stale "degraded mode" claims removed from docs/05 and docs/07** — the
+  same correction the previous round applied to docs/16 and both READMEs,
+  now extended to the API reference and the post-quantum guide, which had
+  kept older wording. docs/05's section (previously titled "وضع التدهور
+  (عندما لا توجد مكتبة PQC)") claimed a simulation mode triggered "when no
+  library works"; in reality the fail-closed constructor raises before any
+  engine exists in that scenario, so the section is now "سلم التوافر ووضع
+  المحاكاة" and the table's fallback row names the actual trigger (a
+  library IS importable but its KEM/signature classes fail to match — the
+  quantcrypt class-name drift scenario), with the "Failed to initialize"
+  row labeled as a defensive guard that real environments never hit. docs/07's
+  CLI paragraph no longer claims `verify` "works without a PQC backend via
+  the degraded mode" (false since the fail-closed constructor — the 2.14.0
+  actionable-error behavior is stated instead), and the HybridPQCEngine
+  requirement note plus the `hybrid_sign` return description now describe
+  the real partial-degradation path: with a backend available but no
+  ML-DSA signature handle, only the PQ side degrades to the documented hash
+  derivative while the classical ECDSA side stays real. A static
+  consistency check in the verification script asserts the old claims stay
+  gone (23/23).
+
 ## [2.13.0] — 2026-12-27
 
 ### Added

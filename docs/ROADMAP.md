@@ -1667,3 +1667,61 @@ fixture. Suite: 1284 passed + 7 skipped; ruff (package gate), black
 (3 gated files), mypy (59 modules) clean. No version bump (2/3 round;
 3/3 owns releases) — release note material collected in CHANGELOG
 Unreleased. No PyPI upload.
+
+### 2026-12-28 02:00 — docs & release round (3/3): v2.14.0 published, every documented example re-executed
+
+Read AGENTS.md, pulled main (up to date at 1af2e14 — the 2/3 round's
+fix/coverage commit). Two main-only commits since v2.13.0: the 1/3 round's
+`feat(cli)` --json output (6eca7be) and the 2/3 round's `fix(cli)`
+no-backend UX + [pqc] extra + coverage 99% (1af2e14) — one feature present,
+so the bump is **minor: 2.13.0 -> 2.14.0** in pyproject.toml +
+zyracrypt/__init__.py, CHANGELOG Unreleased dated as [2.14.0] — 2026-12-28.
+
+Release executed per AGENTS.md steps 10-15: full suite **1284 passed +
+7 skipped** (the `pytest -q` no-summary trap from the 2/3 round was
+addopts+flag = -qq verbosity, not a failure), ruff/black clean,
+`python -m build` -> sdist+wheel, twine upload with the .env token (never
+displayed), `pypi.org/pypi/zyracrypt/json` -> latest 2.14.0 (2 files, after
+one CDN-cache retry), commit 0c637a9 pushed and verified via the GitHub
+API, annotated tag v2.14.0 pushed, GitHub Release created via API (id
+499860076, notes generated from the 2.14.0 changelog section; no
+target_commitish on an annotated tag), publish.yml ran on the release event
+and **skipped idempotently** (version already on PyPI), Security workflow
+green, CI green on 0c637a9.
+
+Docs accuracy sweep (the round's mandate): a 23-check verification script
+re-executed every documented example and claim against the released
+package — **23/23 PASS**. The 2.13.0 baseline checks (SimpleCrypt
+text/bytes/file incl. the default `<path>.zc` output, the docs/02
+EncryptionFramework AES-GCM pattern, wrapped-DEK envelope roundtrip,
+cross-level 192, 0600 on create+overwrite, algorithm_info, all six
+examples/*.py + cli_demo.sh end to end, the CLI walkthrough with randomized
+double-sign / rename-harmless / tamper-foreign-usage exits 1/1/2,
+signature-document anatomy) plus the 2.14.0 additions: `--json` output
+anatomy of all three hybrid commands field-by-field (incl. the
+recorded_sha256-only-on-digest-mismatch rule), the fail-closed no-backend
+contracts in text+JSON channels (backend flags monkeypatched off around
+real CLI invocations; note verify runs its document checks BEFORE engine
+construction, so artifact-free probes hit "missing file" errors — the
+contract check pre-builds real artifacts), and the [pqc] extra verified in
+the wheel METADATA (quantcrypt>=1.0.0, sys_platform == "linux").
+
+Accuracy fixes found by the sweep: docs/05 and docs/07 still carried the
+"degraded backend: fallback works without any PQC library" wording the 2/3
+round had corrected in docs/16 and the READMEs. Code-truth review
+(hybrid_pqc_enhanced.HybridPQCEngine._init_pq_algorithms): with no library
+the constructor raises before any engine exists; `library_used ==
+"fallback"` is reachable only when a library IS importable but its
+KEM/signature classes fail to match (the quantcrypt class-name-drift
+scenario), and the "Failed to initialize" RuntimeError is a defensive guard
+real environments never hit (pq_kem is always set). docs/05's section is
+now "سلم التوافر ووضع المحاكاة" with the corrected trigger table and a
+reachability note; docs/07's CLI paragraph states the 2.14.0
+fail-closed/backend-required behavior instead of "verify works without a
+PQC backend", and the HybridPQCEngine note + hybrid_sign return description
+now describe the real PARTIAL degradation (backend present, ML-DSA handle
+missing -> only the PQ side becomes a hash derivative; classical ECDSA
+stays real). A static consistency check pins the old claims as gone.
+CHANGELOG gained a Docs section under [2.14.0]. Suite untouched (docs-only
+round) — 1284 passed + 7 skipped still the baseline. No second PyPI upload
+(2.14.0 already live; publish.yml owns release-event builds).
