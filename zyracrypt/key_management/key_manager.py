@@ -14,16 +14,31 @@ from .key_generator import KeyGenerator
 from .secure_key_store import SecureKeyStore
 
 try:
-    from post_quantum_cryptography.post_quantum_cryptography_unit import PostQuantumCryptographyUnit
+    # The real unit lives inside the package. The pre-2.1.0 absolute path
+    # (``post_quantum_cryptography.post_quantum_cryptography_unit``) died in
+    # the 2.1.0 package migration — the same migration defect the 2.3.1
+    # round fixed for GroupE2EEncryption — which left PQC_AVAILABLE False
+    # forever and made ``generate_pqc_key_pair`` / ``simulate_qkd`` raise
+    # NotImplementedError in every environment. Repaired in the 2026-12-28
+    # development round.
+    from ..post_quantum_cryptography.post_quantum_cryptography_unit import (
+        PostQuantumCryptographyUnit,
+    )
     PQC_AVAILABLE = True
-except ImportError:
-    PostQuantumCryptographyUnit = None
+except ImportError:  # pragma: no cover - defensive: the unit is in-package and stdlib-only
+    PostQuantumCryptographyUnit = None  # type: ignore[assignment,misc]
     PQC_AVAILABLE = False
-from typing import Literal, cast
+from typing import Literal
 
 
 class KeyManager:
-    """Facade over key generation, secure storage and exchange; PQC when liboqs present."""
+    """Facade over key generation, secure storage and exchange.
+
+    Post-quantum methods run through the bundled
+    ``PostQuantumCryptographyUnit`` placeholder (dummy material, interface
+    compatibility and testing only — never real post-quantum protection).
+    Wire a real liboqs-python backend before relying on them in production.
+    """
     def __init__(self, key_store_path: str = "./key_store.json") -> None:
         """Initialize the key manager.
 
@@ -93,18 +108,30 @@ class KeyManager:
         return self.key_exchange.derive_shared_secret_dh(private_key, peer_public_key, length)
 
     def generate_pqc_key_pair(self, algorithm_name: str) -> tuple[bytes, bytes]:
-        """Generates a PQC KEM key pair."""
+        """Generates a PQC KEM key pair through the bundled placeholder unit.
+
+        The unit is a documented simulation: it returns dummy material for
+        interface compatibility and testing only — never real post-quantum
+        protection. Wire a real liboqs-python backend for production.
+
+        Raises:
+            NotImplementedError: If the PQC unit is unavailable.
+        """
         if self.pqc_unit is None:
             raise NotImplementedError("PQC unit is not available in this environment.")
-        # The legacy absolute import above resolves only under the pre-2.1
-        # layout, so mypy sees the unit as Any; the unit's own annotations
-        # guarantee these shapes.
-        return cast(tuple[bytes, bytes], self.pqc_unit.generate_kem_key_pair(algorithm_name))
+        return self.pqc_unit.generate_kem_key_pair(algorithm_name)
 
     def simulate_qkd(self, length: int = 32) -> bytes:
-        """Simulates Quantum Key Distribution (QKD) by generating a random key."""
+        """Simulates Quantum Key Distribution (QKD) by generating a random key.
+
+        Note: this is a simulation (the unit returns ``os.urandom`` bytes),
+        not a true QKD implementation.
+
+        Raises:
+            NotImplementedError: If the PQC unit is unavailable.
+        """
         if self.pqc_unit is None:
             raise NotImplementedError("PQC unit is not available in this environment.")
-        return cast(bytes, self.pqc_unit.simulate_qkd(length))
+        return self.pqc_unit.simulate_qkd(length)
 
 

@@ -632,8 +632,19 @@ key_manager = KeyManager()
 - `generate_and_store_symmetric_key(...)` / `get_symmetric_key(key_id)`
 - `generate_ecdh_key_pair(...)` / `derive_shared_secret_ecdh(...)`
 - `generate_dh_parameters(...)` / `generate_dh_key_pair(...)` / `derive_shared_secret_dh(...)`
-- `generate_pqc_key_pair(...)` / `simulate_qkd(...)`
+- `generate_pqc_key_pair(algorithm_name)` / `simulate_qkd(length)`
 - `delete_key(key_id)`
+
+> **ملاحظة PQC (مُصلَحة في جولة 2026-12-28):** كان استيراد وحدة PQC في
+> `key_manager` يشير إلى مسار ما قبل 2.1.0 (`post_quantum_cryptography.`
+> كحزمة عليا) — نفس فئة عيب الترحيل التي أُصلحت لـ GroupE2EEncryption في
+> 2.3.1 — فكان `PQC_AVAILABLE` خاطئًا دائمًا وترمي `generate_pqc_key_pair`
+> و`simulate_qkd` بـ `NotImplementedError` في كل بيئة. الاستيراد الآن نسبي
+> إلى الوحدة الحقيقية داخل الحزمة، والدالتان تعملان عبر وحدة
+> `PostQuantumCryptographyUnit` **الوهمية الموثقة** (مادة مفاتيح dummy
+> لتوافق الواجهة والاختبار فقط — ليست حماية ما بعد الكميّة حقيقية؛ اربط
+> باكند liboqs-python حقيقي قبل الإنتاج). بلا وحدة متاحة تستمر الدالتان في
+> رمي `NotImplementedError`.
 
 ---
 

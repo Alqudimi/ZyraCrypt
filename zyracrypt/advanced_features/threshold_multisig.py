@@ -147,23 +147,23 @@ class ThresholdSigner(ABC):
     @abstractmethod
     def generate_keypair(self) -> tuple[bytes, bytes]:
         """Generate a keypair for this signature scheme."""
-        pass
+        raise NotImplementedError("Subclasses must implement this signature scheme method.")
 
     @abstractmethod
     def sign(self, private_key: bytes, message: bytes) -> bytes:
         """Create a signature with the private key."""
-        pass
+        raise NotImplementedError("Subclasses must implement this signature scheme method.")
 
     @abstractmethod
     def verify(self, public_key: bytes, message: bytes, signature: bytes) -> bool:
         """Verify a signature."""
-        pass
+        raise NotImplementedError("Subclasses must implement this signature scheme method.")
 
     @abstractmethod
     def aggregate_signatures(self, signatures: list[PartialSignature],
                            message: bytes) -> bytes | None:
         """Aggregate multiple partial signatures into a final signature."""
-        pass
+        raise NotImplementedError("Subclasses must implement this signature scheme method.")
 
 
 class Ed25519ThresholdSigner(ThresholdSigner):

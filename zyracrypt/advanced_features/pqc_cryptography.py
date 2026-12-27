@@ -10,7 +10,7 @@ from typing import cast
 try:
     import oqs
 
-    OQS_AVAILABLE = True
+    OQS_AVAILABLE = True  # pragma: no cover - depends on the liboqs native library
 except ImportError:  # pragma: no cover - depends on the liboqs native library
     oqs = None
     OQS_AVAILABLE = False

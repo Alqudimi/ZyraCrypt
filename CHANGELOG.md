@@ -5,6 +5,60 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **`KeyManager`'s post-quantum methods work again — the PQC unit import
+  was dead since the 2.1.0 package migration** (development round,
+  2026-12-28 06:00). `key_manager.py` imported
+  `PostQuantumCryptographyUnit` from the pre-2.1.0 absolute path
+  (`post_quantum_cryptography.post_quantum_cryptography_unit` as a
+  top-level package), so the `try` always failed, `PQC_AVAILABLE` was
+  permanently False, and the documented `generate_pqc_key_pair()` /
+  `simulate_qkd()` raised `NotImplementedError` in EVERY environment —
+  the same migration-defect class the 2.3.1 round fixed for
+  GroupE2EEncryption. The import now resolves relatively to the real
+  in-package unit (mirroring `encryption_framework.py`), so both methods
+  run through the documented placeholder unit. The unit's placeholder
+  nature is now stated where it matters: the `KeyManager` class docstring,
+  both method docstrings and the docs/07 KeyManager section say the
+  material is dummy (interface compatibility and testing only, never real
+  post-quantum protection — wire a real liboqs-python backend for
+  production). Both happy paths and the no-unit `NotImplementedError`
+  paths are pinned by tests.
+
+### Tests
+- **Coverage 99% -> 99.8% (misses 58 -> 13)** via 41 new tests in
+  `tests/test_dev_round_2026_12_28.py` closing the reachable gaps found by
+  the `--cov` sweep: both hybrid-bundle loader guards (malformed-payload
+  `CorruptedDataError` via a decryptable-but-wrong-JSON bundle, and the
+  `ml_dsa_87`/`dilithium5` pqcrypto alias branches via `sys.modules`
+  stubs), PSI element serialization for int/bytes/other types in both
+  `hash_set` and `map_intersection_to_original`, the PSI
+  intersection-mismatch guard, the MPC coordinator's share-less
+  threshold-signature run failing closed, Merkle-proof left-position and
+  invalid-position handling, peppered password hashing, the PAKE failure
+  channel, the Argon2id -> Argon2i outage fallback (and its fail-closed
+  verification semantics), overlong/shrunken recorded-salt normalization,
+  revoked-key filtering and rotation-with-expiry in the enhanced key
+  manager, the no-boto envelope path plus KMS wrap/unwrap/master-key
+  branches against stub clients (including the `KMS decryption failed`
+  raise), the wrapped-key import level fallback, multisig guard branches
+  (negative modular inverse, nonce-less partials, bad commitment types,
+  sanity-check failure, unknown-key buckets/schemes/status), the
+  group-E2E API `run()` contract, XML element type detection, and the
+  DoD 5220.22-M missing-file error. `ThresholdSigner`'s four abstract
+  methods now `raise NotImplementedError` instead of `pass` (clearer
+  failure for half-implemented subclasses; already excluded from
+  coverage), and the two environment-dependent optional-import guards
+  (`key_manager`'s now-unreachable except branch, `pqc_cryptography`'s
+  liboqs probe) carry `pragma: no cover` with the same justification the
+  codebase already uses. Remaining 13 misses are environment-dependent
+  import guards (quantcrypt/pqcrypto/zxcvbn/boto presence) and one
+  unreachable defensive branch in the wrapped-key import.
+- Suite: **1324 passed + 7 skipped** (was 1284 + 7); ruff (package gate),
+  black (3 gated files) and mypy (59 modules) all clean.
+
 ## [2.14.0] — 2026-12-28
 
 ### Added

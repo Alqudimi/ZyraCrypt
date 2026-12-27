@@ -1725,3 +1725,53 @@ stays real). A static consistency check pins the old claims as gone.
 CHANGELOG gained a Docs section under [2.14.0]. Suite untouched (docs-only
 round) — 1284 passed + 7 skipped still the baseline. No second PyPI upload
 (2.14.0 already live; publish.yml owns release-event builds).
+
+### 2026-12-28 06:00 — development round (1/3): KeyManager's PQC wiring repaired + coverage to 99.8%
+
+Read AGENTS.md, pulled main (up to date at 2f0820b — the 02:00 docs round).
+Sandbox had been recycled since 02:00: reinstalled
+`pip install -e ".[api,stego,dev]"`. ROADMAP has zero open checkboxes (all
+26 done), so per AGENTS.md ("next unchecked item or open issues") the round
+took the highest-value measurable work: the coverage sweep from the 2/3
+round left 58 misses, and inspecting them uncovered a REAL bug.
+
+The bug: `key_manager.py` imported `PostQuantumCryptographyUnit` from the
+pre-2.1.0 absolute path (`post_quantum_cryptography.` as a top-level
+package) — the same migration-defect class the 2.3.1 round fixed for
+GroupE2EEncryption and that `encryption_framework.py` already does right
+(relative import). Consequence: `PQC_AVAILABLE` was False forever and the
+documented `generate_pqc_key_pair()` / `simulate_qkd()` raised
+NotImplementedError in every environment since 2.1.0. Fixed with the
+relative import; the placeholder unit is now honestly documented at every
+layer (class docstring, both method docstrings, docs/07 KeyManager note):
+dummy material for interface compatibility/testing, never real PQ
+protection — consistent with the project's fail-closed posture (no silent
+placeholder masquerading as a real backend). mypy now resolves the unit as
+a real type, so the defensive `except ImportError` branch needed
+`type: ignore[assignment,misc]` plus `pragma: no cover` (it cannot fire —
+the unit is in-package and stdlib-only).
+
+Coverage round: 58 -> 13 misses (99% -> 99.8%, 6753 statements) via 41
+tests in tests/test_dev_round_2026_12_28.py. Iteration lessons worth
+recording: (1) several first-draft tests passed without hitting their
+target lines — `create_computation` starts computations INITIALIZED so
+execute_secure_function returns False at the status gate before ever
+reaching the no-shares branch (the fix advances the status explicitly);
+(2) the wrapped-key import's `for level in KeyStorageLevel: ... else:
+STANDARD` match branch is unreachable by construction (the loop condition
+duplicates the `KeyStorageLevel(value)` lookup that already failed) —
+documented as dead defensive code, not poked with contrived tests;
+(3) the shrunken-salt Argon2 normalization case must expect False (padding
+changes the key material, unlike truncation which recovers it). Also:
+`ThresholdSigner`'s four abstract `pass` bodies became `raise
+NotImplementedError` (clearer half-implementation failures; already in the
+coverage exclude list), and `pqc_cryptography`'s liboqs probe line carries
+`pragma: no cover` like its sibling except branch. Remaining 13 misses =
+environment-dependent import guards (quantcrypt/pqcrypto/zxcvbn/boto) + the
+one unreachable branch above.
+
+Suite: **1324 passed + 7 skipped** (was 1284 + 7); ruff, black, mypy clean.
+CHANGELOG gained an Unreleased section (Fixed + Tests). docs/07 KeyManager
+section documents the repair and the placeholder semantics. No version
+bump (1/3 round; 3/3 owns releases and will ship this as 2.14.1 or fold it
+into the next minor). No PyPI upload.
