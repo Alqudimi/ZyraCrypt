@@ -91,7 +91,9 @@ class TestKeyManagerPQCWiring:
         assert isinstance(key, bytes) and len(key) == 48
         assert key != km.simulate_qkd(48)  # random per call
 
-    def test_pqc_methods_raise_without_unit(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_pqc_methods_raise_without_unit(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         from zyracrypt.key_management import key_manager as km_mod
 
         monkeypatch.setattr(km_mod, "PQC_AVAILABLE", False)
