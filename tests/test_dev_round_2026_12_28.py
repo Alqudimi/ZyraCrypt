@@ -333,8 +333,12 @@ class TestEnvelopeKMSBranches:
         assert mgr.kms_available is False and mgr.kms_client is None
 
     def test_kms_master_key_lookup_client_error_creates_new(self) -> None:
-        from botocore.exceptions import ClientError
+        botocore = pytest.importorskip(
+            "botocore", reason="AWS KMS branch needs the optional botocore backend"
+        )
+        from botocore.exceptions import ClientError  # noqa: F401  (guard import)
 
+        assert botocore is not None
         mgr = EnvelopeEncryptionManager()
 
         class BrokenClient:
@@ -355,6 +359,9 @@ class TestEnvelopeKMSBranches:
         assert key_id == "new-kms-key-123"
 
     def test_kms_wrap_and_unwrap_roundtrip_with_stub_client(self) -> None:
+        pytest.importorskip(
+            "botocore", reason="AWS KMS branch needs the optional botocore backend"
+        )
         from botocore.exceptions import ClientError
 
         mgr = EnvelopeEncryptionManager()
