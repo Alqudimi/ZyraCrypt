@@ -31,6 +31,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   examples/cli_demo.sh (two new scripted verdict checks) updated. Suite
   1232 passed + 7 skipped (was 1214 + 7).
 
+### Fixed
+- **Hybrid CLI commands no longer crash with a raw traceback when no
+  post-quantum backend is installed** (testing & quality round, 2026-12-28,
+  found by a clean-venv real-user test of the built wheel: `pip install
+  zyracrypt` + `zyracrypt hybrid-keygen` raised a bare
+  `RuntimeError: No post-quantum cryptography library available`). All three
+  hybrid subcommands (`hybrid-keygen`, `sign`, `verify`) now funnel engine
+  construction through `cli._build_hybrid_engine` and exit 1 with ONE
+  actionable line — `Error: no post-quantum backend available ... pip
+  install "zyracrypt[pqc]" ... pip install quantcrypt` — respecting each
+  command's output contract: keygen and sign emit the text line or a
+  `{"error": ...}` JSON object on stderr in `--json` mode, verify emits its
+  fail-closed `{"valid": false, "error": ...}` verdict on stdout in
+  `--json` mode. The engine's own fail-closed `RuntimeError` is unchanged.
+  10 new backend-guarded tests in `tests/test_pq_backend_ux_2026_12_28.py`
+  simulate backend absence by monkeypatching the availability flags and
+  pin every channel (text/JSON x keygen/sign/verify) plus the
+  backend-present transparency of the helper.
+- **The documented `pip install "zyracrypt[pqc]"` path now actually
+  delivers a working backend on Linux**: the `pqc` extra previously
+  shipped only `liboqs-python`, which the hybrid engine never probes (it
+  probes quantcrypt and pqcrypto), so a user following the README to the
+  letter still could not run hybrid signing. The extra now also installs
+  `quantcrypt>=1.0.0` on Linux (`sys_platform == 'linux'`, same guard as
+  the dev extra) — quantcrypt's wheels bundle the PQ primitives and need
+  no native liboqs. Verified end to end in a clean venv: wheel + `[pqc]`
+  extra -> `hybrid-keygen` / `sign` / `verify` all succeed
+  (`backend: quantcrypt`); a bare wheel-only install fails cleanly with
+  the new error (13/13 real-user checks) and the `[pqc]` install passes
+  16/16.
+- **Corrected the docs' "degraded backend: fallback" claim**: docs/16
+  (EN + AR) said hybrid signing worked with NO PQC backend via a
+  placeholder and `examples/hybrid_signing_persistence.py` crashed raw in
+  that scenario. In reality `HybridPQCEngine.__init__` has raised
+  `RuntimeError` before reaching the (unreachable) fallback code inside
+  `_init_pq_algorithms` since v2.1.0 — and a silent placeholder PQ side in
+  a "hybrid" signature would mask a classical-only security level, so
+  fail-closed is the correct posture and the claim was wrong, not the
+  code. The guide paragraphs (EN + AR) now state the requirement, the
+  fail-closed rationale and the install path, the sample outputs show the
+  real `backend: quantcrypt`, the verify sections document the new
+  no-backend error behavior, both READMEs' install row and liboqs FAQ were
+  updated, and the example now exits with a clean SKIP + install hint
+  instead of a traceback. pip-audit on the real dependency tree (clean
+  venv) found only the known watch item (pillow CVE-2026-137940, no fixed
+  release upstream — stego floor documented in earlier rounds).
+- **Coverage 98% -> 99%** (6763 statements, misses 106 -> 59): 42 new
+  tests in `tests/test_coverage_round_2026_12_28.py` close the reachable
+  gaps found by the `--cov` sweep — every group-E2E membership/guard
+  ValueError, secure-key-store missing-key and atomic-save cleanup,
+  KMS-pepper derivation paths, KDF parameter fast-fails, PAKE failure,
+  Argon2 salt normalisation branches (derive + verify), Paillier prime
+  edges / L-function / p==q regeneration / encrypted subtraction, ECDSA
+  threshold aggregation happy+invalid, negative-Shamir mod-inverse,
+  multisig unknown-scheme/unsigned-message, IBE uninitialized-system and
+  missing-private-key errors, the steganography delimiter-not-found error,
+  and the CLI's `--json` bundle-read error object. `if TYPE_CHECKING:`
+  joined the coverage exclude_lines. Suite now 1284 passed + 7 skipped
+  (was 1232 + 7); ruff (`ruff check zyracrypt`), black (3 gated files) and
+  mypy (59 modules) all clean.
+
 ### Docs
 - Docs & release round, 2026-12-27 (v2.13.0 published to PyPI in the same
   session). Every README/docs example re-executed against the released

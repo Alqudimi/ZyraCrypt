@@ -72,9 +72,15 @@ dependencies = [
 zyracrypt = "zyracrypt.cli:main"
 
 [project.optional-dependencies]
-# Post-quantum cryptography support (liboqs)
+# Post-quantum cryptography support. liboqs-python serves users with a
+# native liboqs; on Linux the extra also pulls in quantcrypt, whose
+# self-contained wheels bundle the PQ primitives the hybrid engine
+# actually probes — without it `pip install zyracrypt[pqc]` could not
+# enable hybrid signing at all (found by the 2026-12-28 clean-venv user
+# test round).
 pqc = [
     "liboqs-python>=0.10.0",
+    "quantcrypt>=1.0.0; sys_platform == 'linux'",
 ]
 
 # Web API for group E2E encryption
@@ -231,6 +237,7 @@ exclude_lines = [
     "raise AssertionError",
     "raise NotImplementedError",
     "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
 ]
 
 [tool.bandit]

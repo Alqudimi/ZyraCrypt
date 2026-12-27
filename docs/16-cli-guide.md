@@ -131,10 +131,16 @@ Since 2.12.0 the signing-keypair persistence API makes hybrid signatures
 The private half lives in a passphrase-encrypted bundle (mode 0600,
 AES-256-GCM under an scrypt-derived key, tightened to 0600 on overwrite
 too); the public half goes into a JSON document you share with verifiers.
-No PQC backend is required: without liboqs/pqcrypto/quantcrypt the engine
-uses the documented degraded-mode placeholder (`backend: fallback`), and
-signatures still verify the same way on any machine holding the public
-document and the same engine version.
+A real post-quantum backend IS required: without liboqs/pqcrypto/quantcrypt
+the engine refuses to start — fail-closed by design, because a "hybrid"
+signature with a placeholder PQ side would silently be classical-only —
+and every hybrid command exits 1 with one actionable error line naming the
+install path (`pip install "zyracrypt[pqc]"`, which on Linux also pulls in
+quantcrypt and its self-contained PQ wheels, or `pip install quantcrypt`
+directly). Earlier revisions of this guide claimed a degraded
+`backend: fallback` mode that worked without any backend; that claim
+contradicted the engine's fail-closed constructor and was corrected in the
+2026-12-28 testing & quality round.
 
 ### hybrid-keygen
 
@@ -142,7 +148,7 @@ document and the same engine version.
 $ zyracrypt hybrid-keygen --bundle signer.zck -p "key passphrase"
 Signing keypair bundle -> signer.zck (encrypted, mode 0600)
 Public keys document -> signer.zck.pub.json (share this with verifiers)
-Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: fallback
+Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: quantcrypt
 ```
 
 | Option | Meaning |
@@ -236,7 +242,14 @@ $ echo $?
 the default path. Verification is fail-closed: a modified file, a tampered
 or malformed signature document, a foreign public key and missing files all
 report `INVALID` or `Error` with exit `1` — never a traceback and never a
-false VALID.
+false VALID. The same fail-closed behavior applies when no post-quantum
+backend is installed: every hybrid command (`hybrid-keygen`, `sign`,
+`verify`) exits `1` with `Error: no post-quantum backend available ...` on
+stderr — with `--json`, `verify` still prints its verdict object on stdout
+(`{"valid": false, "error": ...}`) and the other two print
+`{"error": ...}` on stderr — and never a bare `RuntimeError` traceback.
+Install the backend with `pip install "zyracrypt[pqc]"` (Linux includes the
+quantcrypt wheel) or `pip install quantcrypt`.
 
 ### Machine-readable verdict — `verify --json`
 

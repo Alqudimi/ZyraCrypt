@@ -75,7 +75,7 @@ ZyraCrypt مكتبة بايثون شاملة للتشفير بمعايير ال�
 pip install zyracrypt
 
 # إضافات اختيارية
-pip install "zyracrypt[pqc]"     # التشفير المقاوم للكم (Kyber, Dilithium)
+pip install "zyracrypt[pqc]"     # التشفير المقاوم للكم (ML-KEM/ML-DSA؛ لينكس يسحب عجلات quantcrypt)
 pip install "zyracrypt[api]"     # واجهة الويب للتشفير الطرف-للطرف
 pip install "zyracrypt[stego]"   # التخفّي LSB في الصور (يجلب pillow)
 pip install "zyracrypt[all]"     # كل الميزات
@@ -305,8 +305,10 @@ bash   examples/cli_demo.sh            # جولة كاملة على واجهة �
 <details>
 <summary><b>هل أحتاج مكتبة liboqs؟</b></summary>
 
-فقط لميزات ما بعد الكم الاختيارية: `pip install "zyracrypt[pqc]"`.
-كل ما عدا ذلك يعمل بدونها، والاختبارات تتخطى تلقائيًا.
+فقط لميزات ما بعد الكم الهجينة: `pip install "zyracrypt[pqc]"`. على لينكس
+تسحب هذه الإضافة أيضًا quantcrypt الذي تجمع عجلاته مبدّلات الكمّ البدائية
+(بدون مكتبة أصلية)؛ وفي بقية الأنظمة تثبّت liboqs-python التي تتطلب
+مكتبة liboqs أصلية. كل ما عدا ذلك يعمل بدونها، والاختبارات تتخطى تلقائيًا.
 
 </details>
 

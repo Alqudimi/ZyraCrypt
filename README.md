@@ -75,7 +75,7 @@ Most crypto libraries force you to choose between **easy but weak** or
 pip install zyracrypt
 
 # Optional extras
-pip install "zyracrypt[pqc]"     # post-quantum crypto (Kyber, Dilithium)
+pip install "zyracrypt[pqc]"     # post-quantum crypto (ML-KEM/ML-DSA; Linux pulls in quantcrypt wheels)
 pip install "zyracrypt[api]"     # group end-to-end encryption web API
 pip install "zyracrypt[stego]"   # LSB steganography (pulls in pillow)
 pip install "zyracrypt[all]"     # everything
@@ -313,8 +313,11 @@ AES-256-GCM ciphertext (tag included). It is fully documented in
 <details>
 <summary><b>Do I need liboqs installed?</b></summary>
 
-Only for the optional post-quantum features: `pip install "zyracrypt[pqc]"`.
-Everything else works without it, and tests auto-skip.
+Only for the hybrid post-quantum features: `pip install "zyracrypt[pqc]"`.
+On Linux that extra also installs quantcrypt, whose wheels bundle the PQ
+primitives (no native library needed); elsewhere it installs liboqs-python,
+which requires a native liboqs. Everything else works without it, and tests
+auto-skip.
 
 </details>
 

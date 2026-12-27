@@ -1609,3 +1609,61 @@ tampered-file one needed a pipefail-aware `|| true` inside the pipe — verify
 exits 1 by design there, a useful scripting note now encoded in the demo).
 CHANGELOG Unreleased gained the Added entry. No PyPI upload (3/3 owns
 releases).
+
+### 2026-12-28 00:00 — testing & quality round (2/3): the clean-venv user test that found three real defects
+
+Read AGENTS.md, pulled main (up to date at 6eca7be — the 1/3 round's
+--json commit). Full suite first: 1232 passed + 7 skipped, exit 0
+(the missing summary line under `pytest -q` turned out to be `-qq`
+verbosity from addopts + explicit flag, not a broken run).
+
+Real-user test (`python -m build` -> clean venv -> wheel): bare install
+13/13 checks DESIGNED, but the hybrid commands were the failure —
+`zyracrypt hybrid-keygen` raised a raw `RuntimeError` traceback, `sign` /
+`verify` likewise, and `examples/hybrid_signing_persistence.py` crashed
+the same way. Three defects, all fixed this round:
+
+1. No-backend UX: all three hybrid subcommands now build the engine
+   through `cli._build_hybrid_engine` and exit 1 with one actionable line
+   (`no post-quantum backend available ... pip install "zyracrypt[pqc]"`),
+   each through its own channel — keygen/sign via stderr (text or
+   `{"error": ...}` JSON), verify via its fail-closed `{"valid": false,
+   "error": ...}` stdout verdict in `--json` mode. Engine's own
+   RuntimeError untouched.
+2. Broken install path: the `pqc` extra shipped only liboqs-python, which
+   the engine never probes (it probes quantcrypt/pqcrypto) — the
+   documented `pip install "zyracrypt[pqc]"` could never enable hybrid
+   signing. The extra now includes quantcrypt on Linux; verified end to
+   end in the venv (`backend: quantcrypt`, 16/16 checks).
+3. A docs claim that contradicted the code: docs/16 (EN+AR) promised a
+   degraded `backend: fallback` mode that worked with NO backend; the
+   engine has raised RuntimeError before that (unreachable since v2.1.0)
+   fallback since day one — and a placeholder PQ side in a "hybrid"
+   signature would silently be classical-only, so fail-closed is right and
+   the claim was wrong. Guide paragraphs (EN+AR), the sample outputs
+   (real capture: `backend: quantcrypt`), the verify error sections, both
+   READMEs (install row + liboqs FAQ) corrected; the example now skips
+   cleanly with an install hint.
+
+Security review of git log -5: the --json output layer leaks no secrets
+(public material only), the passphrase contract (`-p` / `--password-stdin`
+/ prompt, mutually exclusive) is unchanged, main()'s error net intact.
+pip-audit on the venv's REAL dependency tree: exactly one finding — the
+known pillow CVE-2026-137940 watch item (no upstream fix; stego floor).
+The 554 findings from a naive global scan belong to sandbox tooling, not
+to the package.
+
+Coverage round: 98% -> 99% (misses 106 -> 59) via 42 targeted tests in
+tests/test_coverage_round_2026_12_28.py (group-E2E guards, key-store
+atomic-save cleanup, KMS-pepper paths, KDF fast-fails + PAKE failure,
+Argon2 salt normalisation, Paillier edges + subtraction, threshold
+aggregation, IBE guards, stego delimiter error, CLI JSON bundle error);
+core_cryptography was already 100%. Plus 10 tests in
+tests/test_pq_backend_ux_2026_12_28.py pinning the no-backend channels.
+`if TYPE_CHECKING:` joined coverage exclude_lines. One test-infra lesson
+encoded: fixtures must not be imported across test modules under pytest 9
+(collection-order dependent) — the new module owns its `workspace`
+fixture. Suite: 1284 passed + 7 skipped; ruff (package gate), black
+(3 gated files), mypy (59 modules) clean. No version bump (2/3 round;
+3/3 owns releases) — release note material collected in CHANGELOG
+Unreleased. No PyPI upload.

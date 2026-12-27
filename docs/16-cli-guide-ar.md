@@ -131,10 +131,15 @@ mSsjvsD_G1VqclSly6p8T7w2xZ4n6r8v
 (ECDSA الكلاسيكي + ML-DSA المقاوم للكم) عمليًا من طرف إلى طرف عبر سطر
 الأوامر. النصف الخاص يعيش في حزمة مشفّرة بعبارة مرور (أذونات 0600،
 AES-256-GCM تحت مفتاح مشتق بـ scrypt، ويُضمن 0600 حتى عند إعادة الكتابة)،
-والنصف العام يذهب إلى مستند JSON تشاركه مع المتحققين. لا حاجة لأي باكند
-PQC: بدون liboqs/pqcrypto/quantcrypt يستخدم المحرك التوقيع البديل الموثّق
-في الوضع المتدهور (`backend: fallback`)، وتتحقق التواقيع بالطريقة نفسها
-على أي جهاز يملك المستند العام والإصدار نفسه من المحرك.
+والنصف العام يذهب إلى مستند JSON تشاركه مع المتحققين. باكند كمّي حقيقي
+مطلوب: بدون liboqs/pqcrypto/quantcrypt يرفض المحرك البدء — إغلاق فاشل
+بتصميم، لأن توقيعًا «هجينًا» بجانب كمّي وهمي سيكون كلاسيكيًا صامتًا — وتخرج
+كل أوامر التوقيع الهجين برمز 1 مع سطر خطأ واحد قابل للتنفيذ يذكر مسار
+التثبيت (`pip install "zyracrypt[pqc]"`، وهي على لينكس تسحب quantcrypt
+بعجلاتها الكمّية الكاملة، أو `pip install quantcrypt` مباشرةً). نسخ سابقة
+من هذا الدليل ذكرت وضعًا متدهورًا (`backend: fallback`) يعمل بدون أي
+باكند؛ هذا الادعاء تعارض مع باني المحرك الإغلاقي الفاشل وصُحّح في جولة
+الاختبار والجودة 2026-12-28.
 
 ### hybrid-keygen
 
@@ -142,7 +147,7 @@ PQC: بدون liboqs/pqcrypto/quantcrypt يستخدم المحرك التوقي�
 $ zyracrypt hybrid-keygen --bundle signer.zck -p "عبارة مرور المفاتيح"
 Signing keypair bundle -> signer.zck (encrypted, mode 0600)
 Public keys document -> signer.zck.pub.json (share this with verifiers)
-Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: fallback
+Security level: 128 | classical: ECDSA-P256 | PQ: ML-DSA-87 | backend: quantcrypt
 ```
 
 | الخيار | المعنى |
@@ -233,7 +238,14 @@ $ echo $?
 `--public` إلزامي (خطأ استخدام برمز `2` عند غيابه)؛ و`--sig` يتجاوز المسار
 الافتراضي. التحقق مغلق الفشل: ملف معدّل أو مستند توقيع فاسد أو مشوّه أو
 مفتاح عام أجنبي أو ملف مفقود — كلها تعطي `INVALID` أو `Error` برمز خروج
-`1`، ولا تتبع خطأ أبدًا ولا VALID كاذب أبدًا.
+`1`، ولا تتبع خطأ أبدًا ولا VALID كاذب أبدًا. السلوك الإغلاقي الفاشل نفسه
+ينطبق عند غياب أي باكند كمّي: كل أمر توقيع هجين (`hybrid-keygen` و`sign`
+و`verify`) يخرج برمز `1` مع `Error: no post-quantum backend available ...`
+على stderr — ومع `--json` يبقي `verify` يطبع كائن الحكم على stdout
+(`{"valid": false, "error": ...}`) بينما يطبع الأمران الآخران
+`{"error": ...}` على stderr — ولا تتبع خطأ `RuntimeError` خام أبدًا.
+ثبّت الباكند بـ `pip install "zyracrypt[pqc]"` (لينكس يتضمن عجلة
+quantcrypt) أو `pip install quantcrypt`.
 
 ### حكم قابل للبرمجة — `verify --json`
 

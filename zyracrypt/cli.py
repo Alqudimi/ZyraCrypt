@@ -162,7 +162,10 @@ import secrets
 import sys
 import time
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
+
+if TYPE_CHECKING:
+    from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
 
 import zyracrypt
 from zyracrypt.doctor import collect_diagnostics, format_diagnostics
@@ -360,6 +363,46 @@ def _load_signature_document(path: str) -> tuple[dict[str, Any], dict[str, Any]]
     return doc, signatures
 
 
+_PQ_BACKEND_HINT = (
+    "no post-quantum backend available — hybrid commands need one; "
+    'install it with pip install "zyracrypt[pqc]" (on Linux this pulls in '
+    "the self-contained quantcrypt wheel) or with pip install quantcrypt"
+)
+
+
+def _build_hybrid_engine(level: int) -> HybridPQCEngine | None:
+    """Construct a hybrid engine, or ``None`` when no PQ backend exists.
+
+    Every hybrid subcommand funnels engine construction through this
+    helper, so a user who installed the package without a post-quantum
+    backend can be told what to do instead of seeing a bare
+    ``RuntimeError`` traceback (found by the 2026-12-28 clean-venv user
+    test). The helper itself never prints — callers emit the failure
+    through their own output contract: keygen and sign through the
+    stderr error channel, verify through its fail-closed verdict.
+
+    Args:
+        level: Requested hybrid security level (128/192/256).
+
+    Returns:
+        The constructed engine, or ``None`` when no backend is importable.
+    """
+    from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
+
+    try:
+        return HybridPQCEngine(security_level=level)
+    except RuntimeError:
+        return None
+
+
+def _print_pq_backend_error(as_json: bool) -> None:
+    """Emit the missing-backend error on stderr (text line or JSON object)."""
+    if as_json:
+        print(json.dumps({"error": _PQ_BACKEND_HINT}), file=sys.stderr)
+    else:
+        print(f"Error: {_PQ_BACKEND_HINT}", file=sys.stderr)
+
+
 def _cmd_hybrid_keygen(args: argparse.Namespace) -> int:
     """Generate a hybrid signing keypair, persist it, publish its public half.
 
@@ -370,13 +413,15 @@ def _cmd_hybrid_keygen(args: argparse.Namespace) -> int:
     commands.
     """
     from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
-        HybridPQCEngine,
         save_hybrid_signature_keypair,
     )
 
     passphrase = _get_password(args)
     public_out = args.public_out or f"{args.bundle}.pub.json"
-    engine = HybridPQCEngine(security_level=args.level)
+    engine = _build_hybrid_engine(args.level)
+    if engine is None:
+        _print_pq_backend_error(getattr(args, "json", False))
+        return 1
     public_keys, private_keys = engine.generate_hybrid_signature_keypair()
     try:
         save_hybrid_signature_keypair(args.bundle, public_keys, private_keys, passphrase)
@@ -443,7 +488,6 @@ def _cmd_sign(args: argparse.Namespace) -> int:
     cannot.
     """
     from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
-        HybridPQCEngine,
         load_hybrid_signature_keypair,
     )
 
@@ -477,7 +521,10 @@ def _cmd_sign(args: argparse.Namespace) -> int:
             )
             return 1
         raise
-    engine = HybridPQCEngine(security_level=128)
+    engine = _build_hybrid_engine(128)
+    if engine is None:
+        _print_pq_backend_error(as_json)
+        return 1
     signatures = engine.hybrid_sign(private_keys, message)
     sig_doc = {
         "format": _SIGNATURE_FORMAT,
@@ -529,8 +576,6 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     ``reason`` or ``error`` field), so scripts can parse one channel and
     still rely on the exit code.
     """
-    from zyracrypt.advanced_features.hybrid_pqc_enhanced import HybridPQCEngine
-
     sig_path = args.sig or f"{args.file}.sig.json"
     as_json = getattr(args, "json", False)
 
@@ -573,7 +618,12 @@ def _cmd_verify(args: argparse.Namespace) -> int:
             )
         print(f"INVALID — '{args.file}' does not match the digest recorded in {sig_path}")
         return 1
-    engine = HybridPQCEngine(security_level=128)
+    engine = _build_hybrid_engine(128)
+    if engine is None:
+        if as_json:
+            return invalid(error=_PQ_BACKEND_HINT)
+        print(f"Error: {_PQ_BACKEND_HINT}", file=sys.stderr)
+        return 1
     if engine.hybrid_verify(public_keys, message, signatures):
         if as_json:
             print(

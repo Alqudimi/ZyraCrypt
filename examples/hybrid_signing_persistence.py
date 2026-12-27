@@ -27,7 +27,15 @@ PASSPHRASE = "correct-horse-battery-staple"
 def main() -> None:
     """Generate, save, reload and re-verify one hybrid signing keypair."""
     # 1. Generate a hybrid signing keypair at security level 128 and sign.
-    signer = HybridPQCEngine(security_level=128)
+    #    Hybrid signing needs a post-quantum backend (quantcrypt on Linux
+    #    via the `pqc` extra); without one, exit with guidance instead of
+    #    a traceback (clean-venv user test, 2026-12-28).
+    try:
+        signer = HybridPQCEngine(security_level=128)
+    except RuntimeError as exc:
+        print(f"SKIP: {exc}")
+        print('Hybrid signing needs a post-quantum backend: pip install "zyracrypt[pqc]"')
+        return
     sig_public, sig_private = signer.generate_hybrid_signature_keypair()
     message = b"shipment order #42"
     signatures = signer.hybrid_sign(sig_private, message)
