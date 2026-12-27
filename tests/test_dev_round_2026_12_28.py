@@ -1,5 +1,4 @@
-"""Development round 2026-12-28 06:00 (1/3): KeyManager PQC wiring repair +
-final coverage targets for the lines the 2/3 round left behind.
+"""Development round 2026-12-28 06:00 (1/3): KeyManager PQC wiring repair + final coverage targets.
 
 The headline fix under test: ``key_manager.py`` imported the PQC unit from
 the pre-2.1.0 absolute path, so ``PQC_AVAILABLE`` was always False and the
@@ -29,18 +28,18 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from zyracrypt.advanced_features.group_e2e_api import GroupE2EAPI
 from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
-    HybridPQCEngine,
     _KEY_BUNDLE_MAGIC,
     _KEY_BUNDLE_NONCE_SIZE,
     _KEY_BUNDLE_SALT_SIZE,
     _KEY_BUNDLE_VERSION,
+    HybridPQCEngine,
     _derive_bundle_key,
     load_hybrid_signature_keypair,
     save_hybrid_signature_keypair,
 )
 from zyracrypt.advanced_features.secure_mpc_enclaves import (
-    MPCProtocol,
     MPCCoordinator,
+    MPCProtocol,
 )
 from zyracrypt.advanced_features.secure_multi_party_computation import (
     PrivateSetIntersection,
@@ -53,25 +52,20 @@ from zyracrypt.advanced_features.threshold_multisig_enhanced import (
     MultisigManager,
     PartialSignature,
     ThresholdScheme,
-    ThresholdSignature,
 )
 from zyracrypt.data_protection.data_type_manager import DataTypeManager
 from zyracrypt.key_management.enhanced_kdf import EnhancedKDF, PAKEProtocol
-from zyracrypt.key_management.enhanced_kdf_password import (
-    EnhancedKDF as PasswordKDF,
-    KDFAlgorithm,
-)
+from zyracrypt.key_management.enhanced_kdf_password import EnhancedKDF as PasswordKDF
+from zyracrypt.key_management.enhanced_kdf_password import KDFAlgorithm
 from zyracrypt.key_management.enhanced_key_manager import EnhancedKeyManager
 from zyracrypt.key_management.envelope_encryption_kms import (
     EnvelopeEncryptionManager,
     KeyStorageLevel,
-    WrappedKey,
 )
-from zyracrypt.key_management.key_manager import KeyManager, PQC_AVAILABLE
+from zyracrypt.key_management.key_manager import PQC_AVAILABLE, KeyManager
 from zyracrypt.key_management.kms_provider import EnvelopeKeyManager, LocalDevKMSProvider
 from zyracrypt.simple import CorruptedDataError
 from zyracrypt.specialized_security.secure_deletion_unit import SecureDeletionUnit
-
 
 # ---------------------------------------------------------------------
 # KeyManager PQC wiring (the round's headline fix)
