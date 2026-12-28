@@ -1775,3 +1775,40 @@ CHANGELOG gained an Unreleased section (Fixed + Tests). docs/07 KeyManager
 section documents the repair and the placeholder semantics. No version
 bump (1/3 round; 3/3 owns releases and will ship this as 2.14.1 or fold it
 into the next minor). No PyPI upload.
+
+### 2026-12-29 02:00 — docs & release round (3/3): 2.14.1 shipped — KeyManager PQC repair released
+
+Read AGENTS.md, pulled main (up to date at c283fb6 — the 06:00 dev round's
+style/test follow-ups). Since v2.14.0 the tree carried exactly one real
+change plus three test-only commits: the KeyManager PQC unit import repair
+(4f913b8) and the dev round's importorskip guard + two style commits. Per
+rule 3 (patch for fixes) that consumed the dev round's [Unreleased]
+CHANGELOG section as **2.14.1**: version bumped in pyproject.toml AND
+zyracrypt/__init__.py, CHANGELOG section dated 2026-12-29. Suite green
+before any push: **1324 passed + 7 skipped** (152s), ruff and black gates
+clean locally (the sandbox had rotated again — reinstalled the editable
+install with extras plus build/twine; ruff/black/mypy came back at newer
+versions, gates still pass).
+
+Build & publish: sdist + wheel (zyracrypt-2.14.1) verified for metadata
+(Name/Version/extras/[pqc] quantcrypt linux marker) before upload; twine
+upload OK; pypi.org JSON showed latest=2.14.1 (2 files) on the second poll
+(~25s CDN lag, same as last round). Tag v2.14.1 (annotated) pushed;
+GitHub Release id 501269016 created via API from the annotated tag (no
+target_commitish, per the 422 lesson). publish.yml runs on the release
+event and is expected to skip the PyPI upload safely (version exists).
+
+Docs re-verification: the 2.14.0 23-check script was carried over and
+extended with 2 new checks pinning the 2.14.1 fix surface — (24) the
+repaired KeyManager actually runs generate_pqc_key_pair("Kyber512") ->
+the documented dummy tuple and simulate_qkd(32) -> 32 random bytes, while
+the no-unit path (pqc_unit = None) still raises NotImplementedError with
+the documented message; (25) docs/07's repair note, the KeyManager/unit
+docstrings and the placeholder-unit section all state the same
+dummy-material posture. Result **25/25 PASS** (script:
+scripts/docs_verify_2141.py). docs/07 and CHANGELOG were already accurate
+from the dev round — this round adds no stale claims to correct.
+ROADMAP: all 26/26 items remain done; coverage sits at 99.8% (13 misses =
+environment-dependent import guards + one unreachable defensive branch).
+No PyPI re-upload after this docs commit (2.14.1 already live; publish.yml
+owns release-event builds).
