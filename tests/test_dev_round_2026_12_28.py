@@ -26,7 +26,6 @@ import nacl.pwhash
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from zyracrypt.advanced_features.group_e2e_api import GroupE2EAPI
 from zyracrypt.advanced_features.hybrid_pqc_enhanced import (
     _KEY_BUNDLE_MAGIC,
     _KEY_BUNDLE_NONCE_SIZE,
@@ -113,6 +112,11 @@ class TestKeyManagerPQCWiring:
 
 class TestHybridBundleLoader:
     def test_load_roundtrip_returns_rebuilt_dicts(self, tmp_path: Path) -> None:
+        # Needs a real engine, which fail-closes without a PQC backend
+        # (the workflow's minimal install ships neither pqcrypto nor quantcrypt).
+        pytest.importorskip(
+            "pqcrypto", reason="real PQC backend needed (dev extra not installed)"
+        )
         engine = HybridPQCEngine(security_level=128)
         pub, priv = engine.generate_hybrid_signature_keypair()
         bundle = tmp_path / "b.zck"
@@ -138,6 +142,11 @@ class TestHybridBundleLoader:
             load_hybrid_signature_keypair(str(bad), "shape-pw")
 
     def test_pqcrypto_ml_dsa_alias_fallback(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # The engine's availability flags are probed at import time, so the
+        # stubs below only matter when pqcrypto is actually installed.
+        pytest.importorskip(
+            "pqcrypto", reason="pqcrypto release-drift test needs pqcrypto"
+        )
         # A pqcrypto release that ships the NIST alias but not the legacy
         # dilithium5 name must still wire a signature handle.
         kem_pkg = types.ModuleType("pqcrypto.kem")
@@ -528,6 +537,12 @@ class TestThresholdMultisigEnhancedGuards:
 
 class TestSmallModuleGuards:
     def test_group_e2e_api_run_uses_configured_host(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # group_e2e_api imports flask (the optional [api] extra) at module
+        # level; a function-level importorskip keeps the rest of this file
+        # collecting under the workflow's minimal install (package + pytest).
+        pytest.importorskip("flask", reason="zyracrypt[api] extra not installed")
+        from zyracrypt.advanced_features.group_e2e_api import GroupE2EAPI
+
         api = GroupE2EAPI()
         calls: dict = {}
 

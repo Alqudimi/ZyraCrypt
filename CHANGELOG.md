@@ -5,6 +5,18 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Tests
+- Restored the release gate's minimal-install invariant: the 2026-12-28 dev
+  round's test file imported flask (the optional `[api]` extra) and built
+  real PQC engines at module scope, which broke test collection under
+  `publish.yml`'s "package + pytest only" test step (the v2.14.1 release
+  run failed before its idempotent skip could fire). The three affected
+  tests now carry function-level `pytest.importorskip` guards following the
+  suite's established convention; minimal env: 1057 passed + 94 skipped,
+  full env: 1324 passed + 7 skipped (unchanged).
+
 ## [2.14.1] — 2026-12-29
 
 ### Fixed
