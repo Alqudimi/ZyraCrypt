@@ -136,6 +136,9 @@ class _FakeKEM:
 
 
 class _FakeHybrid:
+    def __init__(self, kem_algorithm=None):
+        self.kem_algorithm = kem_algorithm
+
     def encrypt_hybrid(self, public_key, data):
         return b"fake-encapsulated", bytes(data) + b"-wrapped"
 
@@ -189,9 +192,13 @@ class TestEnhancedAlgorithmManagerBranches:
     def test_encrypt_pqc_hybrid_path(self, monkeypatch):
         import zyracrypt.core_cryptography.enhanced_algorithm_manager as eam_mod
 
+        # Since the 2026-12-29 repair the QR path constructs BOTH helpers
+        # fresh with the recommended algorithm (key generation and
+        # encapsulation must share the KEM), so both module globals need
+        # faking — patching mgr.pqc_hybrid alone no longer intercepts it.
         monkeypatch.setattr(eam_mod, "PQCKeyEncapsulation", _FakeKEM)
+        monkeypatch.setattr(eam_mod, "PQCHybridEncryption", _FakeHybrid)
         mgr = self._manager()
-        mgr.pqc_hybrid = _FakeHybrid()
         out = mgr.encrypt_with_recommended_algorithm(b"data", SecurityLevel.QUANTUM_RESISTANT)
         assert out["method"] == "PQC_Hybrid"
         assert out["algorithm"].startswith("Kyber")
@@ -622,14 +629,16 @@ class _DummyHybrid:
 
 
 class TestEnhancedAlgorithmManagerOptionalImports:
-    """The module-level try/except chooses between a fully wired manager and
-    graceful degradation. The pre-2.1.0 top-level packages are gone, so the
-    import always fails at the first line and both the rest of the import
-    block and the PQC wiring in ``__init__`` stay unexercised. This test
-    injects dummy top-level modules, reloads the module to execute the
-    import block, verifies the wiring, and finally restores the degraded
-    state. Runs last in this file because reload re-creates the module's
-    class objects (the file's own earlier imports keep the originals).
+    """The module-level import block now resolves relative to the package, so
+    ``ADVANCED_FEATURES_AVAILABLE`` is True in every environment. This test
+    injects dummy modules at the in-package import targets
+    (``zyracrypt.advanced_features.*`` / ``zyracrypt.key_management.*``) and
+    reloads the module, which exercises the full wiring deterministically —
+    including a liboqs-present PQC construction (the dummy classes do not
+    raise ImportError like the real ones do without liboqs) — and finally
+    restores the real module state. Runs last in this file because reload
+    re-creates the module's class objects (the file's own earlier imports
+    keep the originals).
     """
 
     def test_advanced_features_wired_when_importable(self):
@@ -637,28 +646,30 @@ class TestEnhancedAlgorithmManagerOptionalImports:
             "zyracrypt.core_cryptography.enhanced_algorithm_manager"
         )
 
-        adv_pkg = types.ModuleType("advanced_features")
-        adv_pkg.__path__ = []
-        ibe_mod = types.ModuleType("advanced_features.ibe_cryptography")
+        ibe_mod = types.ModuleType("zyracrypt.advanced_features.ibe_cryptography")
         ibe_mod.IBEKeyManager = type("IBEKeyManager", (), {})
-        pqc_mod = types.ModuleType("advanced_features.pqc_cryptography")
+        pqc_mod = types.ModuleType("zyracrypt.advanced_features.pqc_cryptography")
         pqc_mod.PQCKeyEncapsulation = _DummyKEM
         pqc_mod.PQCDigitalSignature = _DummySig
         pqc_mod.PQCHybridEncryption = _DummyHybrid
         pqc_mod.select_pqc_algorithm = lambda level: ("Kyber768", "Dilithium3")
-        km_pkg = types.ModuleType("key_management")
-        km_pkg.__path__ = []
-        ekm_mod = types.ModuleType("key_management.enhanced_key_manager")
+        ekm_mod = types.ModuleType("zyracrypt.key_management.enhanced_key_manager")
         ekm_mod.EnhancedKeyManager = type("EnhancedKeyManager", (), {})
 
         injected = {
-            "advanced_features": adv_pkg,
-            "advanced_features.ibe_cryptography": ibe_mod,
-            "advanced_features.pqc_cryptography": pqc_mod,
-            "key_management": km_pkg,
-            "key_management.enhanced_key_manager": ekm_mod,
+            "zyracrypt.advanced_features.ibe_cryptography": ibe_mod,
+            "zyracrypt.advanced_features.pqc_cryptography": pqc_mod,
+            "zyracrypt.key_management.enhanced_key_manager": ekm_mod,
         }
         saved = {name: sys.modules.get(name, _MISSING) for name in injected}
+        # importlib.reload() re-executes the module in the SAME __dict__, so
+        # reloading here rebinds every module-level name (new Enum and class
+        # identities) while previously-bound methods keep looking them up in
+        # this dict. A plain reload-back would leave those fresh identities
+        # behind and silently break recommendation tests in files ordered
+        # after this one (cross-file pollution). Snapshot the globals and
+        # restore them wholesale instead.
+        saved_globals = dict(eam.__dict__)
         sys.modules.update(injected)
         try:
             reloaded = importlib.reload(eam)
@@ -678,4 +689,8 @@ class TestEnhancedAlgorithmManagerOptionalImports:
                     sys.modules.pop(name, None)
                 else:
                     sys.modules[name] = original
-            importlib.reload(eam)  # back to the degraded (flag=False) state
+            # Restore the real module state: original class identities, real
+            # imported units, and the live no-liboqs degradation (PQC trio
+            # None, ADVANCED_FEATURES_AVAILABLE True).
+            eam.__dict__.clear()
+            eam.__dict__.update(saved_globals)

@@ -216,6 +216,24 @@ compat = manager.validate_algorithm_compatibility(["ChaCha20-Poly1305"])
 print(compat["ChaCha20-Poly1305"]["supported"])
 ```
 
+> **ملاحظة إصلاح (جولة 2026-12-29):** كان هذا الملف يستورد وحدات
+> `advanced_features` / `key_management` عبر مسارات مطلقة ما قبل 2.1.0 —
+> نفس فئة عيب الترحيل التي أُصلحت سابقًا لـ GroupE2EEncryption (2.3.1)
+> ولوحدة PQC في KeyManager (2.14.1) — فكان `ADVANCED_FEATURES_AVAILABLE`
+> خاطئًا في كل بيئة وميزات PQC/IBE للمدير ميتة منذ ترحيل 2.1.0. الاستيراد
+> الآن نسبي، وسلم التوافر بعد الإصلاح: (1) محرك التوصيات والمخططات
+> الكلاسيكية يعملان دائمًا؛ (2) تخطيط المخطط الكمي
+> `create_hybrid_encryption_scheme(QUANTUM_RESISTANT)` يعمل بلا liboqs
+> (عبر `select_pqc_algorithm` النقية — Kyber1024/Dilithium5 للمستوى
+> العالي)؛ (3) مسار التشفير الكمي الفعلي و `PQCKeyEncapsulation` /
+> `PQCDigitalSignature` / `PQCHybridEncryption` تتطلب liboqs
+> (`pip install zyracrypt[pqc]`) وترمي `ImportError` بتلميح تثبيت واضح
+> عند غيابه (فشل مغلق بدل انهيار NoneType)، ويتدهور الثلاثي
+> `pqc_kem/pqc_sig/pqc_hybrid` إلى None بشكل متسق. كما أُصلح عدم اتساق
+> خفي في مسار التشفير الكمي: توليد المفتاح والتغليف يستخدمان الآن نفس
+> خوارزمية KEM الموصى بها (كان المفتاح Kyber1024 يُغلَّف بمشفِّر Kyber512
+> الافتراضي).
+
 ---
 
 ### 7. `core_cryptography/algorithm_agility_versioning.py`

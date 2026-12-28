@@ -7,15 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`EnhancedAlgorithmManager`'s advanced-features integration works again —
+  the third and last instance of the pre-2.1.0 migration-defect class**
+  (development round, 2026-12-29 06:00). The module imported
+  `advanced_features.ibe_cryptography` / `advanced_features.pqc_cryptography` /
+  `key_management.enhanced_key_manager` through pre-2.1.0 top-level paths —
+  the same defect class the 2.3.1 round fixed for GroupE2EEncryption and the
+  2.14.1 release repaired for KeyManager's PQC unit — so
+  `ADVANCED_FEATURES_AVAILABLE` was False in every environment (no
+  top-level `advanced_features` package has existed since the 2.1.0
+  migration) and the manager's PQC/IBE wiring was dead since 2.1.0: the
+  quantum-resistant scheme planner crashed with
+  `TypeError: 'NoneType' object is not callable` and the PQC trio stayed
+  `None` for the wrong reason. The imports now resolve relatively to the
+  real in-package units. Post-repair availability ladder: the recommendation
+  engine and classical schemes always work; the quantum-resistant scheme
+  plan (`create_hybrid_encryption_scheme(QUANTUM_RESISTANT)` —
+  Kyber1024/Dilithium5) works without liboqs because
+  `select_pqc_algorithm` is pure; the actual quantum-resistant encryption
+  path and the PQC classes still require the liboqs backend
+  (`pip install zyracrypt[pqc]`) and fail closed with the documented
+  install-hint `ImportError` instead of a `NoneType` crash, with the
+  `pqc_kem/pqc_sig/pqc_hybrid` trio degrading to `None` all-or-nothing so
+  the classical paths stay universal. Also fixed a latent inconsistency on
+  the QR encryption path: key generation and encapsulation now use the SAME
+  recommended KEM (previously a Kyber1024 keypair was handed to the
+  manager's default Kyber512 hybrid encryptor — unusable with a real
+  backend).
+
 ### Tests
-- Restored the release gate's minimal-install invariant: the 2026-12-28 dev
-  round's test file imported flask (the optional `[api]` extra) and built
-  real PQC engines at module scope, which broke test collection under
-  `publish.yml`'s "package + pytest only" test step (the v2.14.1 release
-  run failed before its idempotent skip could fire). The three affected
-  tests now carry function-level `pytest.importorskip` guards following the
-  suite's established convention; minimal env: 1057 passed + 94 skipped,
-  full env: 1324 passed + 7 skipped (unchanged).
+- Restored the release gate's minimal-install invariant (2026-12-28 06:00
+  round, shipped in the 2.14.1 gate fix): the dev round's test file imported
+  flask (the optional `[api]` extra) and built real PQC engines at module
+  scope, which broke test collection under `publish.yml`'s "package + pytest
+  only" test step (the v2.14.1 release run failed before its idempotent skip
+  could fire). The three affected tests now carry function-level
+  `pytest.importorskip` guards following the suite's established convention.
+- **Package-wide AST regression guard**: no module inside `zyracrypt/` may
+  import an in-package subpackage through a top-level absolute import —
+  the audit test fails the suite the moment this defect class reappears
+  (all three historical instances were silent feature-killers).
+- 12 new tests in `tests/test_dev_round_2026_12_29.py`: import health from a
+  neutral working directory (pip-user simulation), the alive QR scheme
+  planning, the fail-closed liboqs degradation (all-or-nothing trio +
+  install-hint `ImportError`), the same-algorithm KEM/hybrid wiring on the
+  QR path (faked backend), the IBE dispatch branch with and without an IBE
+  manager, and `select_pqc_algorithm`'s level mapping. The
+  `test_coverage_round2` reload test now injects at the in-package import
+  targets and restores the module's `__dict__` wholesale — fixing a latent
+  cross-file pollution: `importlib.reload()` re-executes the module in the
+  same dict, so the old reload-back left freshly re-created Enum identities
+  visible to previously-bound methods (it only went unnoticed because
+  alphabetical file order ran `test_core_coverage` before the reload).
+- Suite: **1336 passed + 7 skipped** (was 1324 + 7); minimal-install gate
+  (package + pytest, publish.yml's release step): 1069 passed + 94 skipped;
+  ruff (package gate), black (3 gated files) and mypy (59 modules) clean.
 
 ## [2.14.1] — 2026-12-29
 

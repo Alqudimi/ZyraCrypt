@@ -154,7 +154,10 @@ class TestEncryptionFrameworkPaths:
 class TestEnhancedAlgorithmManager:
     def test_pqc_components_absent_without_optional_features(self):
         mgr = EnhancedAlgorithmManager()
-        # Without the (optional, removed) advanced-feature modules these are None.
+        # The advanced-features modules import fine since the 2026-12-29
+        # relative-import repair, but the PQC classes fail closed without the
+        # liboqs backend (zyracrypt[pqc]) — the manager degrades the trio to
+        # None so the classical paths stay universal.
         assert mgr.pqc_kem is None and mgr.pqc_sig is None and mgr.pqc_hybrid is None
 
     def test_recommend_encryption_high_prefers_aes(self):

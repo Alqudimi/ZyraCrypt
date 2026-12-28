@@ -19,23 +19,30 @@ from .asymmetric_encryption import AsymmetricEncryption
 from .symmetric_encryption import SymmetricEncryption
 
 try:
-    from advanced_features.ibe_cryptography import IBEKeyManager
-    from advanced_features.pqc_cryptography import (
+    # The real units live inside the package. The pre-2.1.0 absolute paths
+    # (``advanced_features.*`` / ``key_management.*`` as top-level packages)
+    # died in the 2.1.0 package migration — the same migration-defect class
+    # the 2.3.1 round fixed for GroupE2EEncryption and the 2026-12-28 round
+    # fixed for KeyManager's PQC unit — which left ``ADVANCED_FEATURES_AVAILABLE``
+    # False forever and this manager's PQC/IBE integration dead in every
+    # environment. Repaired in the 2026-12-29 development round.
+    from ..advanced_features.ibe_cryptography import IBEKeyManager
+    from ..advanced_features.pqc_cryptography import (
         PQCDigitalSignature,
         PQCHybridEncryption,
         PQCKeyEncapsulation,
         select_pqc_algorithm,
     )
-    from key_management.enhanced_key_manager import EnhancedKeyManager
+    from ..key_management.enhanced_key_manager import EnhancedKeyManager
     ADVANCED_FEATURES_AVAILABLE = True
-except ImportError:
+except ImportError:  # pragma: no cover - defensive: the units are in-package
     # Gracefully handle missing advanced features
     ADVANCED_FEATURES_AVAILABLE = False
-    PQCKeyEncapsulation = None
-    PQCDigitalSignature = None
-    PQCHybridEncryption = None
-    IBEKeyManager = None
-    EnhancedKeyManager = None
+    PQCKeyEncapsulation = None  # type: ignore[assignment,misc]
+    PQCDigitalSignature = None  # type: ignore[assignment,misc]
+    PQCHybridEncryption = None  # type: ignore[assignment,misc]
+    IBEKeyManager = None  # type: ignore[assignment,misc]
+    EnhancedKeyManager = None  # type: ignore[assignment,misc]
 
 
 class SecurityLevel(Enum):
@@ -97,15 +104,28 @@ class EnhancedAlgorithmManager:
         self.symmetric = SymmetricEncryption()
         self.asymmetric = AsymmetricEncryption()
 
-        # Initialize advanced features if available
+        # Wire the PQC helpers when the (in-package) advanced features are
+        # importable AND the liboqs backend is actually installed — the PQC
+        # classes fail closed in their constructors with a documented
+        # ImportError (install hint) otherwise. Degradation is all-or-nothing:
+        # the classical paths stay universal, and the PQC surface is either
+        # fully wired or consistently None (never a half-wired trio).
+        self.pqc_kem: PQCKeyEncapsulation | None = None
+        self.pqc_sig: PQCDigitalSignature | None = None
+        self.pqc_hybrid: PQCHybridEncryption | None = None
         if ADVANCED_FEATURES_AVAILABLE:
-            self.pqc_kem = PQCKeyEncapsulation()
-            self.pqc_sig = PQCDigitalSignature()
-            self.pqc_hybrid = PQCHybridEncryption()
-        else:
-            self.pqc_kem = None
-            self.pqc_sig = None
-            self.pqc_hybrid = None
+            try:
+                kem = PQCKeyEncapsulation()
+                sig = PQCDigitalSignature()
+                hybrid = PQCHybridEncryption()
+            except ImportError:
+                # liboqs not installed (``pip install zyracrypt[pqc]``);
+                # PQC method calls raise the documented ImportError.
+                pass
+            else:
+                self.pqc_kem = kem
+                self.pqc_sig = sig
+                self.pqc_hybrid = hybrid
 
         # Algorithm performance characteristics (estimated)
         self.algorithm_performance = {
@@ -316,12 +336,18 @@ class EnhancedAlgorithmManager:
         )
 
         if recommendation.algorithm.startswith('Kyber'):
-            # Use PQC hybrid encryption
-            # For demonstration, we'll need a public key - in practice this would be provided
-            pqc_kem = PQCKeyEncapsulation(recommendation.algorithm)
-            pub_key, priv_key = pqc_kem.generate_keypair()
+            # Use PQC hybrid encryption. Requires the liboqs backend: the
+            # KEM constructor raises the documented ImportError (with an
+            # install hint) without it. The KEM used for key generation and
+            # the hybrid encryptor must be the SAME algorithm — a Kyber1024
+            # public key cannot be encapsulated against by a Kyber512
+            # encryptor (mismatch fixed in the 2026-12-29 round).
+            kem = PQCKeyEncapsulation(recommendation.algorithm)
+            pub_key, priv_key = kem.generate_keypair()
 
-            ciphertext, encrypted_data = self.pqc_hybrid.encrypt_hybrid(pub_key, data)
+            ciphertext, encrypted_data = PQCHybridEncryption(
+                recommendation.algorithm
+            ).encrypt_hybrid(pub_key, data)
 
             return {
                 'method': 'PQC_Hybrid',

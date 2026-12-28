@@ -1834,3 +1834,63 @@ PyPI, upload correctly skipped). CI green on a6d423f and bede456.
 Lesson recorded for future rounds: the suite must collect and pass
 with package + pytest alone — guard optional-extra imports at the
 point of use, never at module scope.
+
+### 2026-12-29 06:00 — development round (1/3): EnhancedAlgorithmManager's dead advanced-features import repaired — the migration-defect class closed for good
+
+Read AGENTS.md, pulled main (up to date at 5fcc988 — the 02:00 release
+round). ROADMAP has zero open checkboxes, so per AGENTS.md ("next unchecked
+item or open issues") the round ran a systematic audit for the
+migration-defect class instead of waiting to stumble on a fourth instance:
+an AST walk over every module flagging absolute top-level imports whose
+first segment matches one of the six in-package subpackages. Result: exactly
+one file left — core_cryptography/enhanced_algorithm_manager.py, importing
+advanced_features.ibe_cryptography / advanced_features.pqc_cryptography /
+key_management.enhanced_key_manager through pre-2.1.0 top-level paths.
+
+Impact (verified empirically, from a pip-installed context): the
+try/except made the dead wiring look graceful, but
+ADVANCED_FEATURES_AVAILABLE was False in EVERY environment — no top-level
+advanced_features package has existed since the 2.1.0 migration, so even
+repo-root runs took the degraded branch. Consequences since 2.1.0:
+create_hybrid_encryption_scheme(QUANTUM_RESISTANT) crashed with
+TypeError 'NoneType' object is not callable, the PQC trio stayed None for
+the wrong reason (dead import, not missing liboqs), and the QR encryption
+path was unusable. Same silent-feature-killer shape as GroupE2EEncryption
+(2.3.1) and KeyManager (2.14.1) — this was the third and last instance.
+
+The repair mirrors the 2.14.1 KeyManager fix (relative imports, defensive
+except pragma'd with type: ignore) plus one design improvement the KeyManager
+case taught us: the PQC classes fail closed in their constructors
+(_require_oqs raises the documented install-hint ImportError), so the
+manager now separates import health (flag True everywhere) from backend
+availability (construct the trio inside try/except ImportError ->
+all-or-nothing None). This keeps the classical paths universal (no
+construction crash for liboqs-less users) while making the degradation
+honest. Bonus latent-bug fix on the QR encryption path: key generation and
+encapsulation now use the SAME recommended KEM — previously a Kyber1024
+keypair (the QR ranking winner) was handed to the manager's default Kyber512
+hybrid encryptor, unusable with a real backend.
+
+Tests: 12 new in tests/test_dev_round_2026_12_29.py — flag True at repo root
+AND from a neutral cwd (subprocess + PYTHONPATH, pip-user simulation), alive
+QR scheme planning (pure select_pqc_algorithm), fail-closed degradation
+(all-or-nothing trio, install-hint ImportError on the QR encrypt path),
+same-algorithm wiring pinned with recording fakes, IBE dispatch with/without
+a manager, and — the headline guard — a package-wide AST audit that fails
+the suite if ANY module ever imports an in-package subpackage absolutely
+again. Two stale test sites updated: the coverage-round2 reload test now
+injects at the in-package import targets (top-level injection is dead to
+relative imports) and restores the module __dict__ wholesale instead of
+reload-back — uncovered en route: importlib.reload re-executes in the SAME
+dict, so the old reload-back re-created Enum identities visible to
+previously-bound methods, a latent cross-file pollution that only stayed
+invisible because alphabetical file order ran test_core_coverage first
+(the 2/3-style pytest ordering exposed it immediately; fixed so ANY file
+order is safe). test_core_coverage's absent-trio comment corrected.
+
+Suite: **1336 passed + 7 skipped** (was 1324 + 7); minimal-install gate
+1069 passed + 94 skipped (all 12 new tests run in both environments);
+ruff, black, mypy (59 modules) clean. CHANGELOG Unreleased gained Fixed +
+Tests; docs/18 section 6 gained the repair note with the post-repair
+availability ladder. No version bump (1/3 round; 3/3 owns releases — this
+ships as 2.14.2). No PyPI upload.
