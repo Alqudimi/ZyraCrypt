@@ -1812,3 +1812,25 @@ ROADMAP: all 26/26 items remain done; coverage sits at 99.8% (13 misses =
 environment-dependent import guards + one unreachable defensive branch).
 No PyPI re-upload after this docs commit (2.14.1 already live; publish.yml
 owns release-event builds).
+
+### 2026-12-29 02:00 — docs & release round (3/3), addendum: release gate restored after a publish.yml collection failure
+
+The first v2.14.1 release event run failed at "Run test suite first"
+(run 52354476292) before its idempotent skip could fire. Root cause:
+the 06:00 dev round's test file imported `GroupE2EAPI` at module level
+(flask = the optional `[api]` extra) and two bundle-loader tests built
+real `HybridPQCEngine`s, while `publish.yml` deliberately tests the
+minimal install (`pip install -e .` + pytest) as a
+minimal-environment gate — that gate held for every previous release
+and caught a real regression this time. Fix (bede456): function-level
+`pytest.importorskip` guards on the three affected tests, following the
+suite's established convention (the file's other 40+ tests stay
+active). Verified by replicating the exact failing step locally in a
+fresh venv (wheel + pytest only): 1057 passed + 94 skipped, exit 0;
+full env unchanged at 1324 passed + 7 skipped. A workflow_dispatch run
+of publish.yml on the fixed HEAD (run 52356255859) is fully green:
+test -> build -> twine check -> idempotent skip (2.14.1 already on
+PyPI, upload correctly skipped). CI green on a6d423f and bede456.
+Lesson recorded for future rounds: the suite must collect and pass
+with package + pytest alone — guard optional-extra imports at the
+point of use, never at module scope.
