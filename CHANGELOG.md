@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.14.2] — 2026-12-30
 
 ### Fixed
 - **`EnhancedAlgorithmManager`'s advanced-features integration works again —
@@ -63,6 +63,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Suite: **1336 passed + 7 skipped** (was 1324 + 7); minimal-install gate
   (package + pytest, publish.yml's release step): 1069 passed + 94 skipped;
   ruff (package gate), black (3 gated files) and mypy (59 modules) clean.
+
+### Documentation
+- **`EnhancedAlgorithmManager` documented at 100% for the first time**
+  (docs & release round, 2026-12-30 02:00). The repaired manager had no API
+  reference entry and no guide section — docs/07-api-reference.md now carries
+  a full `### EnhancedAlgorithmManager` section (availability ladder,
+  `SecurityLevel`/`CryptographicPurpose`/`AlgorithmRecommendation`, the
+  constructor, all five public methods, a runnable no-backend example, and
+  the exact no-backend `ImportError` message) and docs/04-advanced-features.md
+  gained a guide subsection under the Algorithm Agility chapter with the
+  availability ladder and a four-step worked example. Every documented
+  claim is executed against the shipped code (28-check verification sweep),
+  and the whole 2.14.1 verification matrix was re-run at 2.14.2.
 
 ## [2.14.1] — 2026-12-29
 

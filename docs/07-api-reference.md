@@ -535,6 +535,74 @@ algo = am.select_symmetric_algorithm(data_size=2_000_000, security_level="high")
 assert algo == "AES-GCM"          # فرض > 1 MiB
 ```
 
+### EnhancedAlgorithmManager
+
+مدير الخوارزميات المعزَّز في `core_cryptography.enhanced_algorithm_manager`: طبقة توصية وتنسيق تفوق `AlgorithmManager` — محرك توصية يقيّم المرشحين بدرجات أداء وأمان، مخططات هجينة كلاسيكية ومقاومة للكم، مسار تشفير «بالتوصية» مباشرة، وتكامل اختياري مع وحدات PQC وIBE داخل الحزمة.
+
+**سلم التوافر (بعد إصلاح جولة 2026-12-28، المنشور في 2.14.2):** الوحدة تستورد وحداتها المتقدمة استيرادًا نسبيًا من داخل الحزمة — كانت المسارات المطلقة ما قبل 2.1.0 تجعل التكامل ميتًا في كل بيئة (ثالث وأخير مثيل في هذا الصنف من العيوب) — لذا `ADVANCED_FEATURES_AVAILABLE = True` دائمًا، ومحرك التوصية والمسارات الكلاسيكية تعمل في كل بيئة. مخطط التشفير المقاوم للكم (`create_hybrid_encryption_scheme(QUANTUM_RESISTANT)`) يعمل أيضًا بلا `liboqs` لأن `select_pqc_algorithm` دالة نقية. أما الثلاثي `pqc_kem`/`pqc_sig`/`pqc_hybrid` ومسار التشفير الكمي الفعلي فيتطلبان الباكند (`pip install zyracrypt[pqc]`)، ويتدهور الثلاثي معًا إلى `None` عند غيابه (تدهور جماعي — لا يوجد اتصال ناقص أبدًا)، ونداء المسار الكمي يرفع `ImportError` بتلميح التثبيت بدل الانهيار.
+
+#### الأنواع المساعدة (نفس الوحدة)
+
+- `SecurityLevel` — `LOW`، `MEDIUM`، `HIGH`، `QUANTUM_RESISTANT`
+- `CryptographicPurpose` — `DATA_ENCRYPTION`، `KEY_EXCHANGE`، `DIGITAL_SIGNATURE`، `AUTHENTICATION`، `PRIVACY_PRESERVING`
+- `AlgorithmRecommendation` — الحقول: `algorithm` (المعرّف)، `key_size` (بالبت)، `rationale` (مبرّر مقروء)، `performance_score` و`security_score` (0–10)، و`overall_score` (وزن: أداء ×0.3 + أمان ×0.7 افتراضيًا، أو أداء ×0.7 عند `performance_priority=True`)
+
+#### `__init__(key_manager=None, ibe_manager=None)`
+
+يقبَل اختياريًا `EnhancedKeyManager` لعمليات المفاتيح و`IBEKeyManager` للعمليات الهوياتية (تُستخدم عند تمرير `recipient_identity`). البناء آمن دائمًا: غياب `liboqs` لا يرفع شيئًا — فقط يترك الثلاثي `None`.
+
+#### `recommend_algorithm(purpose, security_level, data_size=None, performance_priority=False) -> AlgorithmRecommendation`
+
+أفضل مرشح للغرض والمستوى. مستوى `QUANTUM_RESISTANT` يخصم 5 نقاط أمان من الخوارزميات غير المقاومة للكم؛ مرشحاته: Kyber512/768/1024 للتشفير وتبادل المفاتيح، وDilithium2/3/5 للتوقيع. المستويات الكلاسيكية: AES-GCM وChaCha20-Poly1305 للتشفير، وECC وRSA (2048/3072) للبقية. الفائز للتشفير عند `HIGH` هو AES-GCM (256)، وعند `QUANTUM_RESISTANT` هو Kyber1024.
+
+#### `create_hybrid_encryption_scheme(security_level) -> dict`
+
+مخطط هجين بصيغة `{timestamp, security_level, components}`. المستوى الكمي يخطط Kyber1024 (تغليف المفاتيح) + Dilithium5 (التوقيع) + AES-GCM + HKDF-SHA256 ويعمل بلا باكند؛ المستويات الأخرى: ECC-P256 (تبادل + توقيع) + AES-GCM + HKDF-SHA256.
+
+#### `encrypt_with_recommended_algorithm(data, security_level, recipient_identity=None) -> dict`
+
+تشفير فعلي وفق التوصية. مع `recipient_identity` ومدير IBE يُشفَّر للهوية (`method='IBE'`). المسار الكمي يولّد زوج مفاتيح KEM بالخوارزمية الموصى بها نفسها ويغلّف عبر `PQCHybridEncryption` بنفس الخوارزمية — توليد المفتاح والتغليف بنفس KEM (إصلاح 2.14.2: كان مفتاح Kyber1024 يمرَّر سابقًا إلى مشفّر Kyber512 الافتراضي) — ويرفع بلا باكند `ImportError` بتلميح التثبيت. المسار الكلاسيكي يستخدم مفتاحًا عشوائيًا من 32 بايت ويعيد `method='Symmetric'` مع الحقول السداسية `iv`/`ciphertext`/`tag` (AES-GCM) أو `nonce`/`ciphertext` (ChaCha20-Poly1305).
+
+#### `get_algorithm_comparison(purpose) -> list[AlgorithmRecommendation]`
+
+أفضل توصية لكل مستوى أمان، مرتبة تنازليًا حسب `overall_score` (قد تتكرر الخوارزمية الفائزة عبر المستويات الكلاسيكية).
+
+#### `validate_algorithm_compatibility(algorithms) -> dict`
+
+لكل اسم خوارزمية: `quantum_resistant` و`supported` و`recommended_key_sizes`. الأسماء غير المعروفة تعود بـ `supported: False` وقائمة أحجام فارغة.
+
+**مثال يعمل بلا باكند PQC:**
+```python
+from zyracrypt.core_cryptography.enhanced_algorithm_manager import (
+    CryptographicPurpose, EnhancedAlgorithmManager, SecurityLevel,
+)
+
+mgr = EnhancedAlgorithmManager()
+
+# محرك التوصية يعمل دائمًا
+rec = mgr.recommend_algorithm(CryptographicPurpose.DATA_ENCRYPTION, SecurityLevel.HIGH)
+print(rec.algorithm, rec.key_size, round(rec.overall_score, 2))   # AES-GCM 256 8.3
+
+# تشفير فعلي عبر المسار الكلاسيكي الموصى به
+result = mgr.encrypt_with_recommended_algorithm(b"payload", SecurityLevel.HIGH)
+print(result["method"], result["algorithm"])                       # Symmetric AES-GCM
+
+# مخطط مقاوم للكم: تخطيط فقط، يعمل بلا liboqs
+qr = mgr.create_hybrid_encryption_scheme(SecurityLevel.QUANTUM_RESISTANT)
+print(qr["components"]["key_encapsulation"])                       # Kyber1024
+print(qr["components"]["digital_signature"])                       # Dilithium5
+
+# فحص التوافق
+compat = mgr.validate_algorithm_compatibility(["ChaCha20-Poly1305", "Kyber1024"])
+print(compat["Kyber1024"]["quantum_resistant"])                    # True
+```
+
+بلا باكند PQC تكون `mgr.pqc_kem` و`mgr.pqc_sig` و`mgr.pqc_hybrid` كلها `None`، ونداء `encrypt_with_recommended_algorithm(..., SecurityLevel.QUANTUM_RESISTANT)` يرفع:
+
+```
+ImportError: liboqs is required for PQC operations; install it via 'pip install zyracrypt[pqc]'
+```
+
 ### التشفير بالإصدارات وتتبع الخوارزميات (Algorithm Agility)
 
 طبقة فوق الخوارزميات المتماثلة تُسجّل كل خوارزمية بمعرّف إصداري في سجل مركزي (`AlgorithmRegistry`)، وتشفّر البيانات داخل **مظروف** (envelope) يصف الخوارزمية المستخدمة — فيمكن لاحقًا اكتشاف أن البيانات مُشفرة بخوارزمية مهجورة أو محظورة وترحيلها إلى بديل. **منذ 2.3.0** مفتاح تشفير البيانات (DEK) العشوائي لا يُعاد نصًا واضحًا داخل المظروف افتراضيًا: عند تمرير `wrapping_key` يُغلَّف المفتاح بـ AES-256-GCM تحت مفتاح مشتق بـ HKDF-SHA256، فيحمل المظروف `wrapped_key` فقط.

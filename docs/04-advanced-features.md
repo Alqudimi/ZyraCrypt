@@ -472,6 +472,54 @@ else:
 التغليف (`EnvelopeEncryptionManager`) تراجعًا إلى مفتاح محلي مع تحذير
 `RuntimeWarning` إذا تعذّر الوصول إلى KMS.
 
+### مدير الخوارزميات المعزَّز (EnhancedAlgorithmManager)
+
+فوق مرونة الخوارزميات يقدّم `EnhancedAlgorithmManager` (من
+`zyracrypt.core_cryptography.enhanced_algorithm_manager`) محرك توصية
+يقيّم المرشحين بدرجات أداء وأمان ويوصي بالأفضل لكل غرض ومستوى، ويرسم مخططات
+هجينة، ويستطيع أن يشفر فعليًا «بالتوصية». المستويات: `LOW` / `MEDIUM` /
+`HIGH` / `QUANTUM_RESISTANT`، والأغراض تشمل التشفير وتبادل المفاتيح
+والتوقيع والمصادقة.
+
+سلم التوافر (بعد إصلاح 2.14.2): محرك التوصية والمسارات الكلاسيكية تعمل
+دائمًا؛ مخطط المستوى المقاوم للكم (`create_hybrid_encryption_scheme`) يعمل
+حتى بلا `liboqs` لأنه تخطيط نقي؛ أما التشفير الكمي الفعلي فيتطلب الباكند
+(`pip install zyracrypt[pqc]`) — بدونه يتدهور الثلاثي `pqc_kem`/`pqc_sig`/
+`pqc_hybrid` جماعيًا إلى `None` ويرفع المسار الكمي `ImportError` بتلميح
+التثبيت بدل الانهيار، بينما تبقى المسارات الكلاسيكية متاحة للجميع.
+
+```python
+from zyracrypt.core_cryptography.enhanced_algorithm_manager import (
+    CryptographicPurpose, EnhancedAlgorithmManager, SecurityLevel,
+)
+
+mgr = EnhancedAlgorithmManager()
+
+# 1) توصية بمستوى أمان عالٍ — تعمل في كل بيئة
+rec = mgr.recommend_algorithm(
+    CryptographicPurpose.DATA_ENCRYPTION, SecurityLevel.HIGH
+)
+print(f"موصى به: {rec.algorithm} ({rec.key_size} بت) — {rec.rationale}")
+print(f"الدرجة الكلية: {rec.overall_score:.2f}")   # أداء ×0.3 + أمان ×0.7
+
+# 2) تشفير فعلي بالخوارزمية الموصى بها (مسار كلاسيكي)
+result = mgr.encrypt_with_recommended_algorithm("بيانات حساسة".encode(), SecurityLevel.HIGH)
+print(result["method"], result["algorithm"])        # Symmetric AES-GCM
+
+# 3) مخطط مقاوم للكم — تخطيط يعمل بلا أي باكند
+qr = mgr.create_hybrid_encryption_scheme(SecurityLevel.QUANTUM_RESISTANT)
+print(qr["components"])   # Kyber1024 + Dilithium5 + AES-GCM + HKDF-SHA256
+
+# 4) مقارنة الخوارزميات المتاحة لغرض معين
+for r in mgr.get_algorithm_comparison(CryptographicPurpose.DIGITAL_SIGNATURE):
+    print(f"{r.algorithm}: {r.overall_score:.2f}")
+```
+
+عند تثبيت الباكند (`zyracrypt[pqc]`) يصبح الثلاثي جاهزًا ويعمل المسار الكمي
+فعليًا — يولّد KEM بالخوارزمية الموصى بها نفسها ويغلّف بها (توليد المفتاح
+والتغليف بنفس الخوارزمية دائمًا). للمزيد من التفاصيل راجع
+[مرجع API](07-api-reference.md).
+
 ## 5. التشفير من نهاية إلى نهاية للمجموعات
 
 المدير الصحيح لهذه الميزة هو `GroupE2EEncryption` من وحدة
