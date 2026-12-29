@@ -172,7 +172,7 @@ class TestMemoryEncryptionWarnings:
 
 
 # ---------------------------------------------------------------------------
-# Secure deletion: os.remove failure is logged, not printed
+# Secure deletion: a failed unlink propagates (fail-closed), never printed
 # ---------------------------------------------------------------------------
 
 
@@ -185,7 +185,12 @@ class TestSecureDeletionLogging:
         captured = capsys.readouterr()
         assert captured.out == "" and captured.err == ""
 
-    def test_failed_remove_is_logged_and_swallowed(self, tmp_path, monkeypatch, caplog, capsys):
+    def test_failed_remove_propagates_without_printing(self, tmp_path, monkeypatch, capsys):
+        """Fail-closed since the 2026-12-30 dev round: the unlink ``OSError``
+        propagates so the caller learns the file survived the erase. The
+        diagnostics-hygiene contract is unchanged — nothing reaches
+        stdout/stderr (the error travels as an exception, not a print).
+        """
         target = tmp_path / "sticky.txt"
         target.write_bytes(b"cannot be removed" * 10)
 
@@ -193,13 +198,12 @@ class TestSecureDeletionLogging:
             raise OSError("permission denied")
 
         monkeypatch.setattr("os.remove", refusing_remove)
-        # Failure path: the error must not escape, and must not hit stdout
-        SecureDeletionUnit().dod_5220_22_m_erase(str(target))
-        assert target.exists()  # removal failed, file kept
-        assert any(
-            r.levelno == logging.ERROR and "Error deleting file" in r.getMessage()
-            for r in caplog.records
-        )
+        # Failure path: the error must escape as OSError (the file still exists
+        # — swallowing it reported success while the file survived), and must
+        # never hit stdout/stderr.
+        with pytest.raises(OSError, match="permission denied"):
+            SecureDeletionUnit().dod_5220_22_m_erase(str(target))
+        assert target.exists()  # removal failed, file kept — reported honestly
         captured = capsys.readouterr()
         assert captured.out == "" and captured.err == ""
 

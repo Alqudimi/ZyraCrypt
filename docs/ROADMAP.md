@@ -1952,3 +1952,91 @@ test step passed, and the idempotent skip fired exactly as designed
 Main CI run 52583149206: success; Security (pip-audit + bandit): success.
 No [Unreleased] remains in the CHANGELOG; the next round starts from a
 clean slate.
+
+### 2026-12-30 06:00 — development round (1/3): fail-closed hardening of data_protection + specialized_security — six silent-failure paths closed
+
+ROADMAP's 26 items are all complete and there are no open issues, so the
+round ran a deep adversarial audit of the two subpackages the recent rounds
+touched least — `data_protection/` and `specialized_security/` (all six
+modules read end-to-end, every candidate finding reproduced at runtime
+before touching code). Systematic sweeps for insecure randomness, unsafe
+deserialization, secret-leaking logs, CLI failure paths, key-length
+validation, container robustness and stale legacy docs all came back clean
+first — the six real defects below were what remained, and every one is a
+**silent failure**: the code reported success (or did nothing loudly) where
+it should have failed closed.
+
+1. **`DataProtectionManager` + empty obfuscation key (fail-open)** —
+   `if obfuscation_key:` made an explicit `b""` silently skip the XOR layer,
+   exactly where its own `DataObfuscationUnit` raises
+   `ValueError("XOR key cannot be empty.")`; a caller building the key from
+   an unset environment variable got plaintext-identical "protected" data.
+   Fixed with `if obfuscation_key is not None:` on both prepare and restore;
+   `b""` now reaches the unit and fails with its documented `ValueError`.
+2. **`restore_data_after_decryption` leaked raw `zlib.error`** — a wrong
+   XOR key (or corrupt data, on either path) surfaced as an undocumented
+   compression-internals exception; now re-raised as the documented
+   `ValueError("De-obfuscation or decompression failed: wrong obfuscation
+   key or corrupted data")` with the cause chained.
+3. **`FileEncryptionManager` leaked `struct.error` on short containers** —
+   `_unpack_field` unpacked the 4-byte length prefix BEFORE its only guard,
+   so a 0-byte/2-byte container raised `struct.error` (not a `ValueError`
+   subclass!) contradicting the docstring and the docs/07+docs/10 promise
+   ("file shorter than the minimum → ValueError") that has stood since
+   2.8.0. The truncation test in the old suite always truncated from the
+   tail, landing in the guarded branch — that's how it survived 99.8%
+   coverage. Guard prepended; the promise now holds for every malformed
+   framing.
+4. **`SecureDeletionUnit` reported success while the file survived** — the
+   final `os.remove` failure was caught, logged and swallowed, so a
+   permission problem after the three overwrite passes returned normally
+   with the file still on disk. The `OSError` now propagates; the
+   diagnostics-hygiene contract (nothing on stdout/stderr) is unchanged and
+   its pinning test was updated to the new contract (name now
+   `test_failed_remove_propagates_without_printing`) — the test's file-level
+   mission is print-vs-logging, and the exception route satisfies it. Bonus:
+   docs/10's batch-deletion workflow example now honestly records
+   `success: False` for such files instead of a false `success: True`.
+5. **`SecureSessionManager.created_at` stored process uptime** —
+   `os.times().elapsed` is not a timestamp; any consumer doing
+   `datetime.fromtimestamp()` or comparing with `time.time()` got nonsense.
+   Now `time.time()`.
+6. **`SteganographyUnit.embed_data`'s two silent-corruption paths** — a
+   payload containing the reserved delimiter `b"#####END#####"` was
+   silently truncated on extraction (verified: 25-byte payload → 4 bytes
+   back, no error), and a `.jpg`/`.jpeg` output embedded "successfully"
+   while JPEG compression destroyed the LSB bits (extraction then failed
+   with a *misleading* "no embedded data" error). Both now raise a
+   documented `ValueError` up front; the delimiter is exposed as
+   `SteganographyUnit._END_DELIMITER` and the LSB framing is unchanged
+   (backward-compatible with existing stego images).
+
+**docs/07 ↔ code contract repair (user-facing docs defect):** the
+SecureSessionManager section documented a fictional API —
+`create_session(user_data, expiry_minutes=60)`, `get_session`,
+`delete_session`, none of which exist (real surface: `create_session() ->
+str`, `get_session_data`, `set_session_data`, `destroy_session`, `KeyError`
+contracts) — every docs-driven user hit `TypeError`/`AttributeError`.
+Rewritten to the real API with a runnable example, and the "comprehensive"
+reference gained the two `specialized_security` classes it had never
+covered: `SteganographyUnit` and `SecureDeletionUnit` (both new contracts
+documented; the stego example executed against the real implementation).
+The prepare/restore entries now state the empty-key/wrong-key contracts;
+docs/10's stego note now says the library *enforces* the lossless-output
+rule it previously only warned about.
+
+Tests: 19 new in `tests/test_dev_round_2026_12_30.py` — every fix on both
+paths (happy + failure), including zero-byte/two-byte/truncated-field
+container probes, a full roundtrip proving the framing guard is
+happy-path-safe, a failed-unlink erase with the file honestly kept, the
+wall-clock `created_at` assertion, both stego guards, a Pillow-guarded stego
+roundtrip, and a docs/07 ↔ code contract test. One stale pinning test
+updated as described above.
+
+Suite: **1355 passed + 7 skipped** (was 1336 + 7); minimal-install gate
+(package + pytest): 1087 passed + 95 skipped (18/19 new tests run there —
+the Pillow-guarded one skips without the `stego` extra); ruff (package),
+black (3 gated files), mypy (59 modules) clean. CHANGELOG gained
+[Unreleased] (Fixed + Documentation + Tests) for the 3/3 round to consume.
+No version bump (1/3 round; 3/3 owns releases — this ships as 2.14.3).
+No PyPI upload.

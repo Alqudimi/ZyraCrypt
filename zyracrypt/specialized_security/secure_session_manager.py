@@ -1,8 +1,8 @@
 """In-memory secure session registry with URL-safe random session identifiers."""
 
 
-import os
 import secrets
+import time
 from typing import Any
 
 
@@ -13,9 +13,18 @@ class SecureSessionManager:
         self.sessions: dict[str, dict[str, Any]] = {}
 
     def create_session(self) -> str:
-        """Creates a new secure session and returns its ID."""
+        """Creates a new secure session and returns its ID.
+
+        Returns:
+            A cryptographically random, URL-safe session identifier.
+
+        Notes:
+            The stored ``created_at`` value is a wall-clock epoch timestamp
+            (``time.time()``) — comparable with other timestamps and safe for
+            ``datetime.fromtimestamp()`` consumers.
+        """
         session_id = secrets.token_urlsafe(32) # Generate a secure, URL-safe session ID
-        self.sessions[session_id] = {"created_at": os.times().elapsed} # Store creation timestamp
+        self.sessions[session_id] = {"created_at": time.time()} # Store creation timestamp
         return session_id
 
     def get_session_data(self, session_id: str) -> dict[str, Any]:

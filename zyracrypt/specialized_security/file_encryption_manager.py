@@ -41,8 +41,12 @@ class FileEncryptionManager:
             A ``(field, next_offset)`` tuple.
 
         Raises:
-            ValueError: If the length prefix runs past the container.
+            ValueError: If the container framing is malformed — including a
+                container too short to hold a length prefix (the field can
+                never be read from a truncated prefix).
         """
+        if offset + 4 > len(blob):
+            raise ValueError("Malformed file container: truncated length prefix")
         (length,) = struct.unpack_from(">I", blob, offset)
         end = offset + 4 + length
         if end > len(blob):

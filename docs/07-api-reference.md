@@ -1637,22 +1637,93 @@ manager.monitor_operation("encrypt", duration=0.42, success=True)
 
 ### SecureSessionManager
 
-إدارة الجلسات الآمنة.
+إدارة الجلسات الآمنة في الذاكرة: سجل جلسات بمعرّفات عشوائية آمنة (URL-safe) مولدة بـ `secrets`.
 
-#### `create_session(user_data, expiry_minutes=60)`
+#### `create_session() -> str`
 
-إنشاء جلسة.
+إنشاء جلسة جديدة وإرجاع معرّفها (URL-safe بطول عالي العشوائية).
 
 **القيمة المرجعة:**
-- str: session_token
+- str: معرّف الجلسة
 
-#### `get_session(session_token)`
+**ملاحظة:** يخزّن السجل حقلي `created_at` (طابع زمني بالثواني منذ epoch — قابل للمقارنة مع `time.time()` و`datetime.fromtimestamp()`) وأي بيانات تضيفها لاحقًا عبر `set_session_data`.
 
-الحصول على بيانات الجلسة.
+#### `get_session_data(session_id) -> dict`
 
-#### `delete_session(session_token)`
+جلب بيانات الجلسة.
 
-حذف جلسة.
+**الخطأ:**
+- `KeyError` عند معرّف غير موجود.
+
+#### `set_session_data(session_id, data)`
+
+إضافة أو تحديث بيانات الجلسة (dict يُدمج مع الموجود).
+
+**الخطأ:**
+- `KeyError` عند معرّف غير موجود — أنشئ الجلسة أولًا.
+
+#### `destroy_session(session_id)`
+
+إتلاف الجلسة وحذف كل بياناتها (معرّف غير موجود: عملية لا تفعل شيئًا ولا ترفع خطأ).
+
+**مثال:**
+```python
+from zyracrypt.specialized_security.secure_session_manager import SecureSessionManager
+
+mgr = SecureSessionManager()
+sid = mgr.create_session()
+mgr.set_session_data(sid, {"user": "ahmed", "role": "admin"})
+print(mgr.get_session_data(sid)["user"])   # ahmed
+mgr.destroy_session(sid)
+```
+
+---
+
+### SteganographyUnit
+
+إخفاء حمولات بايتية داخل بكسلات الصور بطريقة LSB (البت الأقل أهمية). يحتاج الحزمة الاختيارية `pillow` (الـ extra `stego`) — الاستيراد والإنشاء يعملان دائمًا، والنداءات ترفع `ImportError` بتلميح التثبيت عند غيابها.
+
+#### `embed_data(image_path, data, output_path)`
+
+إخفاء `data` في صورة المصدر وكتابة صورة الإخراج.
+
+**يرفع:**
+- `ValueError` — الحمولة تحتوي المحدد المحجوز `b"#####END#####"` (نهاية الحمولة — الاستخراج كان سيبتقطها بصمت)، أو `output_path` بصيغة **مُفقِدة** (`.jpg`/`.jpeg` — ضغط JPEG يُخرّب بتات LSB فيفسد الحمولة مع نجاح ظاهري)، أو الحمولة أكبر من سعة LSB للصورة. **منذ جولة 2026-12-30** الحالتان الأوليان تفشلان مغلقة بدل السلوك الصامت القديم.
+- `ImportError` — غياب `pillow`.
+
+#### `extract_data(image_path) -> bytes`
+
+استخراج الحمولة من صورة stego (يقرأ بت LSB من كل قناة حتى المحدد).
+
+**يرفع:**
+- `ValueError` — لا توجد حمولة مضمّنة أو المحدد غير موجود (صورة مُفقِدة أو تالفة).
+
+**مثال:**
+```python
+from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
+
+unit = SteganographyUnit()
+unit.embed_data("cover.png", b"hidden payload", "stego.png")   # صيغة غير مفقودة فقط
+print(unit.extract_data("stego.png"))                          # b'hidden payload'
+
+# المحاولات الآتية ترفع ValueError بدل النجاح الفاسد:
+# unit.embed_data("cover.png", b"x", "out.jpg")                  # صيغة مُفقِدة
+# unit.embed_data("cover.png", b"a#####END#####b", "out.png")    # يحوي المحدد المحجوز
+```
+
+---
+
+### SecureDeletionUnit
+
+حذف آمن للملفات: ثلاثة تمريرات لكتابة فوق المحتوى (0x00 ثم 0xFF ثم عشوائي) مع `fsync` قبل فك الارتباط.
+
+#### `dod_5220_22_m_erase(filepath)`
+
+مسح الملف بمعيار DoD 5220.22-M ثم حذفه. **منذ جولة 2026-12-30** فشل حذف الارتباط النهائي (`os.remove`) يُرفع كـ `OSError` بدل تمريره بصمت — الإبلاغ عن نجاح والملف لا يزال على القرص كان سلوكًا مفتوحًا للفشل في أداة أمان.
+
+**يرفع:**
+- `FileNotFoundError` — الملف غير موجود.
+- `OSError` — تعذّر حذف الارتباط بعد اكتمال التمريرات (الملف ما يزال موجودًا — سلوك صادق).
 
 ---
 
@@ -1668,7 +1739,7 @@ manager.monitor_operation("encrypt", duration=0.42, success=True)
 
 **المعاملات:**
 - `data` (str | bytes | dict): البيانات الأصلية
-- `obfuscation_key` (bytes, optional): مفتاح تشويش إضافي (XOR) قبل التشفير
+- `obfuscation_key` (bytes, optional): مفتاح تشويش إضافي (XOR) قبل التشفير — `None` يعني تخطي طبقة التشويش؛ **منذ جولة 2026-12-30** المفتاح الفارغ الصريح `b""` يرفع `ValueError` (كان يُتجاهَل بصمت فيُعطّل التشويش دون علم المستخدم)
 
 **القيمة المرجعة:**
 - tuple: (processed_bytes, original_type)
@@ -1676,6 +1747,9 @@ manager.monitor_operation("encrypt", duration=0.42, success=True)
 #### `restore_data_after_decryption(processed_data, original_type, obfuscation_key=None)`
 
 إعادة بناء البيانات الأصلية بعد فك التشفير (العكس الدقيق لـ `prepare_data_for_encryption`).
+
+**يرفع (منذ جولة 2026-12-30):**
+- `ValueError` — مفتاح تشويش فارغ صريح، أو فشل إزالة التشويش/فك الضغط (مفتاح XOR خاطئ أو بيانات تالفة): خطأ `zlib.error` الخام يُعاد رفعه كـ `ValueError` موثقة بدل تسريب تفاصيل الضغط الداخلية
 
 #### `make_data_secure(data) -> bytearray` / `unsecure_data(data) -> bytes`
 

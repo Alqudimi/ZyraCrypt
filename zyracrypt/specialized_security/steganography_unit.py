@@ -41,6 +41,9 @@ class SteganographyUnit:
         """Initialize the steganography unit."""
         pass
 
+    _END_DELIMITER = b"#####END#####"
+    _LOSSY_SUFFIXES = (".jpg", ".jpeg")
+
     def _bytes_to_binary(self, data: bytes) -> str:
         """Converts bytes to a binary string."""
         return "".join(format(byte, "08b") for byte in data)
@@ -55,18 +58,46 @@ class SteganographyUnit:
     def embed_data(self, image_path: str, data: bytes, output_path: str) -> None:
         """Embeds data into an image using LSB (Least Significant Bit) method.
 
+        Args:
+            image_path: Path of the source image to embed into.
+            data: Payload bytes. Must not contain the reserved end-of-payload
+                delimiter (``b"#####END#####"``, exposed as
+                ``SteganographyUnit._END_DELIMITER``).
+            output_path: Path of the stego image to write. Must be a lossless
+                format (PNG and other lossless formats); lossy formats are
+                rejected up front.
+
         Raises:
             ImportError: When the optional ``pillow`` dependency is missing
                 (install it with the ``stego`` extra).
-            ValueError: When the payload exceeds the image's LSB capacity.
+            ValueError: When the payload exceeds the image's LSB capacity,
+                when the payload contains the reserved end-of-payload
+                delimiter (extraction would silently truncate at it), or
+                when ``output_path`` is a lossy format (``.jpg``/``.jpeg``):
+                JPEG compression destroys LSB bits, so writing there would
+                corrupt the payload while reporting success.
         """
+        output_lower = output_path.lower()
+        if output_lower.endswith(self._LOSSY_SUFFIXES):
+            raise ValueError(
+                "Lossy output format rejected: JPEG compression destroys LSB "
+                f"bits and would corrupt the payload — use a lossless format "
+                f"(PNG) instead of {output_path!r}"
+            )
+        if self._END_DELIMITER in data:
+            raise ValueError(
+                "Payload contains the reserved end-of-payload delimiter; "
+                "extraction would silently truncate at it — remove it or "
+                "compress/encrypt the payload first"
+            )
+
         image_module = _load_image_module()
         img = image_module.open(image_path).convert("RGB")
         width, height = img.size
         pixels: Any = img.load()  # Pillow's RGB PixelAccess; stubs widen to None
 
         # Add a delimiter to mark the end of the data
-        data_to_embed = data + b"#####END#####"
+        data_to_embed = data + self._END_DELIMITER
         binary_data = self._bytes_to_binary(data_to_embed)
         data_len = len(binary_data)
 
@@ -121,7 +152,7 @@ class SteganographyUnit:
         extracted_bytes = self._binary_to_bytes(binary_string)
 
         # Find the delimiter
-        delimiter = b"#####END#####"
+        delimiter = self._END_DELIMITER
         try:
             end_index = extracted_bytes.index(delimiter)
             return extracted_bytes[:end_index]

@@ -5,6 +5,92 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Fail-closed hardening of the `data_protection` and `specialized_security`
+  surfaces** (development round, 2026-12-30 06:00; found by a deep
+  adversarial audit of the two least-recently-touched subpackages — every
+  finding reproduced at runtime before fixing):
+  - `DataProtectionManager` no longer treats an explicit empty obfuscation
+    key (`b""`) as "no key". `if obfuscation_key:` made `b""` silently skip
+    the XOR layer (fail-open) exactly where its own `DataObfuscationUnit`
+    refuses the same input with a documented `ValueError` — a caller doing
+    `os.environ.get("OBF_KEY", "").encode()` got plaintext-identical
+    "protected" data with no error. `None` still means "skip obfuscation";
+    `b""` now raises the unit's documented `ValueError` on both
+    `prepare_data_for_encryption` and `restore_data_after_decryption`.
+  - `restore_data_after_decryption` re-raises the raw `zlib.error` of the
+    decompression step as a documented `ValueError` ("wrong obfuscation key
+    or corrupted data") on both the obfuscated and the plain path — a wrong
+    XOR key used to leak raw compression internals as an undocumented
+    exception type.
+  - `FileEncryptionManager._unpack_field` now guards the
+    truncated-length-prefix case *before* `struct.unpack_from` runs, so a
+    container shorter than the minimum raises the documented `ValueError`
+    instead of a raw `struct.error` (which is NOT a `ValueError` subclass —
+    callers catching `ValueError` per the docs crashed cryptically). The
+    docs promised this contract since 2.8.0; the code finally honors it for
+    every malformed framing, not just over-long fields.
+  - `SecureDeletionUnit.dod_5220_22_m_erase` stops swallowing the `OSError`
+    of the final unlink: a permission failure after the three overwrite
+    passes used to be logged and swallowed, reporting success while the
+    file still existed on disk — a fail-open in a security tool. The
+    `OSError` now propagates (fail-closed); the diagnostics-hygiene contract
+    (nothing on stdout/stderr) is unchanged, and the docs/10 batch workflow
+    now honestly records such failures as `success: False`.
+  - `SecureSessionManager.create_session` stores a wall-clock epoch
+    timestamp (`time.time()`) in `created_at` instead of
+    `os.times().elapsed` (process uptime) — the old value was unusable for
+    `datetime.fromtimestamp()` or any comparison with real timestamps.
+  - `SteganographyUnit.embed_data` fails closed on two silent-corruption
+    paths: a payload containing the reserved end-of-payload delimiter
+    (`b"#####END#####"` — extraction used to silently truncate at it,
+    returning a prefix with no error), and a lossy output format
+    (`.jpg`/`.jpeg` — JPEG compression destroys LSB bits, so embedding
+    "succeeded" while extraction found nothing, with a misleading error).
+    Both now raise a documented `ValueError` up front; the delimiter is
+    exposed as `SteganographyUnit._END_DELIMITER` and the framing is
+    unchanged (backward-compatible).
+
+### Documentation
+- **docs/07 session-API drift repaired + two missing API entries added.**
+  The SecureSessionManager section documented a fictional surface
+  (`create_session(user_data, expiry_minutes=60)`, `get_session`,
+  `delete_session` — none exist; every docs-driven user got
+  `TypeError`/`AttributeError`). Rewritten to the real API
+  (`create_session() -> str`, `get_session_data`, `set_session_data`,
+  `destroy_session`, `KeyError` contracts) with a runnable example. Added
+  the two `specialized_security` classes the "comprehensive" reference had
+  never covered: `SteganographyUnit` (both new fail-closed guards
+  documented, example executed) and `SecureDeletionUnit` (new `OSError`
+  contract documented). The `prepare_data_for_encryption` /
+  `restore_data_after_decryption` entries now state the empty-key and
+  wrong-key `ValueError` contracts. docs/10's stego walkthrough note
+  updated to reflect that the library now enforces the lossless-output
+  rule the walkthrough only warned about.
+
+### Tests
+- 19 new tests in `tests/test_dev_round_2026_12_30.py`, every fix covered on
+  both paths: empty-key rejection (prepare + restore), `None`-key semantics
+  preserved, obfuscated roundtrip, wrong-key/corrupt-data `ValueError`
+  (wrapped `zlib.error`), zero-byte/two-byte/truncated-field containers all
+  raising the documented `ValueError` (not `struct.error`), a full container
+  roundtrip proving the framing guard is happy-path-safe, erase
+  happy/failed-unlink (file honestly kept + `OSError`) /missing-file paths,
+  wall-clock `created_at`, the real session lifecycle, both stego guards,
+  a Pillow-guarded stego roundtrip, and a docs/07 ↔ code contract test
+  (real session API documented, fictional API gone).
+- One behavior-pinning test updated to the new fail-closed contract:
+  `test_diagnostics_hygiene.py`'s secure-deletion failure test asserted the
+  old log-and-swallow behavior; its actual mission (diagnostics hygiene —
+  failures never reach stdout/stderr) is preserved in
+  `test_failed_remove_propagates_without_printing` with the exception route.
+- Suite: **1355 passed + 7 skipped** (was 1336 + 7); minimal-install gate
+  (package + pytest): **1087 passed + 95 skipped** (18 of the 19 new tests
+  run there; the Pillow-guarded roundtrip skips without the `stego` extra);
+  ruff (package gate), black (3 gated files) and mypy (59 modules) clean.
+
 ## [2.14.2] — 2026-12-30
 
 ### Fixed

@@ -1,10 +1,8 @@
 """Secure file deletion: multi-pass overwriting before unlinking."""
 
 
-import logging
 import os
 
-logger = logging.getLogger(__name__)
 
 class SecureDeletionUnit:
     """Overwrites files with random or patterned passes (e.g. DoD 5220.22-M) before deletion."""
@@ -31,7 +29,17 @@ class SecureDeletionUnit:
             os.fsync(f.fileno()) # Ensure data is written to disk
 
     def dod_5220_22_m_erase(self, filepath: str) -> None:
-        """Securely erases a file using DoD 5220.22-M standard (3 passes)."""
+        """Securely erases a file using DoD 5220.22-M standard (3 passes).
+
+        The overwrite passes run first; the file is then unlinked. A failed
+        unlink is a hard failure, never a silent success: the file still
+        exists on disk, so the caller must learn about it.
+
+        Raises:
+            FileNotFoundError: When the file does not exist.
+            OSError: When the unlink fails after the overwrite passes (e.g.
+                directory permissions) — the file remains on disk.
+        """
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"File not found: {filepath}")
 
@@ -44,10 +52,8 @@ class SecureDeletionUnit:
         # Pass 3: Overwrite with random characters and verify
         self._overwrite_file(filepath, 1) # Random data
 
-        # Rename and delete the file
-        try:
-            os.remove(filepath)
-        except OSError as e:
-            logger.error("Error deleting file %s: %s", filepath, e)
+        # Rename and delete the file — a failed unlink propagates (fail-closed):
+        # swallowing it would report success while the file still exists.
+        os.remove(filepath)
 
 
