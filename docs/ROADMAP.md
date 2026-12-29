@@ -1894,3 +1894,61 @@ ruff, black, mypy (59 modules) clean. CHANGELOG Unreleased gained Fixed +
 Tests; docs/18 section 6 gained the repair note with the post-repair
 availability ladder. No version bump (1/3 round; 3/3 owns releases — this
 ships as 2.14.2). No PyPI upload.
+
+### 2026-12-30 02:00 — docs & release round (3/3): 2.14.2 shipped — EnhancedAlgorithmManager repair released + 100% API/guide documentation
+
+Release round. Reviewed the changes since 2.14.1: exactly one commit — the
+2026-12-29 06:00 development round's EnhancedAlgorithmManager dead-import
+repair (`aac97eb`), already carrying CHANGELOG [Unreleased] (Fixed + Tests),
+a docs/18 repair note and its ROADMAP progress entry. A real fix (the third
+and last instance of the pre-2.1.0 migration-defect class) → patch bump
+**2.14.1 → 2.14.2** in pyproject.toml + `zyracrypt/__init__.py` together;
+CHANGELOG [Unreleased] consumed into `[2.14.2] — 2026-12-30`.
+
+**Documentation is this round's depth contribution: EnhancedAlgorithmManager
+documented at 100% for the first time.** The repaired manager had no API
+reference entry and no guide section anywhere (the grep for its name across
+docs/ hit only docs/18, ROADMAP and CHANGELOG). Added:
+
+- docs/07-api-reference.md: a full `### EnhancedAlgorithmManager` section
+  right after `### AlgorithmManager` — the post-repair availability ladder
+  (imports healthy everywhere; classical paths + recommendation engine
+  universal; the QR scheme plan alive without liboqs via pure
+  `select_pqc_algorithm`; the QR encrypt path requires `pip install
+  zyracrypt[pqc]` and fails closed with the documented install-hint
+  ImportError; the `pqc_kem/pqc_sig/pqc_hybrid` trio degrades all-or-nothing
+  to None), the helper types (`SecurityLevel`, `CryptographicPurpose`,
+  `AlgorithmRecommendation` with the 0.3/0.7 scoring weights), the
+  constructor, all five public methods with signatures, a runnable
+  no-backend example, and the exact no-backend `ImportError` text.
+- docs/04-advanced-features.md: a guide subsection under chapter 4
+  (Algorithm Agility) — same ladder in guide voice + a four-step worked
+  example (recommend → encrypt via the classical path → QR plan →
+  comparison) + a cross-link to the API reference.
+
+Every claim is executed, not read: the round's verification sweep
+(`scripts/docs_verify_2142.py`) carries over all 25 checks of the 2.14.1
+matrix (version refs bumped) and adds 3 checks — the EnhancedAlgorithmManager
+behavior sweep (flag True; AES-GCM rec at score 8.3; classical
+encrypt_with_recommended_algorithm round surface; QR plan = Kyber1024 +
+Dilithium5 without liboqs; trio None + the exact install-hint ImportError;
+compat + comparison surfaces) and the two new docs sections (docs/07 statics
++ docs/04 example extracted from the fenced block and executed as written).
+**The sweep earned its keep immediately: it caught a real SyntaxError in the
+freshly written guide example — `b"بيانات حساسة"` is illegal Python (bytes
+literals are ASCII-only) — fixed to `"بيانات حساسة".encode()` before
+release.** 28/28 PASS.
+
+Gates: full suite **1336 passed + 7 skipped** (unchanged from the dev round
+— docs-only diff); minimal-install release gate reproduced with the freshly
+built wheel: **1069 passed + 94 skipped**; black (3 gated files), ruff
+(package) and mypy (59 modules) clean. `python -m build` → sdist + wheel;
+twine upload (both files, 100%); PyPI JSON shows latest = 2.14.2 (two
+files); commit `7d68c32` pushed and verified via the API; tag `v2.14.2`
+pushed; GitHub Release id 502819286 created. publish.yml fired on the
+release event (run 52583340611): **completed / success** — the minimal-install
+test step passed, and the idempotent skip fired exactly as designed
+("Publish to PyPI" skipped because 2.14.2 was already uploaded manually).
+Main CI run 52583149206: success; Security (pip-audit + bandit): success.
+No [Unreleased] remains in the CHANGELOG; the next round starts from a
+clean slate.
