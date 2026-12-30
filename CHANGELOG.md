@@ -5,7 +5,7 @@ All notable changes to ZyraCrypt are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.14.3] — 2026-12-31
 
 ### Fixed
 - **Fail-closed hardening of the `data_protection` and `specialized_security`
@@ -74,6 +74,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   non-strings pass through untouched (quality round, 2026-12-31 00:00).
 
 ### Documentation
+- **Release-round accuracy sweep (2026-12-31 02:00).** docs/10's stego
+  whitelist note now lists `.tif` alongside `.tiff` (the code accepts both;
+  the note omitted one of them), and the "إخفاء بيانات مشفرة" walkthrough
+  block gained its missing `import os` and `SteganographyUnit` import —
+  executed as written it raised `NameError` before the fix. Found and
+  fixed by the round's 32-check verification sweep, which executes every
+  documented claim: the carried-over 28-check 2.14.2 matrix plus 4 new
+  checks for this release's surface (the SteganographyUnit whitelist
+  behavior, the docs/07 + docs/10 stego claims and walkthroughs, and the
+  DataProtectionManager fail-closed contracts as documented in docs/07).
 - **docs/07 session-API drift repaired + two missing API entries added.**
   The SecureSessionManager section documented a fictional surface
   (`create_session(user_data, expiry_minutes=60)`, `get_session`,
