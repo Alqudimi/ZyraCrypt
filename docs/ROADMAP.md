@@ -2123,3 +2123,63 @@ files), mypy (59 modules) clean. CHANGELOG [Unreleased] extended (Fixed +
 Changed + Tests) for the 3/3 round to consume. No version bump (2/3
 round; 3/3 owns releases — this ships with the next version). No PyPI
 upload.
+
+### 2026-12-31 02:00 — docs & release round (3/3): 2.14.3 shipped — fail-closed hardening + stego lossless whitelist released
+
+Release round. Reviewed the changes since 2.14.2: exactly two commits — the
+2026-12-30 06:00 development round's fail-closed hardening of
+`data_protection`/`specialized_security` (six silent-failure paths closed,
+`0066583`) and the 2026-12-31 00:00 quality round's stego
+proven-lossless-whitelist upgrade + unreachable envelope scan removal
+(`0a5e369`) — both already carrying their CHANGELOG [Unreleased] entries
+(Fixed + Changed + Documentation + Tests) and their ROADMAP progress
+entries. Fixes only, no new features → patch bump **2.14.2 → 2.14.3** in
+pyproject.toml + `zyracrypt/__init__.py` together; CHANGELOG [Unreleased]
+consumed into `[2.14.3] — 2026-12-31`.
+
+**Documentation accuracy sweep — this round's depth contribution.** The
+round's verification sweep (`scripts/docs_verify_2143.py`) carries over all
+28 checks of the 2.14.2 matrix (the 2.14.2-surface checks re-run as
+regression sweeps; version refs bumped) and adds 4 checks executing the
+2.14.3 surface as documented: the `SteganographyUnit` whitelist behavior
+(whitelist contents pin, real PNG embed/extract roundtrip, rejection of
+`.jpg`/`.jpeg`/`.webp`/`.gif`/`.dat`/no-extension each raising the
+documented `ValueError` naming the accepted suffixes, delimiter payload
+rejected, `_END_DELIMITER` exposure), the docs/07 stego claims (statics
+plus the documented example block executed as written, `cover.png`
+pre-created), the docs/10 stego note + the "إخفاء بيانات مشفرة" walkthrough
+block executed end-to-end (JPEG cover → AES-GCM → LSB stego → extract →
+decrypt → the original Arabic plaintext), and the `DataProtectionManager`
+fail-closed contracts (empty-key `ValueError` on prepare AND restore,
+None-key and keyed roundtrips, wrong-key `ValueError` instead of raw
+`zlib.error`, docs/07 example's internal assert held).
+
+**The sweep earned its keep again — two real docs bugs caught and fixed
+before release:** docs/10's whitelist note omitted `.tif` (the code accepts
+both spellings — `.png/.bmp/.tiff/.tif/.tga/.ppm` is the real tuple), and
+the docs/10 encrypted-data walkthrough block used `os.urandom` and
+`SteganographyUnit` without importing either — executed as written it
+raised `NameError`; the block now carries `import os` and the
+`SteganographyUnit` import. 32/32 PASS (after aligning two of the new
+checks with the real documented message texts: the delimiter rejection
+message says "delimiter" without the literal `b"#####END#####"` bytes, and
+the docs/07 DPM example block prints nothing — its internal
+`assert restored == {...}` is the verification).
+
+Gates: full suite **1379 passed + 7 skipped** (exit 0; unchanged from the
+quality round — docs-only + version-bump diff). Maintenance-environment
+note: the recycled sandbox needed rehydration before the gates could run
+(`pip install -e ".[dev]"`, `flask` + `flask-cors` for the api-extra tests,
+pillow 11.3.0 → 13.0.0 to meet the 12.3.0 floor — the dependency-floor test
+caught it immediately, exactly as designed). liboqs-python was attempted
+for the PQC backend but cannot import without the native liboqs C library
+(no cmake in the sandbox) — it was uninstalled to restore the clean
+ImportError-based auto-skip posture; the suite totals match the canonical
+1379 + 7 regardless. ruff (package gate), black (3 gated files) and mypy
+(59 modules) clean. `python -m build` → sdist + wheel; twine upload (both
+files, 100%); PyPI JSON shows latest = 2.14.3 (wheel + sdist); commit
+`5169afd` pushed and the tag `v2.14.3` points at it; GitHub Release id
+504381731 created. publish.yml fired on the release event — the idempotent
+skip is expected to leave "Publish to PyPI" green-but-skipped since 2.14.3
+was uploaded manually. No [Unreleased] remains in the CHANGELOG; the next
+round starts from a clean slate.
