@@ -42,7 +42,17 @@ class SteganographyUnit:
         pass
 
     _END_DELIMITER = b"#####END#####"
-    _LOSSY_SUFFIXES = (".jpg", ".jpeg")
+    # Pillow formats whose default save path round-trips RGB pixels exactly.
+    # LSB payloads survive embedding only if every pixel byte comes back
+    # unchanged, so output suffixes outside this proven-lossless list are
+    # rejected up front (fail-closed). A lossy *blocklist* (the pre-2026-12-31
+    # approach, .jpg/.jpeg only) let silently-corrupting encoders through:
+    # GIF's palette quantization destroys LSB bits once the embedded image
+    # holds more than 256 distinct colors, and WebP's default save uses a
+    # lossy quality setting. Unknown suffixes are rejected too, so the old
+    # Pillow "unknown file extension" error is replaced by this documented
+    # ValueError.
+    _LOSSLESS_SUFFIXES = (".png", ".bmp", ".tiff", ".tif", ".tga", ".ppm")
 
     def _bytes_to_binary(self, data: bytes) -> str:
         """Converts bytes to a binary string."""
@@ -63,8 +73,10 @@ class SteganographyUnit:
             data: Payload bytes. Must not contain the reserved end-of-payload
                 delimiter (``b"#####END#####"``, exposed as
                 ``SteganographyUnit._END_DELIMITER``).
-            output_path: Path of the stego image to write. Must be a lossless
-                format (PNG and other lossless formats); lossy formats are
+            output_path: Path of the stego image to write. Must be a
+                proven-lossless format (one of the suffixes in
+                ``SteganographyUnit._LOSSLESS_SUFFIXES``: ``.png``, ``.bmp``,
+                ``.tiff``/``.tif``, ``.tga``, ``.ppm``); everything else is
                 rejected up front.
 
         Raises:
@@ -72,17 +84,21 @@ class SteganographyUnit:
                 (install it with the ``stego`` extra).
             ValueError: When the payload exceeds the image's LSB capacity,
                 when the payload contains the reserved end-of-payload
-                delimiter (extraction would silently truncate at it), or
-                when ``output_path`` is a lossy format (``.jpg``/``.jpeg``):
-                JPEG compression destroys LSB bits, so writing there would
-                corrupt the payload while reporting success.
+                delimiter (extraction would silently truncate at it), or when
+                ``output_path`` is not a proven-lossless suffix: lossy
+                encoders (JPEG; WebP's default quality setting; GIF palette
+                quantization at >256 distinct colors) destroy LSB bits and
+                would corrupt the payload while embedding reports success.
         """
         output_lower = output_path.lower()
-        if output_lower.endswith(self._LOSSY_SUFFIXES):
+        if not output_lower.endswith(self._LOSSLESS_SUFFIXES):
             raise ValueError(
-                "Lossy output format rejected: JPEG compression destroys LSB "
-                f"bits and would corrupt the payload — use a lossless format "
-                f"(PNG) instead of {output_path!r}"
+                "Output format must be a proven-lossless image format: LSB "
+                "payloads do not survive lossy encoders (JPEG; WebP's default "
+                "quality setting; GIF palette quantization above 256 distinct "
+                "colors). Supported suffixes: "
+                + ", ".join(self._LOSSLESS_SUFFIXES)
+                + f" — got {output_path!r}"
             )
         if self._END_DELIMITER in data:
             raise ValueError(

@@ -212,7 +212,7 @@ encrypted_package = iv + tag + ciphertext
 
 print(f"حجم البيانات المشفرة: {len(encrypted_package)} بايت")
 
-# الخطوة 2: إخفاء في صورة (المخرج PNG — منذ جولة 2026-12-30 ترفع embed_data بذاتها ValueError على المخرجات المفقودة .jpg/.jpeg والحمولات المحتوية على المحدد المحجوز)
+# الخطوة 2: إخفاء في صورة (المخرج PNG — منذ جولة 2026-12-31 تُطبّق embed_data قائمة بيضاء للصيغ غير المُفقِدة: .png/.bmp/.tiff/.tga/.ppm فقط، وكل لاحقة أخرى — منها .jpg/.jpeg/.webp/.gif — ترفع ValueError قبل أي معالجة، وكذلك الحمولات المحتوية على المحدد المحجوز)
 stego.embed_data(
     image_path='normal_photo.jpg',
     data=encrypted_package,

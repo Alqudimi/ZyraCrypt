@@ -438,18 +438,17 @@ class EnvelopeEncryptionManager:
         """
         data = json.loads(exported_key)
 
-        # Convert security level back to enum
+        # Convert security level back to enum. Anything the constructor
+        # rejects degrades to STANDARD when it is a string; non-strings are
+        # left as-is for KeyMetadata to handle. The per-member scan that used
+        # to live here was unreachable: a string matching a member's value
+        # exactly is always accepted by the constructor above, so it could
+        # never reach the loop (removed 2026-12-31).
         try:
             data['metadata']['security_level'] = KeyStorageLevel(data['metadata']['security_level'])
         except (ValueError, TypeError):
-            # Handle string values or fallback
             if isinstance(data['metadata']['security_level'], str):
-                for level in KeyStorageLevel:
-                    if level.value == data['metadata']['security_level']:
-                        data['metadata']['security_level'] = level
-                        break
-                else:
-                    data['metadata']['security_level'] = KeyStorageLevel.STANDARD
+                data['metadata']['security_level'] = KeyStorageLevel.STANDARD
 
         metadata = KeyMetadata(**data['metadata'])
 

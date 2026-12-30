@@ -2040,3 +2040,86 @@ black (3 gated files), mypy (59 modules) clean. CHANGELOG gained
 [Unreleased] (Fixed + Documentation + Tests) for the 3/3 round to consume.
 No version bump (1/3 round; 3/3 owns releases — this ships as 2.14.3).
 No PyPI upload.
+
+### 2026-12-31 00:00 — testing & quality round (2/3): stego silent-corruption root-caused to the missing whitelist, coverage pushed to 100%, pip-audit + real-user gates green
+
+**Full suite green at session start:** 1355 passed + 7 skipped (exit 0) —
+the 1/3 round's fail-closed hardening shipped with its tests intact.
+
+**Security review (adversarial second look at `git log -5`, per
+AGENTS.md's quality bar):** the round's own findings are the headline —
+
+1. **`SteganographyUnit.embed_data`'s lossy *blocklist* was incomplete —
+   two more silent-corruption paths reproduced at runtime.** The 2026-12-30
+   round rejected `.jpg`/`.jpeg` up front, but the same failure class
+   survived behind other suffixes:
+   - `.webp` — Pillow's default save uses a lossy quality setting:
+     `embed_data` returned success and `extract_data` then raised
+     "No embedded data or delimiter not found" (payload destroyed);
+   - `.gif` — palette quantization destroys LSB bits once the embedded
+     image holds more than 256 distinct colors: with a 190-color noise
+     source the embed "succeeded" and extraction failed the same way
+     (the small-solid-color repro happened to round-trip by luck — the
+     quantizer preserves exact colors while they fit the palette).
+   Fix: the blocklist became a **proven-lossless whitelist**
+   (`_LOSSLESS_SUFFIXES = (.png, .bmp, .tiff, .tif, .tga, .ppm)`); every
+   suffix outside it is rejected before any pixel work with a
+   `ValueError` that names the accepted suffixes, and unknown suffixes
+   (`.dat`, no extension) get the same documented error instead of
+   Pillow's raw "unknown file extension" exception. Each whitelist entry
+   is proven lossless by an embed/extract roundtrip test on the shipped
+   Pillow. The 2026-12-30 pin (`test_embed_rejects_lossy_output_format`)
+   was updated to the broadened contract
+   (`test_embed_rejects_non_lossless_output_format`).
+2. **Automated scans:** `bandit -r zyracrypt` — 0 issues across 12,861
+   lines. `pip-audit` on the dependency tree found 3 advisories: dnspython
+   2.8.0 (2 CVEs) and idna 3.11 (PYSEC-2026-215) — both upgraded in the
+   maintenance environment (2.9.2 / 3.22; they are transitive deps of the
+   `email` extra and not pinned by the package, so fresh installs already
+   resolve past them); pillow 13.0.0 CVE-2026-137940 has **no fixed
+   release yet** (13.0.0 is the latest) — documented here as a known,
+   unfixable-today advisory; pillow is an optional `stego`-extra
+   dependency only.
+3. **`import_wrapped_key`'s per-member `security_level` scan proved
+   unreachable and removed** — a string matching a member's value exactly
+   is always accepted by the enum constructor, so the scan's match branch
+   could never execute (that is why it survived 99.8% coverage). Behavior
+   unchanged and now pinned: unknown strings degrade to
+   `KeyStorageLevel.STANDARD`, non-strings pass through.
+
+**Coverage: 100% of the package — 0 missed lines** (was 99.8% / 13
+misses). `core_cryptography` was already at 100% before this round; the
+remaining misses were the five module-level import-guard flags
+(quantcrypt, pqcrypto both spellings, boto3, zxcvbn) plus the unreachable
+envelope branch. The guard except-branches are now executed by
+fresh-namespace probes (`importlib.util.spec_from_file_location` under a
+probe name): the module code runs with `sys.modules` masking the optional
+dependency, so the real modules and their class bindings are never
+mutated — chosen over `importlib.reload` because
+`test_quantcrypt_backend_2026_12_25.py` pins `isinstance` checks against
+module-level-bound adapter classes and a reload would rebind them.
+
+Tests: 24 new in `tests/test_quality_round_2026_12_31.py` — the whitelist
+contract (contents pin, per-suffix rejection of
+`.webp`/`.gif`/`.jpg`/`.JPEG`/`.dat`/empty, the rejection message naming
+the accepted suffixes, roundtrips through `.bmp`/`.tiff`/`.tif`/`.tga`/
+`.ppm`), the five guard flags on their failure paths + the pre-1.0
+pqcrypto spelling fallback (full package-chain stubs so the probe behaves
+identically with and without pqcrypto installed), positive detection
+pinned wherever the dependency exists, and the envelope
+`security_level` pins.
+
+Real-user gate: `python -m build` → wheel installed into a clean venv
+(core, then core+`pqc`): `import zyracrypt`, `SimpleCrypt` text (Arabic
+payload) and file roundtrips, the CLI (`-m zyracrypt.cli --help` and
+`main()`), and all five `examples/*.py` scripts end-to-end — the
+hybrid-signing example exercises the real PQC signing flow with the
+`pqc` extra and prints its documented install hint without it.
+
+Suite: **1379 passed + 7 skipped** (was 1355 + 7); minimal-install gate
+(package + pytest): **1095 passed + 111 skipped** (24 new tests: 8 run
+there, 16 skip without the extras); ruff (package gate), black (3 gated
+files), mypy (59 modules) clean. CHANGELOG [Unreleased] extended (Fixed +
+Changed + Tests) for the 3/3 round to consume. No version bump (2/3
+round; 3/3 owns releases — this ships with the next version). No PyPI
+upload.

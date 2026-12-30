@@ -208,11 +208,16 @@ def test_session_lifecycle_uses_the_real_api() -> None:
 # ------------------------------------------------------------------ 6: SteganographyUnit fail-closed guards
 
 
-def test_embed_rejects_lossy_output_format() -> None:
+def test_embed_rejects_non_lossless_output_format() -> None:
+    """Updated 2026-12-31: the lossy blocklist became a lossless whitelist.
+
+    The rejection contract broadened (any non-whitelisted suffix is refused
+    up front, not just .jpg/.jpeg), so this pin tracks the new message.
+    """
     unit = SteganographyUnit()
-    with pytest.raises(ValueError, match="Lossy output format rejected"):
+    with pytest.raises(ValueError, match="proven-lossless"):
         unit.embed_data("in.png", b"payload", "out.jpg")
-    with pytest.raises(ValueError, match="Lossy output format rejected"):
+    with pytest.raises(ValueError, match="proven-lossless"):
         unit.embed_data("in.png", b"payload", "OUT.JPEG")
 
 

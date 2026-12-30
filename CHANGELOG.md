@@ -52,6 +52,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     Both now raise a documented `ValueError` up front; the delimiter is
     exposed as `SteganographyUnit._END_DELIMITER` and the framing is
     unchanged (backward-compatible).
+- **`SteganographyUnit.embed_data` output-format rule upgraded from a lossy
+  blocklist to a proven-lossless whitelist** (quality round, 2026-12-31
+  00:00). The `.jpg`/`.jpeg`-only blocklist still let silently-corrupting
+  encoders through, both reproduced at runtime: `.webp` (Pillow's default
+  save uses a lossy quality setting — embed reported success, extraction
+  lost the payload) and `.gif` (palette quantization destroys LSB bits once
+  the embedded image holds more than 256 distinct colors — embed reported
+  success, extraction raised). Any suffix outside the new whitelist
+  (`.png`, `.bmp`, `.tiff`/`.tif`, `.tga`, `.ppm`) is now rejected up front
+  with a documented `ValueError` that names the accepted suffixes;
+  unknown suffixes (`.dat`, no extension) get the same documented error
+  instead of Pillow's raw "unknown file extension" exception.
+
+### Changed
+- `EnvelopeEncryptionManager.import_wrapped_key`: removed the per-member
+  `security_level` scan after proving it unreachable — a string matching a
+  member's value exactly is always accepted by the enum constructor, so the
+  scan's match branch could never execute. Behavior is unchanged and now
+  pinned: unknown `security_level` strings degrade to `KeyStorageLevel.STANDARD`,
+  non-strings pass through untouched (quality round, 2026-12-31 00:00).
 
 ### Documentation
 - **docs/07 session-API drift repaired + two missing API entries added.**
@@ -90,6 +110,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (package + pytest): **1087 passed + 95 skipped** (18 of the 19 new tests
   run there; the Pillow-guarded roundtrip skips without the `stego` extra);
   ruff (package gate), black (3 gated files) and mypy (59 modules) clean.
+- Quality round (2026-12-31 00:00): 24 new tests in
+  `tests/test_quality_round_2026_12_31.py` — the lossless-whitelist
+  contract (contents pin, per-suffix rejection of `.webp`/`.gif`/`.jpg`/
+  `.JPEG`/`.dat`/empty, rejection message naming the accepted suffixes,
+  and embed/extract roundtrips through every whitelist entry), the five
+  module-level import-guard flags exercised on their failure paths
+  (quantcrypt/pqcrypto missing, the pre-1.0 pqcrypto spelling fallback,
+  boto3 missing, zxcvbn missing — each run in a fresh module namespace so
+  the real modules are never mutated), positive detection pinned wherever
+  the dependency is installed, and the envelope `security_level`
+  passthrough/fallback pins. One 2026-12-30 pin updated to the broadened
+  stego contract (`test_embed_rejects_non_lossless_output_format`).
+- Coverage reached **100% of the package (0 missed lines)**, up from 99.8%:
+  the import-guard except branches are now executed by the fresh-namespace
+  probes and the unreachable envelope branch is gone. Suite: **1379 passed
+  + 7 skipped**; minimal-install gate: **1095 passed + 111 skipped**; ruff
+  (package gate), black (3 gated files) and mypy (59 modules) clean.
+- Real-user gate (quality round): built sdist+wheel, installed the wheel in
+  a clean venv (core and core+`pqc`), verified `import zyracrypt`,
+  `SimpleCrypt` text (Arabic payload) and file roundtrips, the CLI (`-m
+  zyracrypt.cli --help` and `main()`), and all five `examples/*.py`
+  scripts end-to-end (the hybrid-signing example exercises the real PQC
+  path with the `pqc` extra and prints its documented install hint without
+  it).
 
 ## [2.14.2] — 2026-12-30
 

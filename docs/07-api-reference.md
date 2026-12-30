@@ -1688,7 +1688,7 @@ mgr.destroy_session(sid)
 إخفاء `data` في صورة المصدر وكتابة صورة الإخراج.
 
 **يرفع:**
-- `ValueError` — الحمولة تحتوي المحدد المحجوز `b"#####END#####"` (نهاية الحمولة — الاستخراج كان سيبتقطها بصمت)، أو `output_path` بصيغة **مُفقِدة** (`.jpg`/`.jpeg` — ضغط JPEG يُخرّب بتات LSB فيفسد الحمولة مع نجاح ظاهري)، أو الحمولة أكبر من سعة LSB للصورة. **منذ جولة 2026-12-30** الحالتان الأوليان تفشلان مغلقة بدل السلوك الصامت القديم.
+- `ValueError` — الحمولة تحتوي المحدد المحجوز `b"#####END#####"` (نهاية الحمولة — الاستخراج كان سيبتقطها بصمت)، أو `output_path` خارج قائمة الصيغ **غير المُفقِدة المثبتة** — **منذ جولة 2026-12-31** القاعدة قائمة بيضاء لا قائمة سوداء: اللواحق المقبولة هي `.png` و `.bmp` و `.tiff`/`.tif` و `.tga` و `.ppm` (ظاهرة في `SteganographyUnit._LOSSLESS_SUFFIXES`)، وكل لاحقة أخرى تُرفض قبل أي معالجة برسالة تذكر اللواحق المقبولة. سبب الرفض: الترميزات المُفقِدة تُخرّب بتات LSB مع نجاح ظاهري — JPEG، وإعداد جودة WebP الافتراضي (مُفقِد افتراضيًا)، وتكميم لوحة GIF فوق 256 لونًا مميزًا (كلها مُثبتة وقت التشغيل) — واللواحق غير المعروفة (مثل `.dat` أو بلا لاحقة) ترفع نفس الخطأ الموثق بدل خطأ Pillow الخام. **منذ جولة 2026-12-30** حالتا المحدد والصيغة تفشلان مغلقة بدل السلوك الصامت القديم.
 - `ImportError` — غياب `pillow`.
 
 #### `extract_data(image_path) -> bytes`
@@ -1703,11 +1703,14 @@ mgr.destroy_session(sid)
 from zyracrypt.specialized_security.steganography_unit import SteganographyUnit
 
 unit = SteganographyUnit()
-unit.embed_data("cover.png", b"hidden payload", "stego.png")   # صيغة غير مفقودة فقط
+unit.embed_data("cover.png", b"hidden payload", "stego.png")   # لاحقة من القائمة البيضاء فقط
 print(unit.extract_data("stego.png"))                          # b'hidden payload'
 
 # المحاولات الآتية ترفع ValueError بدل النجاح الفاسد:
-# unit.embed_data("cover.png", b"x", "out.jpg")                  # صيغة مُفقِدة
+# unit.embed_data("cover.png", b"x", "out.jpg")                  # مُفقِدة (JPEG)
+# unit.embed_data("cover.png", b"x", "out.webp")                 # مُفقِدة افتراضيًا (جودة WebP)
+# unit.embed_data("cover.png", b"x", "out.gif")                  # تكميم اللوحة فوق 256 لونًا
+# unit.embed_data("cover.png", b"x", "out.dat")                  # لاحقة غير معروفة
 # unit.embed_data("cover.png", b"a#####END#####b", "out.png")    # يحوي المحدد المحجوز
 ```
 
